@@ -1,0 +1,826 @@
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { ChevronRight, Send, Loader2, User, Bot, Database, ChevronDown, RefreshCw } from 'lucide-react';
+import ChartRenderer from './ChartRenderer';
+import SemanticLayerButton from './SemanticLayerButton';
+import { 
+  useGetConnectionsQuery,
+  useEstablishConnectionsMutation,
+  useSaveChartMutation,
+  useUpdateChartMutation,
+  useGetChatSessionsQuery,
+  useCreateChatSessionMutation,
+  useGetSessionMessagesQuery,
+  useAddMessageMutation,
+  useDeleteChatSessionMutation,
+  useUpdateSessionNameMutation,
+  useBuildSemanticLayerMutation
+} from '../store/api/connectionsApi';
+import { API_BASE_URL } from '../config/api';
+
+const ChatInterface = ({ 
+  activeConnectionId, 
+  onConnectionChange, 
+  editMode = false, 
+  initialQuery = '', 
+  chartToEdit = null,
+  onChartUpdated = null 
+}) => {
+  const [messages, setMessages] = useState(() => {
+    if (editMode && initialQuery) {
+      return [
+        {
+          id: 1,
+          type: 'user',
+          content: initialQuery,
+          timestamp: new Date()
+        }
+      ];
+    }
+    return [
+      {
+        id: 1,
+        type: 'bot',
+        content: 'Hello! I\'m your AI assistant. I can help you with data analysis, SQL queries, and creating charts. What would you like to know?',
+        timestamp: new Date()
+      }
+    ];
+  });
+  const [inputValue, setInputValue] = useState(editMode ? initialQuery : '');
+  const [isLoading, setIsLoading] = useState(false);
+  const [showConnectionDropdown, setShowConnectionDropdown] = useState(false);
+  const [currentSessionId, setCurrentSessionId] = useState(null);
+  const [showSessionDropdown, setShowSessionDropdown] = useState(false);
+  const [notification, setNotification] = useState(null);
+  const messagesEndRef = useRef(null);
+  const previousMessagesRef = useRef(null);
+
+  // RTK Query hook for connections
+  const { 
+    data: connections = [], 
+    isLoading: loadingConnections, 
+    error: connectionsError,
+    refetch: refetchConnections
+  } = useGetConnectionsQuery();
+  
+  const [establishConnections] = useEstablishConnectionsMutation();
+  const [saveChart, { isLoading: isSavingChart }] = useSaveChartMutation();
+  const [updateChart, { isLoading: isUpdatingChart }] = useUpdateChartMutation();
+  const [buildSemanticLayer] = useBuildSemanticLayerMutation();
+  
+  // Chat History hooks
+  const { data: sessions = [] } = useGetChatSessionsQuery();
+  const [createSession] = useCreateChatSessionMutation();
+  const [addMessage] = useAddMessageMutation();
+  const [deleteSession] = useDeleteChatSessionMutation();
+  const [updateSessionName] = useUpdateSessionNameMutation();
+  
+  const { data: sessionMessages = [] } = useGetSessionMessagesQuery(currentSessionId, {
+    skip: !currentSessionId
+  });
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  // Auto-select first connection if no active connection is set
+  useEffect(() => {
+    if (connections.length > 0 && !activeConnectionId && !loadingConnections) {
+      if (onConnectionChange) {
+        onConnectionChange(connections[0].id);
+      }
+    }
+  }, [connections.length, activeConnectionId, loadingConnections]);
+
+  // Auto-select first session if no session is selected (but not in edit mode)
+  useEffect(() => {
+    if (sessions.length > 0 && !currentSessionId && !editMode) {
+      setCurrentSessionId(sessions[0].id);
+    }
+  }, [sessions.length, currentSessionId, editMode]);
+
+  // Auto-dismiss notifications
+  useEffect(() => {
+    if (notification && notification.duration) {
+      const timer = setTimeout(() => {
+        setNotification(null);
+      }, notification.duration);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showConnectionDropdown && !event.target.closest('.connection-dropdown')) {
+        setShowConnectionDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showConnectionDropdown]);
+
+
+
+  const getCurrentConnection = () => {
+    return connections.find(conn => conn.id === activeConnectionId);
+  };
+
+  const handleConnectionSelect = (connectionId) => {
+    if (onConnectionChange) {
+      onConnectionChange(connectionId);
+    }
+    setShowConnectionDropdown(false);
+  };
+
+  // Enhanced refresh function that also reconnects
+  const handleRefreshConnections = async () => {
+    try {
+      // First refresh the connections list
+      await refetchConnections();
+      
+      // Then attempt to re-establish all connections
+      if (connections.length > 0) {
+        const result = await establishConnections().unwrap();
+      }
+    } catch (error) {
+      console.error('Chat Interface: Error during enhanced refresh:', error);
+    }
+  };
+
+  // Chat Session Management
+  const handleCreateNewSession = async () => {
+    try {
+      const newSession = await createSession({
+        session_name: `Chat ${sessions.length + 1}`,
+        connection_id: activeConnectionId
+      }).unwrap();
+      
+      setCurrentSessionId(newSession.id);
+      setShowSessionDropdown(false);
+    } catch (error) {
+      console.error('Error creating new session:', error);
+    }
+  };
+
+  const handleSelectSession = async (sessionId) => {
+    setCurrentSessionId(sessionId);
+    setShowSessionDropdown(false);
+  };
+
+  const handleDeleteSession = async (sessionId) => {
+    try {
+      await deleteSession(sessionId).unwrap();
+      if (currentSessionId === sessionId) {
+        setCurrentSessionId(null);
+      }
+    } catch (error) {
+      console.error('Error deleting session:', error);
+    }
+  };
+
+  // Memoize formatted messages to prevent unnecessary re-renders
+  const formattedSessionMessages = useMemo(() => {
+    if (!currentSessionId || sessionMessages.length === 0) {
+      return null;
+    }
+    
+    return sessionMessages.map(msg => ({
+      id: msg.id,
+      type: msg.message_type,
+      content: msg.content,
+      prompt: msg.prompt, // Include the prompt field
+      chartData: msg.chart_data,
+      timestamp: new Date(msg.created_at)
+    }));
+  }, [sessionMessages, currentSessionId]);
+
+  // Memoize welcome messages to prevent unnecessary re-renders
+  const welcomeMessages = useMemo(() => ({
+    session: {
+      id: 1,
+      type: 'bot',
+      content: 'Hello! I\'m your AI assistant. I can help you with data analysis, SQL queries, and creating charts. What would you like to know?',
+      timestamp: new Date()
+    },
+    noSession: {
+      id: 1,
+      type: 'bot',
+      content: 'Hello! I\'m your AI assistant. I can help you with data analysis, SQL queries, and creating charts. Select a chat session or create a new one to start.',
+      timestamp: new Date()
+    }
+  }), []);
+
+  // Load messages from session when session changes (but not in edit mode)
+  useEffect(() => {
+    if (editMode) {
+      // In edit mode, we don't load from sessions
+      return;
+    }
+    
+    let newMessages;
+    if (currentSessionId && formattedSessionMessages) {
+      newMessages = formattedSessionMessages;
+    } else if (currentSessionId && !formattedSessionMessages) {
+      // New session with no messages yet
+      newMessages = [welcomeMessages.session];
+    } else if (!currentSessionId) {
+      // No session selected, show welcome message
+      newMessages = [welcomeMessages.noSession];
+    }
+    
+    // Only update state if messages have actually changed
+    if (newMessages && JSON.stringify(newMessages) !== JSON.stringify(previousMessagesRef.current)) {
+      setMessages(newMessages);
+      previousMessagesRef.current = newMessages;
+    }
+  }, [formattedSessionMessages, currentSessionId, editMode, welcomeMessages]);
+
+  // Reset previous messages ref when edit mode changes
+  useEffect(() => {
+    if (editMode) {
+      previousMessagesRef.current = null;
+    }
+  }, [editMode]);
+
+  const handleSaveChart = async (chartData) => {
+    try {
+      const result = await saveChart(chartData).unwrap();
+      // You could add a toast notification here
+    } catch (error) {
+      console.error('Error saving chart:', error);
+      // You could add an error toast notification here
+    }
+  };
+
+  const callBackendAPI = async (userMessage) => {
+    try {
+      // Check if we have an active connection
+      if (!activeConnectionId) {
+        return {
+          error: 'No active database connection. Please select a connection from the dropdown above.'
+        };
+      }
+
+      const response = await fetch(`${API_BASE_URL}/connections/${activeConnectionId}/query`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          question: userMessage
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      console.error('Error calling backend:', error);
+      return {
+        error: `Failed to process your query: ${error.message}`
+      };
+    }
+  };
+
+  const simulateGeminiResponse = async (userMessage) => {
+    // Try to call the backend first
+    const backendResponse = await callBackendAPI(userMessage);
+    
+    if (backendResponse.error) {
+      // Backend returned an error
+      return {
+        type: 'text',
+        content: backendResponse.error
+      };
+    }
+    
+    if (backendResponse.plot_type && backendResponse.data) {
+      // Backend returned chart data - transform it to match expected format
+      const transformedChartData = {
+        type: backendResponse.plot_type,
+        x_axis: backendResponse.x_axis,
+        y_axis: backendResponse.y_axis,
+        data: backendResponse.data
+      };
+      
+      return {
+        type: 'chart',
+        chartData: transformedChartData,
+        content: `I've generated a ${backendResponse.plot_type} chart based on your query. Here's the visualization:`
+      };
+    }
+
+    // Fallback to mock responses if backend fails or doesn't return chart data
+    setIsLoading(true);
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
+    let response = '';
+    const lowerMessage = userMessage.toLowerCase();
+    
+    if (lowerMessage.includes('data') || lowerMessage.includes('table')) {
+      response = `I can see you have several data sources available:
+      
+• **demo_daily_orders** - Contains daily order data with sales information
+• **demo_items** - Product catalog and item details  
+• **demo_order_details** - Individual order line items
+• **demo_order_headers** - Order summary information
+
+You can query these tables using SQL or ask me specific questions about your data. What would you like to explore?`;
+    } else if (lowerMessage.includes('sql') || lowerMessage.includes('query')) {
+      response = `Here are some useful SQL queries you can try:
+
+\`\`\`sql
+-- Get total sales by category
+SELECT category, SUM(total_sales) as total_revenue
+FROM demo_daily_orders 
+GROUP BY category
+ORDER BY total_revenue DESC;
+
+-- Find top performing days
+SELECT date, total_sales, transactions
+FROM demo_daily_orders
+ORDER BY total_sales DESC
+LIMIT 10;
+\`\`\`
+
+You can run these in the Database Explorer or ask me to modify them for your specific needs.`;
+    } else if (lowerMessage.includes('chart') || lowerMessage.includes('visual')) {
+      response = `I can help you create visualizations! Here are some chart suggestions:
+
+📊 **Sales Trend Chart** - Line chart showing daily sales over time
+📈 **Category Performance** - Bar chart comparing sales by category  
+🔄 **Transaction Volume** - Area chart of daily transaction counts
+🎯 **Revenue Distribution** - Pie chart of sales by category
+
+Try asking me to "create a pie chart of sales by category" or "show me a bar chart of daily transactions" and I'll generate it for you!`;
+    } else if (lowerMessage.includes('help') || lowerMessage.includes('what can you do')) {
+      response = `I'm your AI data assistant! Here's what I can help you with:
+
+🔍 **Data Exploration** - Ask questions about your data
+📝 **SQL Queries** - Write and optimize database queries
+📊 **Chart Creation** - Create pie, bar, and line charts from your data
+📈 **Analysis** - Perform data analysis and insights
+🔧 **Troubleshooting** - Help with data issues and errors
+
+Try asking me to create a chart like "show me a pie chart of sales by category" or "create a bar chart of daily revenue"!`;
+    } else {
+      response = `I understand you're asking about "${userMessage}". Let me help you with that!
+
+To better assist you, could you provide more context about what you're trying to achieve? For example:
+- Are you looking for specific data?
+- Do you need help with a SQL query?
+- Are you trying to create a visualization?
+- Do you need help analyzing your data?
+
+I'm here to help make your data work for you!`;
+    }
+    
+    setIsLoading(false);
+    return { type: 'text', content: response };
+  };
+
+  const handleSendMessage = async () => {
+    if (!inputValue.trim() || isLoading) return;
+
+    // In edit mode, we don't need a session
+    if (!editMode && !currentSessionId) {
+      const errorMessage = {
+        id: Date.now(),
+        type: 'bot',
+        content: 'Please select a chat session or create a new one before sending a message.',
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, errorMessage]);
+      return;
+    }
+
+    const startTime = performance.now();
+    const userMessage = inputValue.trim();
+    const newUserMessage = {
+      id: Date.now(),
+      type: 'user',
+      content: userMessage,
+      timestamp: new Date()
+    };
+
+    setMessages(prev => [...prev, newUserMessage]);
+    setInputValue('');
+    setIsLoading(true);
+
+    try {
+      // Save user message to database (only if not in edit mode)
+      if (!editMode && currentSessionId) {
+        await addMessage({
+          sessionId: currentSessionId,
+          message: {
+            session_id: currentSessionId,
+            message_type: 'user',
+            content: userMessage,
+            connection_id: activeConnectionId
+          }
+        }).unwrap();
+      }
+
+      // Get AI response
+      const aiResponse = await simulateGeminiResponse(userMessage);
+      
+      const endTime = performance.now();
+      const totalTime = endTime - startTime;
+      
+      const newBotMessage = {
+        id: Date.now() + 1,
+        type: 'bot',
+        content: aiResponse.content,
+        prompt: userMessage, // Add the original user query as prompt
+        chartData: aiResponse.type === 'chart' ? { ...aiResponse.chartData, requestTime: totalTime } : null,
+        timestamp: new Date()
+      };
+
+      setMessages(prev => [...prev, newBotMessage]);
+
+      // Save bot response to database (only if not in edit mode)
+      if (!editMode && currentSessionId) {
+        await addMessage({
+          sessionId: currentSessionId,
+          message: {
+            session_id: currentSessionId,
+            message_type: 'bot',
+            content: aiResponse.content,
+            prompt: userMessage, // Add the original user query
+            chart_data: aiResponse.type === 'chart' ? aiResponse.chartData : null,
+            connection_id: activeConnectionId,
+            request_time: Math.round(totalTime)
+          }
+        }).unwrap();
+      }
+
+      // If in edit mode and we got a chart response, update the chart
+      if (editMode && aiResponse.type === 'chart' && chartToEdit && onChartUpdated) {
+        try {
+          await updateChart({
+            chartId: chartToEdit.id,
+            chartData: {
+              prompt: userMessage,
+              chart_type: aiResponse.chartData.type,
+              chart_data: aiResponse.chartData,
+              connection_id: activeConnectionId
+            }
+          }).unwrap();
+          
+          // Call the callback to close the edit mode and refresh the dashboard
+          onChartUpdated();
+        } catch (error) {
+          console.error('Error updating chart:', error);
+          // Show error message to user
+          const errorMessage = {
+            id: Date.now() + 2,
+            type: 'bot',
+            content: 'Sorry, I encountered an error while updating the chart. Please try again.',
+            timestamp: new Date()
+          };
+          setMessages(prev => [...prev, errorMessage]);
+        }
+      }
+    } catch (error) {
+      console.error('Error getting AI response:', error);
+      const errorMessage = {
+        id: Date.now() + 1,
+        type: 'bot',
+        content: 'Sorry, I encountered an error while processing your request. Please try again.',
+        timestamp: new Date()
+      };
+      setMessages(prev => [...prev, errorMessage]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSendMessage();
+    }
+  };
+
+
+
+  return (
+    <div className="flex-1 flex flex-col h-screen">
+      <div className="max-w-7xl mx-auto w-full flex items-start flex-1">
+        {/* Main Chat Area */}
+        <div className={`flex flex-col flex-1 ${editMode ? '' : 'mr-6'}`}>
+          {/* Header Section */}
+          <div className="p-8 pb-4">
+            <h1 className="text-3xl font-bold text-gray-800 mb-8 text-center">
+              {editMode ? 'Edit Chart Query' : 'Chat with AI'}
+            </h1>
+            
+            {/* Connection Status */}
+            {!activeConnectionId && (
+              <div className="mb-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                <div className="flex items-center">
+                  <div className="w-4 h-4 bg-yellow-400 rounded-full mr-3"></div>
+                  <div>
+                    <p className="text-yellow-800 font-medium">No Active Database Connection</p>
+                    <p className="text-yellow-700 text-sm">
+                      Please select a database connection below to enable AI-powered data analysis and chart generation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+            
+            {/* Notification */}
+            {notification && (
+              <div className={`mb-4 p-3 rounded-lg border ${
+                notification.type === 'success' 
+                  ? 'bg-green-50 border-green-200 text-green-800' 
+                  : notification.type === 'error'
+                  ? 'bg-red-50 border-red-200 text-red-800'
+                  : 'bg-blue-50 border-blue-200 text-blue-800'
+              }`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium">{notification.message}</span>
+                  <button
+                    onClick={() => setNotification(null)}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    ×
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Chat Messages - Scrollable Area */}
+          <div className="flex-1 overflow-y-auto px-8">
+            <div className="border border-gray-200 rounded-lg overflow-hidden flex flex-col h-full">
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {messages.map((message) => (
+                  <div
+                    key={message.id}
+                    className={`flex ${message.type === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <div className={`flex items-start space-x-3 max-w-4xl ${message.type === 'user' ? 'flex-row-reverse space-x-reverse' : ''}`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
+                        message.type === 'user' ? 'bg-blue-500' : 'bg-gray-500'
+                      }`}>
+                        {message.type === 'user' ? (
+                          <User className="w-4 h-4 text-white" />
+                        ) : (
+                          <Bot className="w-4 h-4 text-white" />
+                        )}
+                      </div>
+                      <div className={`rounded-lg p-4 ${
+                        message.type === 'user' 
+                          ? 'bg-blue-500 text-white' 
+                          : 'bg-gray-100 text-gray-800'
+                      }`}>
+                        <div className="whitespace-pre-wrap">{message.content}</div>
+                        {message.chartData && (
+                          <ChartRenderer 
+                            chartData={message.chartData} 
+                            onSaveChart={handleSaveChart}
+                            connectionId={activeConnectionId}
+                            tableName={message.chartData.table_name || 'Unknown'}
+                            prompt={message.prompt || message.content}
+                            isSaving={isSavingChart}
+                          />
+                        )}
+                        <div className={`text-xs mt-2 ${
+                          message.type === 'user' ? 'text-blue-100' : 'text-gray-500'
+                        }`}>
+                          {message.timestamp.toLocaleTimeString()}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                
+                {isLoading && (
+                  <div className="flex justify-start">
+                    <div className="flex items-start space-x-3 max-w-3xl">
+                      <div className="w-8 h-8 rounded-full bg-gray-500 flex items-center justify-center flex-shrink-0">
+                        <Bot className="w-4 h-4 text-white" />
+                      </div>
+                      <div className="bg-gray-100 rounded-lg p-4">
+                        <div className="flex items-center space-x-2">
+                          <span className="text-gray-600 font-medium">thinking</span>
+                          <div className="flex space-x-1">
+                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                            <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                
+                <div ref={messagesEndRef} />
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Input Area */}
+          <div className="sticky bottom-0 bg-white border-t border-gray-200 p-8 pt-4">
+            <div className="relative">
+            <div className="border border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500">
+              <textarea
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyPress={handleKeyPress}
+                placeholder={editMode ? "Modify your chart query here..." : (activeConnectionId ? "Ask a question about your data or request a chart..." : "Select a database connection first to enable AI queries...")}
+                className="w-full p-4 pr-12 border-0 focus:outline-none resize-none bg-transparent"
+                rows="3"
+                disabled={isLoading || isUpdatingChart || !activeConnectionId}
+              />
+              
+              {/* Send Button - Positioned inside the input area */}
+              <button
+                onClick={handleSendMessage}
+                disabled={!inputValue.trim() || isLoading || isUpdatingChart || !activeConnectionId}
+                className={`absolute top-4 right-4 p-2 rounded-lg transition-colors ${
+                  !inputValue.trim() || isLoading || isUpdatingChart || !activeConnectionId
+                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                    : 'bg-blue-500 text-white hover:bg-blue-600'
+                }`}
+              >
+                {isLoading || isUpdatingChart ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+              
+              {/* Database Connection Selector - Inside input area at bottom */}
+              <div className="border-t border-gray-200 p-3 rounded-b-lg">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="relative connection-dropdown">
+                      <button
+                        onClick={() => setShowConnectionDropdown(!showConnectionDropdown)}
+                        className={`flex items-center space-x-2 px-3 py-1 rounded border transition-colors text-sm ${
+                          activeConnectionId 
+                            ? 'bg-white border-blue-200 text-blue-800 hover:bg-blue-50' 
+                            : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-100'
+                        }`}
+                        disabled={loadingConnections}
+                      >
+                        <Database className="w-3 h-3" />
+                        <span className="font-medium">
+                          {loadingConnections ? 'Loading...' : 
+                           activeConnectionId ? getCurrentConnection()?.connectionName || 'Unknown' : 
+                           'Select Database'}
+                        </span>
+                        <ChevronDown className={`w-3 h-3 transition-transform ${showConnectionDropdown ? 'rotate-180' : ''}`} />
+                      </button>
+                      
+                      {/* Dropdown */}
+                      {showConnectionDropdown && (
+                        <div className="absolute bottom-full left-0 right-0 mb-1 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+                          {connections.length === 0 ? (
+                            <div className="px-4 py-3 text-gray-500 text-sm">
+                              No connections available. Create one in the Sources section.
+                            </div>
+                          ) : (
+                            connections.map((connection) => (
+                              <button
+                                key={connection.id}
+                                onClick={() => handleConnectionSelect(connection.id)}
+                                className={`w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors ${
+                                  connection.id === activeConnectionId ? 'bg-blue-50 text-blue-800' : 'text-gray-700'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div>
+                                    <div className="font-medium">{connection.connectionName}</div>
+                                    <div className="text-sm text-gray-500">
+                                      {connection.type} • {connection.database}
+                                    </div>
+                                  </div>
+                                  {connection.id === activeConnectionId && (
+                                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                  )}
+                                </div>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Connection Info */}
+                    {activeConnectionId && getCurrentConnection() && (
+                      <div className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full mr-1"></div>
+                        Connected to {getCurrentConnection().database} ({getCurrentConnection().type})
+                      </div>
+                    )}
+                    
+                    {/* Refresh Button */}
+                    <button
+                      onClick={handleRefreshConnections}
+                      disabled={loadingConnections}
+                      className="p-1 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded transition-colors"
+                      title="Refresh connections and reconnect"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${loadingConnections ? 'animate-spin' : ''}`} />
+                    </button>
+                  </div>
+                  
+                  {/* Semantic Layer Button - Compact version */}
+                  {activeConnectionId && (
+                    <div className="flex items-center space-x-2">
+                      <SemanticLayerButton 
+                        connectionId={activeConnectionId} 
+                        className="flex-shrink-0"
+                        compact={true}
+                        onNotification={setNotification}
+                      />
+                    </div>
+                  )}
+                  
+                  <div className="text-xs text-gray-500">
+                    Press Enter to send, Shift+Enter for new line
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Chat Sessions Sidebar - Made narrower (hidden in edit mode) */}
+        {!editMode && (
+          <div className="w-64 flex flex-col sticky top-8 self-start">
+            <div className="bg-white border border-gray-200 rounded-lg p-4 max-h-96 flex flex-col">
+            <div className="flex items-center justify-between mb-4 flex-shrink-0">
+              <h2 className="text-lg font-semibold text-gray-800">Chat Sessions</h2>
+              <button
+                onClick={handleCreateNewSession}
+                className="px-3 py-1 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm font-medium"
+              >
+                New Chat
+              </button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto space-y-2">
+              {sessions.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <p className="text-sm">No chat sessions yet.</p>
+                  <p className="text-xs mt-1">Create a new chat to get started.</p>
+                </div>
+              ) : (
+                sessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className={`p-3 rounded-lg border transition-colors cursor-pointer ${
+                      session.id === currentSessionId 
+                        ? 'bg-blue-50 border-blue-200' 
+                        : 'bg-gray-50 border-gray-200 hover:bg-gray-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <button
+                        onClick={() => handleSelectSession(session.id)}
+                        className="flex-1 text-left"
+                      >
+                        <div className="font-medium text-gray-700 truncate">{session.session_name}</div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          {session.message_count} messages • {new Date(session.updated_at).toLocaleDateString()}
+                        </div>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteSession(session.id)}
+                        className="ml-2 p-1 text-red-500 hover:bg-red-50 rounded transition-colors"
+                        title="Delete session"
+                      >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ChatInterface; 

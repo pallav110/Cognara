@@ -1,0 +1,16 @@
+[
+  {
+    "id": "sample_digital_tables",
+    "path": "benchmark_docs/sample_digital_tables.pdf",
+    "type": "pdf",
+    "tags": ["normal_pdf", "tables", "headings"],
+    "gold": {
+      "expected_pages": null,
+      "must_find_text": [],
+      "must_find_text_on_page": [],
+      "must_find_text_on_page_line": [],
+      "must_find_tables": null,
+      "notes": "Replace with a real labeled PDF. Do not commit customer docs."
+    }
+  }
+]

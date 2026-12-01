@@ -1,0 +1,635 @@
+name: spxbiai-api
+
+# Compose MySQL is the app database. .env.compose still names the office host,
+# which is not routed from this machine, so these values override that file.
+x-local-db: &local-db
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_USER: spxbiai
+  DB_PASSWORD: spxbiai_password
+  DB_NAME: spxbiai
+
+# .env.compose still names office-host Redis/Qdrant, which are not routed from
+# this machine. Like x-local-db above, these values override that file so the
+# stack runs fully locally.
+x-local-redis: &local-redis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ""
+  QDRANT_URL: http://qdrant:6333
+  QDRANT_MODE: remote
+
+services:
+  api:
+    cpus: ${API_CPUS:-0.50}
+    mem_limit: ${API_MEMORY_LIMIT:-1g}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      APP_RUNTIME_ROLE: api
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      NLSQL_SCHEMA_EXPLORER_MODE: ${NLSQL_SCHEMA_EXPLORER_MODE:-fallback}
+      NLSQL_SCHEMA_EXPLORER_TIMEOUT_SECONDS: ${NLSQL_SCHEMA_EXPLORER_TIMEOUT_SECONDS:-45}
+      NLSQL_SCHEMA_EXPLORER_MAX_MODEL_CALLS: ${NLSQL_SCHEMA_EXPLORER_MAX_MODEL_CALLS:-10}
+      NLSQL_SCHEMA_EXPLORER_MAX_SEARCH_CALLS: ${NLSQL_SCHEMA_EXPLORER_MAX_SEARCH_CALLS:-20}
+      NLSQL_SCHEMA_EXPLORER_MAX_READ_CALLS: ${NLSQL_SCHEMA_EXPLORER_MAX_READ_CALLS:-12}
+      NLSQL_SCHEMA_EXPLORER_MAX_TABLES: ${NLSQL_SCHEMA_EXPLORER_MAX_TABLES:-10}
+      NLSQL_SCHEMA_EXPLORER_RECURSION_LIMIT: ${NLSQL_SCHEMA_EXPLORER_RECURSION_LIMIT:-40}
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: ${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}
+      WATCHFILES_FORCE_POLLING: "true"
+      DOC_INTEL_DATA_DIR: /data/doc_intel
+      SPICE_ENABLED: ${SPICE_ENABLED:-true}
+      SPICE_URL: ${SPICE_URL:-http://spice:8090}
+      SPICE_SPICEPOD_DIR: /spicepod
+      SPICE_CONNECTOR_HOST_MAP: ${SPICE_CONNECTOR_HOST_MAP:-127.0.0.1:host.docker.internal,localhost:host.docker.internal}
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+      - ./migrations:/migrations:ro
+      - doc_intel_data:/data/doc_intel
+      # Shared with the spice service (API writes, pods-watcher reloads)
+      - ${SPICE_SPICEPOD_HOST_DIR:-./spicepod}:/spicepod
+    ports:
+      - "8002:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      spice:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready').read()"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+  scheduler:
+    cpus: ${SCHEDULER_CPUS:-0.15}
+    mem_limit: ${SCHEDULER_MEMORY_LIMIT:-256m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      APP_RUNTIME_ROLE: scheduler
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CHART_REFRESH_SCHEDULER_ENABLED: ${CHART_REFRESH_SCHEDULER_ENABLED:-true}
+      CHART_REFRESH_SCHEDULER_SECONDS: ${CHART_REFRESH_SCHEDULER_SECONDS:-60}
+      CHART_REFRESH_MISFIRE_GRACE_SECONDS: ${CHART_REFRESH_MISFIRE_GRACE_SECONDS:-30}
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: ${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}
+      CHART_REFRESH_FAST_LANE_INTERVAL_SECONDS: ${CHART_REFRESH_FAST_LANE_INTERVAL_SECONDS:-60}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_background_runtime.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      worker:
+        condition: service_started
+      kb-worker:
+        condition: service_started
+      metakb-worker:
+        condition: service_started
+      chart-refresh:
+        condition: service_started
+    restart: unless-stopped
+
+  worker:
+    cpus: ${GENERAL_WORKER_CPUS:-0.50}
+    mem_limit: ${GENERAL_WORKER_MEMORY_LIMIT:-900m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CELERY_WORKER_QUEUES: general,schema_refresh,feedback_regen,feedback_graph,document_summary,company_onboarding,agent_plan,agent_execute,agent_validate,agent_repair,agent_memory,agent_notify
+      CELERY_WORKER_CONCURRENCY: ${GENERAL_WORKER_CONCURRENCY:-1}
+      WATCHFILES_FORCE_POLLING: "true"
+      SPICE_ENABLED: ${SPICE_ENABLED:-true}
+      SPICE_URL: ${SPICE_URL:-http://spice:8090}
+      SPICE_CONNECTOR_HOST_MAP: ${SPICE_CONNECTOR_HOST_MAP:-127.0.0.1:host.docker.internal,localhost:host.docker.internal}
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  doc-intel-worker:
+    cpus: ${DOC_INTEL_WORKER_CPUS:-4.0}
+    mem_limit: ${DOC_INTEL_WORKER_MEMORY_LIMIT:-8g}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_DOC_INTEL: "1"
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CELERY_WORKER_QUEUES: doc_intel_ingest
+      CELERY_WORKER_HOSTNAME: spxbiai-doc-intel-worker@%h
+      CELERY_WORKER_CONCURRENCY: ${DOC_INTEL_WORKER_CONCURRENCY:-1}
+      DOC_INTEL_DATA_DIR: /data/doc_intel
+      # RLIMIT_AS breaks Torch — use container mem_limit; MEMORY_MB=0 default.
+      DOC_INTEL_PARSE_TIMEOUT_S: ${DOC_INTEL_PARSE_TIMEOUT_S:-7200}
+      DOC_INTEL_PARSE_MEMORY_MB: ${DOC_INTEL_PARSE_MEMORY_MB:-0}
+      DOC_INTEL_PARSE_CPU_SECONDS: ${DOC_INTEL_PARSE_CPU_SECONDS:-0}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+      - doc_intel_data:/data/doc_intel
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import docling; from services.job_queue import celery_app; print(celery_app.main or 'ok')"
+      interval: 30s
+      timeout: 20s
+      retries: 3
+      start_period: 120s
+    restart: unless-stopped
+
+  kb-worker:
+    cpus: ${KB_WORKER_CPUS:-0.75}
+    mem_limit: ${KB_WORKER_MEMORY_LIMIT:-1400m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CELERY_WORKER_QUEUES: kb_build
+      CELERY_WORKER_HOSTNAME: spxbiai-kb-worker@%h
+      CELERY_WORKER_CONCURRENCY: ${KB_WORKER_CONCURRENCY:-1}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"from services.job_queue import celery_app; print(celery_app.main or 'ok')\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  report-email-worker:
+    cpus: ${REPORT_EMAIL_WORKER_CPUS:-0.20}
+    mem_limit: ${REPORT_EMAIL_WORKER_MEMORY_LIMIT:-384m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      CELERY_WORKER_QUEUES: report_email
+      CELERY_WORKER_HOSTNAME: spxbiai-report-email@%h
+      CELERY_WORKER_CONCURRENCY: "1"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "10"
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  metakb-worker:
+    cpus: ${METAKB_WORKER_CPUS:-0.50}
+    mem_limit: ${METAKB_WORKER_MEMORY_LIMIT:-768m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CELERY_WORKER_QUEUES: metakb_sync
+      CELERY_WORKER_HOSTNAME: spxbiai-metakb-worker@%h
+      CELERY_WORKER_CONCURRENCY: ${METAKB_WORKER_CONCURRENCY:-1}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  chart-refresh:
+    cpus: ${CHART_REFRESH_WORKER_CPUS:-0.40}
+    mem_limit: ${CHART_REFRESH_WORKER_MEMORY_LIMIT:-640m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      EXT_DB_POOL_SIZE: ${EXT_DB_POOL_SIZE:-5}
+      EXT_DB_MAX_OVERFLOW: ${EXT_DB_MAX_OVERFLOW:-5}
+      EXT_DB_POOL_TIMEOUT_SECONDS: ${EXT_DB_POOL_TIMEOUT_SECONDS:-30}
+      CELERY_WORKER_QUEUES: chart_refresh
+      CELERY_WORKER_HOSTNAME: spxbiai-chart-refresh@%h
+      CELERY_WORKER_CONCURRENCY: ${CHART_REFRESH_WORKER_CONCURRENCY:-1}
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: ${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    volumes:
+      - ./backend:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"from services.job_queue import celery_app; print(celery_app.main or 'ok')\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  flower:
+    cpus: ${FLOWER_CPUS:-0.05}
+    mem_limit: ${FLOWER_MEMORY_LIMIT:-192m}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      FLOWER_BASIC_AUTH: ${FLOWER_BASIC_AUTH:-spxbiai:spxbiai_password}
+    command: celery -A services.job_queue:celery_app flower --port=5555 --enable_events
+    volumes:
+      - ./backend:/app
+    ports:
+      - "5555:5555"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: spxbiai
+      MYSQL_USER: spxbiai
+      MYSQL_PASSWORD: spxbiai_password
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  qdrant:
+    cpus: ${QDRANT_CPUS:-0.50}
+    mem_limit: ${QDRANT_MEMORY_LIMIT:-1g}
+    image: qdrant/qdrant:v1.16.3
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - bash -c ':< /dev/tcp/127.0.0.1/6333' || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  rabbitmq:
+    cpus: ${RABBITMQ_CPUS:-0.35}
+    mem_limit: ${RABBITMQ_MEMORY_LIMIT:-512m}
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: spxbiai
+      RABBITMQ_DEFAULT_PASS: spxbiai_password
+      RABBITMQ_DEFAULT_VHOST: /
+      # RabbitMQ_CONFIG_FILE is a basename; the image reads .conf from it.
+      RABBITMQ_CONFIG_FILE: /etc/rabbitmq/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      # Long bind syntax prevents Docker Compose from silently creating a
+      # directory at the source path when rabbitmq.conf is missing on a host.
+      - type: bind
+        source: ./deploy/rabbitmq/rabbitmq.conf
+        target: /etc/rabbitmq/rabbitmq.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 15s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  # Federation SQL runtime. No host `spiced` — other users only need compose.
+  # Reloads via deploy/spice/run_spice.sh (mtime poll). Pods-watcher optional.
+  spice:
+    cpus: ${SPICE_CPUS:-1.00}
+    mem_limit: ${SPICE_MEMORY_LIMIT:-2g}
+    build:
+      context: ./deploy/spice
+      dockerfile: Dockerfile
+      args:
+        SPICE_IMAGE: ${SPICE_IMAGE:-spiceai/spiceai:latest}
+    working_dir: /app
+    volumes:
+      - ${SPICE_SPICEPOD_HOST_DIR:-./spicepod}:/app
+    ports:
+      - "8090:8090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://127.0.0.1:8090/health
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+  # ── Test runner ───────────────────────────────────────────────────────────
+  # Runs the backend suite in the same image the app runs in. The production
+  # image ships without pytest on purpose; this target adds it.
+  #
+  #   docker compose -f compose.yml run --rm tests
+  #   docker compose -f compose.yml run --rm tests document_intelligence/tests
+  tests:
+    profiles: ["test"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: test
+    working_dir: /app
+    env_file:
+      - ./backend/.env.compose
+    environment:
+      <<: [*local-db, *local-redis]
+      APP_RUNTIME_ROLE: api
+    volumes:
+      - ./backend:/app
+      - ./migrations:/migrations:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # `knowledge_base/tests` is excluded: those tests build their schema on
+    # SQLite, which rejects the `BIGINT ... AUTOINCREMENT` primary key the
+    # MetaKB models use, and several of them call a live LLM. They have
+    # never been part of the suite; they are a separate work item.
+    command:
+      - "python"
+      - "-m"
+      - "pytest"
+      - "-p"
+      - "no:cacheprovider"
+      - "--ignore=knowledge_base/tests"
+
+volumes:
+  mysql_data:
+  redis_data:
+  qdrant_data:
+  rabbitmq_data:
+  postgres_data:
+  doc_intel_data:

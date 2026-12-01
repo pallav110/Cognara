@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>HITL KB Manager - 11 Agents</title>
+<style>
+:root[data-theme="dark"] {
+  --bg: #0f1117; --bg2: #13161f; --bg3: #1a1d27; --bg4: #1e2235;
+  --border: #1e2235; --border2: #2d3148;
+  --text: #e2e8f0; --text2: #94a3b8; --text3: #64748b; --text4: #475569;
+  --accent: #7c3aed; --accent2: #a78bfa; --accent3: #2d1f5e; --accent4: #c4b5fd;
+  --green: #4ade80; --red: #f87171; --orange: #fb923c; --blue: #60a5fa;
+}
+:root[data-theme="light"] {
+  --bg: #f8fafc; --bg2: #f1f5f9; --bg3: #ffffff; --bg4: #e2e8f0;
+  --border: #e2e8f0; --border2: #cbd5e1;
+  --text: #0f172a; --text2: #334155; --text3: #64748b; --text4: #94a3b8;
+  --accent: #7c3aed; --accent2: #6d28d9; --accent3: #ede9fe; --accent4: #5b21b6;
+  --green: #16a34a; --red: #dc2626; --orange: #ea580c; --blue: #2563eb;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text);
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+}
+header {
+  background: var(--bg3); border-bottom: 1px solid var(--border2);
+  padding: 12px 16px; display: flex; align-items: center; gap: 12px; flex-shrink: 0;
+}
+header h1 { font-size: 16px; font-weight: 700; color: var(--accent2); }
+.badge { font-size: 11px; padding: 4px 10px; border-radius: 99px; background: var(--bg4); color: var(--text3); border: 1px solid var(--border2); }
+.btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: var(--accent); color: #fff; transition: opacity .15s; }
+.btn:hover { opacity: .85; }
+.btn-ghost { background: var(--bg4); color: var(--text2); border: 1px solid var(--border2); }
+.btn-sm { padding: 4px 8px; font-size: 11px; }
+.header-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.main { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+.sidebar { width: 280px; border-right: 1px solid var(--border2); display: flex; flex-direction: column; overflow: hidden; }
+.agent-tabs { display: flex; flex-direction: column; overflow-y: auto; padding: 8px; gap: 4px; }
+.agent-tab { padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; background: var(--bg4); color: var(--text3); border: 1px solid var(--border2); transition: all .15s; }
+.agent-tab:hover { background: var(--bg3); color: var(--text2); }
+.agent-tab.active { background: var(--accent3); color: var(--accent4); border-color: var(--accent); }
+.content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.toolbar { padding: 8px 12px; border-bottom: 1px solid var(--border2); display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.search-box { flex: 1; display: flex; gap: 6px; }
+.search-box input { flex: 1; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text); font-size: 12px; }
+.records-view { flex: 1; display: flex; overflow: hidden; }
+.records-list { width: 300px; border-right: 1px solid var(--border2); overflow-y: auto; padding: 8px; }
+.record-item { padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; background: var(--bg4); margin-bottom: 4px; border: 1px solid var(--border2); transition: all .15s; }
+.record-item:hover { background: var(--bg3); }
+.record-item.active { background: var(--accent3); color: var(--accent4); border-color: var(--accent); }
+.record-detail { flex: 1; padding: 16px; overflow-y: auto; }
+.ai-panel { width: 350px; border-left: 1px solid var(--border2); display: flex; flex-direction: column; overflow: hidden; background: var(--bg2); }
+.ai-header { padding: 12px; border-bottom: 1px solid var(--border2); font-weight: 600; font-size: 12px; }
+.ai-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ai-message { padding: 8px 10px; border-radius: 6px; font-size: 11px; line-height: 1.4; }
+.ai-message.user { background: var(--accent3); color: var(--accent4); margin-left: 20px; }
+.ai-message.assistant { background: var(--bg4); color: var(--text2); margin-right: 20px; }
+.ai-input { padding: 12px; border-top: 1px solid var(--border2); display: flex; gap: 6px; }
+.ai-input input { flex: 1; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text); font-size: 11px; }
+.ai-input button { padding: 6px 10px; background: var(--accent); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; }
+.field-group { margin-bottom: 12px; }
+.field-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+.field-group input, .field-group textarea, .field-group select {
+  width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text); font-size: 12px; font-family: inherit;
+}
+.field-group textarea { resize: vertical; min-height: 60px; font-family: 'Courier New', monospace; }
+.field-group input[type="number"] { font-family: 'Courier New', monospace; }
+.field-group input[type="checkbox"] { width: auto; cursor: pointer; }
+.field-group select { cursor: pointer; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.btn-row .btn { flex: 1; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text4); gap: 8px; }
+.pagination { display: flex; gap: 6px; align-items: center; justify-content: center; padding: 8px; border-top: 1px solid var(--border2); }
+.pagination button { padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text2); cursor: pointer; font-size: 11px; }
+.pagination button:disabled { opacity: .4; cursor: default; }
+.page-info { font-size: 11px; color: var(--text3); }
+
+.records-list { width: 300px; border-right: 1px solid var(--border2); overflow-y: auto; padding: 8px; }
+.record-item { padding: 8px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; background: var(--bg4); margin-bottom: 4px; border: 1px solid var(--border2); transition: all .15s; }
+.record-item:hover { background: var(--bg3); }
+.record-item.active { background: var(--accent3); color: var(--accent4); border-color: var(--accent); }
+.record-detail { flex: 1; padding: 16px; overflow-y: auto; }
+.field-group { margin-bottom: 12px; }
+.field-group label { display: block; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; margin-bottom: 4px; }
+.field-group input, .field-group textarea, .field-group select {
+  width: 100%; padding: 6px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text); font-size: 12px; font-family: inherit;
+}
+.field-group textarea { resize: vertical; min-height: 60px; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.empty-state { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text4); gap: 8px; }
+.pagination { display: flex; gap: 6px; align-items: center; justify-content: center; padding: 8px; border-top: 1px solid var(--border2); }
+.pagination button { padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text2); cursor: pointer; font-size: 11px; }
+.pagination button:disabled { opacity: .4; cursor: default; }
+.page-info { font-size: 11px; color: var(--text3); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ HITL KB Manager - 11 Agents</h1>
+  <span class="badge" id="healthBadge">● API</span>
+  <span class="badge" id="recordCount">Loading...</span>
+  <div class="header-right">
+    <div style="display:flex;align-items:center;gap:4px;">
+      <label style="font-size:11px;color:var(--text3);">Company:</label>
+      <input type="text" id="companyCodeInput" placeholder="code…"
+        style="width:80px;padding:4px 6px;border-radius:4px;border:1px solid var(--border2);background:var(--bg4);color:var(--text);font-size:11px;"
+        onchange="saveCompanyCode(this.value)" />
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="refreshAll()">⟳ Refresh</button>
+    <button class="btn btn-ghost btn-sm" onclick="toggleTheme()">◑ Theme</button>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Sidebar with agent tabs -->
+  <div class="sidebar">
+    <div style="padding: 8px 12px; font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase; border-bottom: 1px solid var(--border2);">Agents</div>
+    <div class="agent-tabs" id="agentTabs"></div>
+  </div>
+
+  <!-- Main content -->
+  <div class="content">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="btn btn-sm" onclick="createNewRecord()">+ New</button>
+      <button class="btn btn-ghost btn-sm" onclick="switchView('records')">Records</button>
+      <button class="btn btn-ghost btn-sm" onclick="switchView('activity')">Activity</button>
+      <button class="btn btn-ghost btn-sm" onclick="switchView('versions')">Version History</button>
+      <button class="btn btn-ghost btn-sm" onclick="exportRecords()">Export</button>
+      <button class="btn btn-ghost btn-sm" onclick="loadFromQdrant()" title="Load from Qdrant → SQLite">⬇ Qdrant</button>
+      <button class="btn btn-ghost btn-sm" onclick="syncToQdrant()" title="Sync SQLite → Qdrant">⬆ Sync</button>
+      <button class="btn btn-ghost btn-sm" onclick="showAgentStats()">Stats</button>
+    </div>
+
+    <!-- Records view -->
+    <div class="records-view" id="recordsView">
+      <!-- Records list -->
+      <div class="records-list" id="recordsList"></div>
+
+      <!-- Record detail -->
+      <div class="record-detail" id="recordDetail">
+        <div class="empty-state">
+          <p>Select a record to view details</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity view -->
+    <div class="records-view" id="activityView" style="display: none;">
+      <div style="flex: 1; overflow-y: auto; padding: 16px;">
+        <h2 style="font-size: 14px; margin-bottom: 12px;">Activity Log</h2>
+        <div id="activityList"></div>
+      </div>
+    </div>
+
+    <!-- Version History view -->
+    <div class="records-view" id="versionsView" style="display: none;">
+      <div style="flex: 1; overflow-y: auto; padding: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h2 style="font-size: 14px; margin: 0;">Version History - All Changes</h2>
+          <div style="display: flex; gap: 8px;">
+            <select id="versionAgentFilter" onchange="loadVersionHistory()" style="padding: 4px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--bg4); color: var(--text); font-size: 11px;">
+              <option value="">All Agents</option>
+              <option value="agent1">Agent 1 - Tables</option>
+              <option value="agent2">Agent 2 - Columns</option>
+              <option value="agent3">Agent 3 - Joins</option>
+              <option value="agent4">Agent 4 - Constraints</option>
+              <option value="agent5">Agent 5 - Metrics</option>
+              <option value="agent6">Agent 6 - Derived Logic</option>
+              <option value="agent7">Agent 7 - Business Rules</option>
+              <option value="agent8">Agent 8 - Role Mappings</option>
+              <option value="agent9">Agent 9 - Flows</option>
+              <option value="agent10">Agent 10 - KPIs</option>
+              <option value="agent11">Agent 11 - Query Patterns</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="loadVersionHistory()">🔄 Refresh</button>
+          </div>
+        </div>
+        <div id="versionsList"></div>
+        <div class="pagination" id="versionsPagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Assistant Panel -->
+  <div class="ai-panel">
+    <div class="ai-header">
+      🤖 AI Assistant
+      <div id="aiContextBadge" style="display:none;margin-top:4px;font-size:10px;font-weight:400;color:var(--green);padding:3px 6px;background:var(--bg4);border-radius:4px;border:1px solid var(--border2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+    </div>
+    <div class="ai-messages" id="aiMessages"></div>
+    <div class="ai-input">
+      <input type="text" id="aiInput" placeholder="Ask about the data..." onkeypress="if(event.key==='Enter') sendAIMessage()"/>
+      <button onclick="sendAIMessage()">Send</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const API = window.location.origin + '/hitl';
+const AGENTS = [
+  { id: 'agent1', name: 'Tables', color: '#60a5fa' },
+  { id: 'agent2', name: 'Columns', color: '#4ade80' },
+  { id: 'agent3', name: 'Joins', color: '#fb923c' },
+  { id: 'agent4', name: 'Constraints', color: '#f87171' },
+  { id: 'agent5', name: 'Metrics', color: '#a78bfa' },
+  { id: 'agent6', name: 'Derived Logic', color: '#06b6d4' },
+  { id: 'agent7', name: 'Business Rules', color: '#ec4899' },
+  { id: 'agent8', name: 'Role Mappings', color: '#f59e0b' },
+  { id: 'agent9', name: 'Flows', color: '#10b981' },
+  { id: 'agent10', name: 'KPIs', color: '#8b5cf6' },
+  { id: 'agent11', name: 'Query Patterns', color: '#06b6d4' },
+];
+
+let currentAgent = 'agent1';
+let allRecords = [];
+let activeRecordId = null;
+let activeRecordData = null;  // full record currently shown in detail panel
+let currentPage = 1;
+let pageSize = 50;
+let totalRecords = 0;
+
+function saveCompanyCode(val) {
+  localStorage.setItem('hitl-company-code', val.trim());
+}
+
+function getCompanyCode() {
+  return localStorage.getItem('hitl-company-code') || '';
+}
+
+// Initialize
+(async function init() {
+  // Restore saved company code
+  const saved = getCompanyCode();
+  if (saved) document.getElementById('companyCodeInput').value = saved;
+  renderAgentTabs();
+  await checkHealth();
+  await loadRecords();
+  setInterval(checkHealth, 30000);
+})();
+
+function renderAgentTabs() {
+  const container = document.getElementById('agentTabs');
+  container.innerHTML = AGENTS.map(agent => `
+    <button class="agent-tab ${agent.id === currentAgent ? 'active' : ''}" 
+            onclick="switchAgent('${agent.id}')" 
+            title="${agent.name}">
+      ${agent.name}
+    </button>
+  `).join('');
+}
+
+async function switchAgent(agentId) {
+  currentAgent = agentId;
+  currentPage = 1;
+  activeRecordId = null;
+  activeRecordData = null;
+  const badge = document.getElementById('aiContextBadge');
+  if (badge) badge.style.display = 'none';
+  renderAgentTabs();
+  await loadRecords();
+  document.getElementById('recordDetail').innerHTML = '<div class="empty-state"><p>Select a record to view details</p></div>';
+}
+
+async function checkHealth() {
+  try {
+    const h = await fetch(API + '/health').then(r => r.json());
+    const badge = document.getElementById('healthBadge');
+    badge.textContent = h.api === 'ok' ? '● API' : '✕ API';
+    badge.style.color = h.api === 'ok' ? 'var(--green)' : 'var(--red)';
+  } catch(e) {
+    document.getElementById('healthBadge').textContent = '✕ API';
+  }
+}
+
+async function loadRecords() {
+  try {
+    const params = new URLSearchParams({ page: currentPage, page_size: pageSize });
+
+    const res = await fetch(`${API}/${currentAgent}/records?${params}`).then(r => r.json());
+    allRecords = res.items || [];
+    totalRecords = res.total || 0;
+
+    // Update badge with current agent count
+    updateRecordCountBadge();
+
+    renderRecordsList();
+    renderPagination();
+  } catch(e) {
+    console.error('Load failed:', e);
+    document.getElementById('recordsList').innerHTML = '<div style="padding: 12px; color: var(--red);">Error loading records</div>';
+  }
+}
+
+async function updateRecordCountBadge() {
+  try {
+    const stats = await fetch(`${API}/stats/agents`).then(r => r.json());
+
+    if (currentAgent === 'agent1') {
+      // Show total when on first agent or overview page
+      document.getElementById('recordCount').textContent = `Total: ${stats.total_active} records`;
+    } else {
+      // Show current agent count
+      const agentData = stats.agents[currentAgent];
+      const agentNum = currentAgent.replace('agent', '');
+      document.getElementById('recordCount').textContent = `Agent ${agentNum}: ${agentData ? agentData.active : totalRecords} records`;
+    }
+  } catch(e) {
+    console.error('Stats failed:', e);
+    document.getElementById('recordCount').textContent = `${totalRecords} records`;
+  }
+}
+
+function getRecordDisplayName(record) {
+  // agent-specific primary display name
+  if (record.tablename)    return record.tablename;
+  if (record.metric_name)  return record.metric_name;
+  if (record.kpi_name)     return record.kpi_name;
+  if (record.flow_name)    return record.flow_name;
+  if (record.role_name)    return record.role_name;
+  if (record.pattern_name) return record.pattern_name;
+  if (record.rule_id)      return record.rule_id;
+  // agent2 columns
+  if (record.column && record.table) return `${record.table}.${record.column}`;
+  if (record.column)       return record.column;
+  // agent3 joins
+  if (record.left_table && record.right_table)
+    return `${record.left_table} → ${record.right_table}`;
+  // agent6 derived logic
+  if (record.logic_id)     return record.logic_id;
+  // fallback
+  return record.id || '(unknown)';
+}
+
+function getRecordSubline(record) {
+  // secondary info line shown below the name
+  if (record.left_table && record.right_table) {
+    const jt = record.jointype || 'JOIN';
+    return `${jt} on ${record.left_column || '?'} = ${record.right_column || '?'}`;
+  }
+  if (record.column && record.table && !record.metric_name) {
+    return `${record.datatype || ''} ${record.role ? '· ' + record.role : ''}`.trim() || record.id.substring(0, 16) + '…';
+  }
+  if (record.logic_id || record.sql_case_when) {
+    return record.output_column ? `→ ${record.output_column}` : record.id.substring(0, 16) + '…';
+  }
+  if (record.table && record.operator) {
+    return `${record.table} ${record.operator}`;
+  }
+  return record.id ? record.id.substring(0, 16) + '…' : '';
+}
+
+function renderRecordsList() {
+  const container = document.getElementById('recordsList');
+  
+  // Save pagination if it exists
+  const existingPagination = container.querySelector('.pagination');
+  const paginationHtml = existingPagination ? existingPagination.outerHTML : '';
+  
+  if (!allRecords.length) {
+    container.innerHTML = '<div style="padding: 12px; color: var(--text4);">No records found</div>';
+    return;
+  }
+  
+  let html = allRecords.map(record => {
+    const name = getRecordDisplayName(record);
+    const sub  = getRecordSubline(record);
+    return `
+      <div class="record-item ${record.id === activeRecordId ? 'active' : ''}" onclick="selectRecord('${record.id}')">
+        <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${name}</div>
+        <div style="font-size: 10px; color: var(--text4); margin-top: 2px;">${sub}</div>
+      </div>
+    `;
+  }).join('');
+  
+  // Add pagination back if it existed
+  if (paginationHtml) {
+    html += paginationHtml;
+  }
+  
+  container.innerHTML = html;
+}
+
+async function selectRecord(recordId) {
+  activeRecordId = recordId;
+  renderRecordsList();
+  
+  try {
+    const record = await fetch(`${API}/${currentAgent}/records/${recordId}`).then(r => r.json());
+    activeRecordData = record;
+    renderRecordDetail(record);
+    // Update AI context badge
+    const badge = document.getElementById('aiContextBadge');
+    if (badge) {
+      const rname = getRecordDisplayName(record);
+      badge.textContent = `📋 Context: ${rname} (${currentAgent})`;
+      badge.style.display = 'block';
+    }
+  } catch(e) {
+    document.getElementById('recordDetail').innerHTML = `<div style="padding: 16px; color: var(--red);">Error loading record: ${e.message}</div>`;
+  }
+}
+
+function renderFieldValue(value) {
+  if (value === undefined || value === null) return '<span style="color:var(--text4);">—</span>';
+  if (typeof value === 'boolean') return value ? '<span style="color:var(--green);">✓ Yes</span>' : '<span style="color:var(--red);">✗ No</span>';
+  if (Array.isArray(value) || typeof value === 'object') {
+    const str = JSON.stringify(value, null, 2);
+    return `<pre style="margin:0;white-space:pre-wrap;word-break:break-all;">${str}</pre>`;
+  }
+  return `<span style="word-break:break-all;">${value.toString()}</span>`;
+}
+
+function renderSection(title, fields, record, color) {
+  if (!fields.length) return '';
+  const c = color || 'var(--accent2)';
+  let html = `<div style="margin-bottom:20px;">`;
+  html += `<div style="font-size:11px;font-weight:700;color:${c};text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);">${title}</div>`;
+  fields.forEach(([key, label]) => {
+    html += `<div style="margin-bottom:10px;">`;
+    html += `<div style="font-size:10px;font-weight:600;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.5px;">${label || key}</div>`;
+    html += `<div style="padding:7px 10px;background:var(--bg4);border-radius:4px;border:1px solid var(--border2);font-size:12px;font-family:'Courier New',monospace;">`;
+    html += renderFieldValue(record[key]);
+    html += `</div></div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+function renderRecordDetail(record) {
+  const container = document.getElementById('recordDetail');
+  const agentId = currentAgent;
+  const agent = AGENTS.find(a => a.id === agentId);
+
+  let html = `<div style="margin-bottom:16px;">`;
+  html += `<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">`;
+  html += `<div>`;
+  html += `<h2 style="font-size:14px;margin-bottom:4px;color:var(--accent2);">📋 ${agent.name}</h2>`;
+  html += `<div style="font-size:11px;color:var(--text3);">ID: ${record.id}</div>`;
+  html += `</div>`;
+  html += `<div style="display:flex;gap:8px;">`;
+  html += `<button class="btn btn-sm" onclick="editRecord('${record.id}')">✎ Edit</button>`;
+  html += `<button class="btn btn-ghost btn-sm" onclick="deleteRecord('${record.id}')">🗑 Delete</button>`;
+  html += `</div></div>`;
+
+  // ── Identity ──────────────────────────────────────────────────────────────
+  html += renderSection('Identity', [
+    ['id','ID'], ['record_type','Record Type'], ['source_agent','Source Agent'],
+    ['status','Status'], ['company_code','Company Code']
+  ], record, 'var(--blue)');
+
+  // ── Agent-specific structured data ────────────────────────────────────────
+  const agentStructuredKeys = getAgentStructuredKeys(agentId);
+  if (agentStructuredKeys.length) {
+    html += renderSection('Structured Data', agentStructuredKeys, record, 'var(--accent2)');
+  }
+
+  // ── Metadata ──────────────────────────────────────────────────────────────
+  html += renderSection('Metadata', [
+    ['tags','Tags'], ['tables_meta','Tables'], ['columns_meta','Columns']
+  ], record, 'var(--orange)');
+
+  // ── Provenance ────────────────────────────────────────────────────────────
+  html += renderSection('Provenance', [
+    ['embeddingtext','Embedding Text'], ['createdat','Created At (Pipeline)'],
+    ['inputhash','Input Hash'], ['fallbackused','Fallback Used'],
+    ['reviewrequired','Review Required'], ['canonicalkey','Canonical Key'],
+    ['validatedby','Validated By'], ['rejectionreason','Rejection Reason'],
+    ['reviewreason','Review Reason'], ['origin','Origin'],
+    ['evidence','Evidence'], ['error','Error']
+  ], record, 'var(--text3)');
+
+  // ── Raw structureddata blob ───────────────────────────────────────────────
+  if (record.structureddata && Object.keys(record.structureddata).length) {
+    html += `<div style="margin-bottom:20px;">`;
+    html += `<div style="font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border2);">Raw Structured Data (Full)</div>`;
+    html += `<div style="padding:10px;background:var(--bg4);border-radius:4px;border:1px solid var(--border2);font-size:11px;font-family:'Courier New',monospace;white-space:pre-wrap;word-break:break-all;">`;
+    html += JSON.stringify(record.structureddata, null, 2);
+    html += `</div></div>`;
+  }
+
+  // ── System ────────────────────────────────────────────────────────────────
+  html += renderSection('System', [
+    ['embedding_text','Embedding Text (Local)'], ['confidence','Confidence'],
+    ['embed_status','Embed Status'], ['created_at','Created At'],
+    ['updated_at','Updated At']
+  ], record, 'var(--text4)');
+
+  html += `</div>`;
+  container.innerHTML = html;
+}
+
+function createNewRecord() {
+  const container = document.getElementById('recordDetail');
+  console.log('createNewRecord called, container:', container);
+  
+  container.innerHTML = `
+    <div style="margin-bottom: 16px; overflow-y: auto;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <h2 style="font-size: 14px; margin-bottom: 0; color: var(--accent2);">➕ Create New Record</h2>
+        <button class="btn btn-sm" onclick="showAIHelper()" title="Get AI suggestions">🤖 AI Helper</button>
+      </div>
+      
+      <div class="field-group">
+        <label>Select Agent <span style="color: var(--red);">*</span></label>
+        <select id="newRecordAgent" onchange="updateCreateFormFields()" style="font-weight: 500;">
+          <option value="">-- Choose an Agent --</option>
+          ${AGENTS.map(a => `<option value="${a.id}">Agent: ${a.name}</option>`).join('')}
+        </select>
+      </div>
+      
+      <div id="createFormFields" style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border2);"></div>
+      
+      <div class="btn-row" style="margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border2);">
+        <button class="btn" onclick="saveNewRecord()" style="flex: 1;">✓ Create Record</button>
+        <button class="btn btn-ghost" onclick="loadRecords()" style="flex: 1;">✕ Cancel</button>
+      </div>
+    </div>
+  `;
+  
+  console.log('createNewRecord form rendered');
+}
+
+function showAIHelper() {
+  const agentId = document.getElementById('newRecordAgent').value;
+  if (!agentId) {
+    alert('Please select an agent first');
+    return;
+  }
+  
+  const aiInput = document.getElementById('aiInput');
+  aiInput.placeholder = `Describe the ${AGENTS.find(a => a.id === agentId).name} record...`;
+  aiInput.focus();
+}
+
+function updateCreateFormFields() {
+  const agentId = document.getElementById('newRecordAgent').value;
+  const container = document.getElementById('createFormFields');
+  
+  console.log('updateCreateFormFields called with agentId:', agentId);
+  
+  if (!agentId) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  const agent = AGENTS.find(a => a.id === agentId);
+  const fields = getAgentFields(agentId);
+  console.log('Fields for agent:', agentId, fields);
+  
+  let html = '';
+  
+  // Group fields into sections
+  const sections = {
+    'Identity': [],
+    'Text & Descriptions': [],
+    'SQL & Logic': [],
+    'Flags': [],
+    'Arrays & JSON': [],
+    'Provenance': [],
+    'Advanced': []
+  };
+
+  const _identity = ['tablename','table','column','metric_name','flow_name','kpi_name','pattern_name',
+    'role_name','rule_id','left_table','left_column','right_table','right_column',
+    'column_id','schema_name','full_name','logic_id','datatype','role','aggregation',
+    'null_handling','nullhandling','jointype','edgetype','origin','column_pair_id',
+    'match_type','rule_type','pk_source',
+    'status','record_type','source_agent','company_code'];
+  const _texts = ['description','business_purpose','business_meaning','business_context','business_impact',
+    'business_rationale','organizational_context','responsibilities','reason','semantic_label',
+    'output_column','primary_entity','table_context','status_column','primary_table',
+    'enforcement_mechanism','requires_join_table','requires_join_condition'];
+  const _sql = ['sql','formula','sql_case_when','sql_hint','joinsql','sql_fragment'];
+  const _flags = ['nullable','is_primary','is_foreign','is_identifier','is_metric','is_temporal',
+    'is_soft_delete','is_status_flag','is_mandatory_filter','has_schema_binding',
+    'has_unresolved','conflict_flag','flagged_for_review','bound','reviewrequired','fallbackused'];
+  const _provenance = ['embeddingtext','embedding_text','embed_status','createdat','inputhash',
+    'canonicalkey','validatedby','rejectionreason','reviewreason','evidence','error'];
+  const _arrays = ['tags','tables_meta','columns_meta','structureddata'];
+  const _advanced = ['confidence'];
+
+  fields.forEach(field => {
+    if (_advanced.includes(field.name))        sections['Advanced'].push(field);
+    else if (_provenance.includes(field.name)) sections['Provenance'].push(field);
+    else if (_flags.includes(field.name))      sections['Flags'].push(field);
+    else if (_sql.includes(field.name))        sections['SQL & Logic'].push(field);
+    else if (_texts.includes(field.name))      sections['Text & Descriptions'].push(field);
+    else if (_arrays.includes(field.name))     sections['Arrays & JSON'].push(field);
+    else if (_identity.includes(field.name))   sections['Identity'].push(field);
+    else                                        sections['Arrays & JSON'].push(field);
+  });
+
+  const _sectionColors2 = {
+    'Identity': 'var(--blue)', 'Text & Descriptions': 'var(--accent2)',
+    'SQL & Logic': 'var(--green)', 'Flags': 'var(--orange)',
+    'Arrays & JSON': 'var(--accent4)', 'Provenance': 'var(--text3)', 'Advanced': 'var(--text4)'
+  };
+
+  // Render sections
+  Object.entries(sections).forEach(([sectionName, sectionFields]) => {
+    if (sectionFields.length === 0) return;
+    const sc2 = _sectionColors2[sectionName] || 'var(--accent2)';
+
+    html += `<div style="margin-bottom: 20px;">`;
+    html += `<div style="font-size: 11px; font-weight: 700; color: ${sc2}; text-transform: uppercase; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border2);">${sectionName}</div>`;
+
+    sectionFields.forEach(field => {
+      const required = field.required ? ' required' : '';
+      const requiredMark = field.required ? '<span style="color: var(--red);">*</span>' : '';
+      
+      html += `<div class="field-group">`;
+      html += `<label>${field.label} ${requiredMark}</label>`;
+      
+      if (field.type === 'textarea') {
+        html += `<textarea id="field_${field.name}" placeholder="${field.placeholder || ''}"${required}></textarea>`;
+      } else if (field.type === 'checkbox') {
+        html += `<div style="display: flex; align-items: center; gap: 8px; margin-top: 4px;">`;
+        html += `<input type="checkbox" id="field_${field.name}" style="width: auto; cursor: pointer;"/>`;
+        html += `<label style="margin: 0; text-transform: none; font-weight: 400; font-size: 12px; color: var(--text2);">${field.label}</label>`;
+        html += `</div>`;
+      } else if (field.type === 'select') {
+        html += `<select id="field_${field.name}"${required}>`;
+        html += `<option value="">-- Select --</option>`;
+        field.options.forEach(opt => {
+          const selected = opt === field.default ? ' selected' : '';
+          html += `<option value="${opt}"${selected}>${opt}</option>`;
+        });
+        html += `</select>`;
+      } else if (field.type === 'number') {
+        const min = field.min !== undefined ? ` min="${field.min}"` : '';
+        const max = field.max !== undefined ? ` max="${field.max}"` : '';
+        const step = field.step !== undefined ? ` step="${field.step}"` : '';
+        const value = field.default !== undefined ? ` value="${field.default}"` : '';
+        html += `<input type="number" id="field_${field.name}" placeholder="${field.placeholder || ''}"${min}${max}${step}${value}${required}/>`;
+      } else {
+        html += `<input type="text" id="field_${field.name}" placeholder="${field.placeholder || ''}"${required}/>`;
+      }
+      
+      html += `</div>`;
+    });
+    
+    html += `</div>`;
+  });
+  
+  container.innerHTML = html;
+  console.log('Form fields rendered, html length:', html.length);
+}
+
+// Returns [key, label] pairs for view-mode display of structured fields per agent
+function getAgentStructuredKeys(agentId) {
+  const map = {
+    'agent1': [
+      ['tablename','Table Name'],['schema_name','Schema'],['full_name','Full Name'],
+      ['tabletype','Table Type'],['primarykey','Primary Key'],['pk_source','PK Source'],
+      ['foreignkeys','Foreign Keys'],['columns_raw','Columns (DDL)'],
+      ['hasstatuscolumn','Has Status Column'],['hastimecolumns','Has Time Columns'],
+      ['business_purpose','Business Purpose'],['description','Description'],
+      ['annotations','Annotations'],['possible_aliases','Possible Aliases'],['domain','Domain']
+    ],
+    'agent2': [
+      ['column_id','Column ID'],['table','Table'],['column','Column'],
+      ['datatype','Data Type'],['role','Role'],['aggregation','Aggregation'],
+      ['nullable','Nullable'],['nullhandling','Null Handling'],
+      ['is_primary','Is Primary'],['is_foreign','Is Foreign'],
+      ['is_identifier','Is Identifier'],['is_metric','Is Metric'],
+      ['is_temporal','Is Temporal'],['is_soft_delete','Is Soft Delete'],
+      ['is_status_flag','Is Status Flag'],['semantic_label','Semantic Label'],
+      ['business_meaning','Business Meaning'],['possible_roles','Possible Roles']
+    ],
+    'agent3': [
+      ['left_table','Left Table'],['left_column','Left Column'],
+      ['right_table','Right Table'],['right_column','Right Column'],
+      ['jointype','Join Type'],['joinsql','Join SQL'],
+      ['edgetype','Edge Type'],['origin','Origin'],
+      ['column_pair_id','Column Pair ID'],['reason','Reason'],
+      ['flagged_for_review','Flagged For Review'],['nullable','Nullable']
+    ],
+    'agent4': [
+      ['table','Table'],['column','Column'],['column_id','Column ID'],
+      ['operator','Operator'],['values','Values'],['sql_fragment','SQL Fragment'],
+      ['description','Description'],['business_impact','Business Impact'],
+      ['is_mandatory_filter','Is Mandatory Filter'],['primary_entity','Primary Entity'],
+      ['requires_join_table','Requires Join Table'],['requires_join_condition','Requires Join Condition'],
+      ['bound','Bound']
+    ],
+    'agent5': [
+      ['metric_name','Metric Name'],['description','Description'],
+      ['table','Table'],['column','Column'],['column_id','Column ID'],
+      ['aggregation','Aggregation'],['formula','Formula'],
+      ['null_handling','Null Handling'],['business_context','Business Context'],
+      ['bound','Bound'],['conflict_flag','Conflict Flag']
+    ],
+    'agent6': [
+      ['logic_id','Logic ID'],['description','Description'],
+      ['sql_case_when','SQL CASE WHEN'],['output_column','Output Column'],
+      ['affected_columns','Affected Columns'],['unresolved_references','Unresolved References'],
+      ['business_rationale','Business Rationale'],['has_unresolved','Has Unresolved']
+    ],
+    'agent7': [
+      ['rule_id','Rule ID'],['rule_type','Rule Type'],['description','Description'],
+      ['sql_hint','SQL Hint'],['affected_tables','Affected Tables'],
+      ['affected_columns','Affected Columns'],['enforcement_mechanism','Enforcement Mechanism'],
+      ['business_impact','Business Impact'],['organizational_context','Organizational Context'],
+      ['unknown_tables','Unknown Tables'],['unknown_columns','Unknown Columns'],
+      ['has_schema_binding','Has Schema Binding']
+    ],
+    'agent8': [
+      ['role_name','Role Name'],['description','Description'],
+      ['table','Table'],['column','Column'],['column_id','Column ID'],
+      ['match_type','Match Type'],['organizational_context','Organizational Context'],
+      ['responsibilities','Responsibilities'],['bound','Bound']
+    ],
+    'agent9': [
+      ['flow_name','Flow Name'],['description','Description'],
+      ['stages','Stages'],['stage_count','Stage Count'],
+      ['terminal_states','Terminal States'],['primary_table','Primary Table'],
+      ['status_column','Status Column'],['business_context','Business Context'],
+      ['has_schema_binding','Has Schema Binding'],['bound_stage_count','Bound Stage Count']
+    ],
+    'agent10': [
+      ['kpi_name','KPI Name'],['description','Description'],['formula','Formula'],
+      ['table_context','Table Context'],['dependencies','Dependencies'],
+      ['unresolved_dependencies','Unresolved Dependencies'],
+      ['unresolved_columns','Unresolved Columns'],
+      ['business_impact','Business Impact'],['has_unresolved','Has Unresolved']
+    ],
+    'agent11': [
+      ['pattern_name','Pattern Name'],['pattern_type','Pattern Type'],
+      ['description','Description'],['sql','SQL'],
+      ['referenced_tables','Referenced Tables'],['referenced_columns','Referenced Columns'],
+      ['has_unresolved','Has Unresolved']
+    ]
+  };
+  return map[agentId] || [];
+}
+
+function getAgentFields(agentId) {
+  const fieldMap = {
+    'agent1': [
+      { name: 'tablename', label: 'Table Name', type: 'text', required: true, placeholder: 'e.g., customers' },
+      { name: 'schema_name', label: 'Schema', type: 'text', placeholder: 'e.g., dbo' },
+      { name: 'full_name', label: 'Full Name', type: 'text', placeholder: 'e.g., dbo.customers' },
+      { name: 'primarykey', label: 'Primary Key (JSON array)', type: 'textarea', placeholder: '["id"]' },
+      { name: 'pk_source', label: 'PK Source', type: 'select', options: ['inferred', 'explicit', 'composite', 'ddl'], default: 'inferred' },
+      { name: 'foreignkeys', label: 'Foreign Keys (JSON)', type: 'textarea', placeholder: '[{"column":"customer_id","ref_table":"customers","ref_column":"id"}]' },
+      { name: 'columns_raw', label: 'Columns DDL (JSON)', type: 'textarea', placeholder: '[{"name":"id","type":"INT","nullable":false,"primary_key":true}]' },
+      { name: 'tabletype', label: 'Table Type', type: 'select', options: ['transactional', 'dimensional', 'reference', 'log_event', 'bridge'] },
+      { name: 'hasstatuscolumn', label: 'Has Status Column', type: 'checkbox' },
+      { name: 'hastimecolumns', label: 'Has Time Columns', type: 'checkbox' },
+      { name: 'business_purpose', label: 'Business Purpose', type: 'textarea', placeholder: 'What is this table for?' },
+      { name: 'description', label: 'Description', type: 'textarea', placeholder: 'Detailed description' },
+      { name: 'possible_aliases', label: 'Possible Aliases (JSON)', type: 'textarea', placeholder: '["orders_table","ord"]' },
+      { name: 'domain', label: 'Domain', type: 'text', placeholder: 'e.g., sales, finance' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.75 }
+    ],
+    'agent2': [
+      { name: 'table', label: 'Table Name', type: 'text', required: true, placeholder: 'e.g., customers' },
+      { name: 'column', label: 'Column Name', type: 'text', required: true, placeholder: 'e.g., email' },
+      { name: 'column_id', label: 'Column ID', type: 'text', placeholder: 'e.g., customers.email' },
+      { name: 'datatype', label: 'Data Type', type: 'text', placeholder: 'e.g., VARCHAR(255)' },
+      { name: 'role', label: 'Role', type: 'select', options: ['identifier', 'metric', 'temporal', 'regular'] },
+      { name: 'aggregation', label: 'Aggregation', type: 'select', options: ['SUM', 'AVG', 'COUNT', 'MIN', 'MAX', 'NONE'], default: 'NONE' },
+      { name: 'nullable', label: 'Nullable', type: 'checkbox', default: true },
+      { name: 'nullhandling', label: 'Null Handling', type: 'select', options: ['STRICT', 'COALESCE', 'IGNORE'], default: 'STRICT' },
+      { name: 'is_primary', label: 'Is Primary Key', type: 'checkbox' },
+      { name: 'is_foreign', label: 'Is Foreign Key', type: 'checkbox' },
+      { name: 'is_identifier', label: 'Is Identifier', type: 'checkbox' },
+      { name: 'is_metric', label: 'Is Metric', type: 'checkbox' },
+      { name: 'is_temporal', label: 'Is Temporal', type: 'checkbox' },
+      { name: 'is_soft_delete', label: 'Is Soft Delete', type: 'checkbox' },
+      { name: 'is_status_flag', label: 'Is Status Flag', type: 'checkbox' },
+      { name: 'semantic_label', label: 'Semantic Label', type: 'text', placeholder: 'e.g., customer_email' },
+      { name: 'business_meaning', label: 'Business Meaning', type: 'textarea', placeholder: 'What does this column mean?' },
+      { name: 'possible_roles', label: 'Possible Roles (JSON)', type: 'textarea', placeholder: '["identifier","filter"]' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.9 }
+    ],
+    'agent3': [
+      { name: 'left_table', label: 'Left Table', type: 'text', required: true },
+      { name: 'left_column', label: 'Left Column', type: 'text', required: true },
+      { name: 'right_table', label: 'Right Table', type: 'text', required: true },
+      { name: 'right_column', label: 'Right Column', type: 'text', required: true },
+      { name: 'jointype', label: 'Join Type', type: 'select', options: ['INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS'], default: 'INNER' },
+      { name: 'joinsql', label: 'Join SQL', type: 'textarea', placeholder: 'table_a.col = table_b.col' },
+      { name: 'edgetype', label: 'Edge Type', type: 'select', options: ['FK', 'INFERRED', 'SEMANTIC'], default: 'FK' },
+      { name: 'origin', label: 'Origin', type: 'select', options: ['ddl', 'heuristic', 'llm', 'document'] },
+      { name: 'column_pair_id', label: 'Column Pair ID', type: 'text' },
+      { name: 'reason', label: 'Reason', type: 'textarea', placeholder: 'Why this join was inferred' },
+      { name: 'flagged_for_review', label: 'Flagged For Review', type: 'checkbox' },
+      { name: 'nullable', label: 'Nullable', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.7 }
+    ],
+    'agent4': [
+      { name: 'table', label: 'Table Name', type: 'text', required: true },
+      { name: 'column', label: 'Column Name', type: 'text', required: true },
+      { name: 'column_id', label: 'Column ID', type: 'text' },
+      { name: 'operator', label: 'Operator', type: 'text', placeholder: '=, !=, >, <, IN, BETWEEN, IS NULL' },
+      { name: 'values', label: 'Values (JSON array)', type: 'textarea', placeholder: '["active","pending"]' },
+      { name: 'sql_fragment', label: 'SQL Fragment', type: 'textarea', placeholder: 'WHERE status IN (...)' },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'business_impact', label: 'Business Impact', type: 'textarea' },
+      { name: 'is_mandatory_filter', label: 'Is Mandatory Filter', type: 'checkbox' },
+      { name: 'primary_entity', label: 'Primary Entity', type: 'text' },
+      { name: 'requires_join_table', label: 'Requires Join Table', type: 'text' },
+      { name: 'requires_join_condition', label: 'Requires Join Condition', type: 'textarea' },
+      { name: 'bound', label: 'Bound', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.95 }
+    ],
+    'agent5': [
+      { name: 'metric_name', label: 'Metric Name', type: 'text', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'table', label: 'Table Name', type: 'text', required: true },
+      { name: 'column', label: 'Column Name', type: 'text', required: true },
+      { name: 'column_id', label: 'Column ID', type: 'text' },
+      { name: 'aggregation', label: 'Aggregation', type: 'select', options: ['SUM', 'AVG', 'COUNT', 'MIN', 'MAX', 'RATIO', 'CUSTOM'] },
+      { name: 'formula', label: 'Formula', type: 'textarea' },
+      { name: 'null_handling', label: 'Null Handling', type: 'select', options: ['STRICT', 'COALESCE', 'IGNORE'], default: 'STRICT' },
+      { name: 'business_context', label: 'Business Context', type: 'textarea' },
+      { name: 'bound', label: 'Bound', type: 'checkbox' },
+      { name: 'conflict_flag', label: 'Conflict Flag', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.95 }
+    ],
+    'agent6': [
+      { name: 'logic_id', label: 'Logic ID', type: 'text' },
+      { name: 'description', label: 'Description', type: 'textarea', required: true },
+      { name: 'sql_case_when', label: 'SQL CASE WHEN', type: 'textarea' },
+      { name: 'output_column', label: 'Output Column', type: 'text' },
+      { name: 'affected_columns', label: 'Affected Columns (JSON)', type: 'textarea', placeholder: '["orders.status"]' },
+      { name: 'unresolved_references', label: 'Unresolved References (JSON)', type: 'textarea' },
+      { name: 'business_rationale', label: 'Business Rationale', type: 'textarea' },
+      { name: 'has_unresolved', label: 'Has Unresolved', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.95 }
+    ],
+    'agent7': [
+      { name: 'rule_id', label: 'Rule ID', type: 'text', required: true },
+      { name: 'rule_type', label: 'Rule Type', type: 'select', options: ['access_control','audit','data_quality','data_retention','process_policy','calculation','classification','restriction','default_behavior','compliance','regulatory','privacy_masking','sla','escalation','etl_transformation','other'] },
+      { name: 'description', label: 'Description', type: 'textarea', required: true },
+      { name: 'sql_hint', label: 'SQL Hint', type: 'textarea' },
+      { name: 'affected_tables', label: 'Affected Tables (JSON)', type: 'textarea', placeholder: '["orders"]' },
+      { name: 'affected_columns', label: 'Affected Columns (JSON)', type: 'textarea' },
+      { name: 'enforcement_mechanism', label: 'Enforcement Mechanism', type: 'textarea' },
+      { name: 'business_impact', label: 'Business Impact', type: 'textarea' },
+      { name: 'organizational_context', label: 'Organizational Context', type: 'textarea' },
+      { name: 'unknown_tables', label: 'Unknown Tables (JSON)', type: 'textarea' },
+      { name: 'unknown_columns', label: 'Unknown Columns (JSON)', type: 'textarea' },
+      { name: 'has_schema_binding', label: 'Has Schema Binding', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.98 }
+    ],
+    'agent8': [
+      { name: 'role_name', label: 'Role Name', type: 'text', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'table', label: 'Table Name', type: 'text' },
+      { name: 'column', label: 'Column Name', type: 'text' },
+      { name: 'column_id', label: 'Column ID', type: 'text' },
+      { name: 'match_type', label: 'Match Type', type: 'select', options: ['exact', 'partial', 'semantic'] },
+      { name: 'organizational_context', label: 'Organizational Context', type: 'textarea' },
+      { name: 'responsibilities', label: 'Responsibilities', type: 'textarea' },
+      { name: 'bound', label: 'Bound', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.62 }
+    ],
+    'agent9': [
+      { name: 'flow_name', label: 'Flow Name', type: 'text', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'stages', label: 'Stages (JSON)', type: 'textarea', placeholder: '[{"order":1,"name":"pending","is_terminal":false}]' },
+      { name: 'terminal_states', label: 'Terminal States (JSON)', type: 'textarea', placeholder: '["completed","cancelled"]' },
+      { name: 'primary_table', label: 'Primary Table', type: 'text' },
+      { name: 'status_column', label: 'Status Column', type: 'text' },
+      { name: 'business_context', label: 'Business Context', type: 'textarea' },
+      { name: 'has_schema_binding', label: 'Has Schema Binding', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.9 }
+    ],
+    'agent10': [
+      { name: 'kpi_name', label: 'KPI Name', type: 'text', required: true },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'formula', label: 'Formula', type: 'textarea' },
+      { name: 'table_context', label: 'Table Context', type: 'text' },
+      { name: 'dependencies', label: 'Dependencies (JSON)', type: 'textarea', placeholder: '["metric_revenue"]' },
+      { name: 'unresolved_dependencies', label: 'Unresolved Dependencies (JSON)', type: 'textarea' },
+      { name: 'unresolved_columns', label: 'Unresolved Columns (JSON)', type: 'textarea' },
+      { name: 'business_impact', label: 'Business Impact', type: 'textarea' },
+      { name: 'has_unresolved', label: 'Has Unresolved', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.98 }
+    ],
+    'agent11': [
+      { name: 'pattern_name', label: 'Pattern Name', type: 'text', required: true },
+      { name: 'pattern_type', label: 'Pattern Type', type: 'text' },
+      { name: 'description', label: 'Description', type: 'textarea' },
+      { name: 'sql', label: 'SQL Query', type: 'textarea', required: true },
+      { name: 'referenced_tables', label: 'Referenced Tables (JSON)', type: 'textarea' },
+      { name: 'referenced_columns', label: 'Referenced Columns (JSON)', type: 'textarea' },
+      { name: 'has_unresolved', label: 'Has Unresolved', type: 'checkbox' },
+      { name: 'reviewrequired', label: 'Review Required', type: 'checkbox' },
+      { name: 'confidence', label: 'Confidence (0-1)', type: 'number', min: 0, max: 1, step: 0.01, default: 0.56 }
+    ]
+  };
+
+  // ── Universal fields appended to every agent ─────────────────────────────
+  const _universal = [
+    // Identity
+    { name: 'status',       label: 'Status',       type: 'select', options: ['accepted','pending','rejected','review'], default: 'accepted' },
+    { name: 'record_type',  label: 'Record Type',  type: 'text' },
+    { name: 'source_agent', label: 'Source Agent', type: 'select', options: ['agent1','agent2','agent3','agent4','agent5','agent6','agent7','agent8','agent9','agent10'] },
+    { name: 'company_code', label: 'Company Code', type: 'text' },
+    // Metadata
+    { name: 'tags',         label: 'Tags (JSON)',         type: 'textarea', placeholder: '["tag1","tag2"]' },
+    { name: 'tables_meta',  label: 'Tables Meta (JSON)',  type: 'textarea', placeholder: '["orders"]' },
+    { name: 'columns_meta', label: 'Columns Meta (JSON)', type: 'textarea', placeholder: '["id","name"]' },
+    // Provenance
+    { name: 'embeddingtext',   label: 'Embedding Text (Pipeline)', type: 'textarea' },
+    { name: 'embedding_text',  label: 'Embedding Text (Local)',    type: 'textarea' },
+    { name: 'embed_status',    label: 'Embed Status', type: 'select', options: ['pending','completed','done','failed'] },
+    { name: 'createdat',       label: 'Created At (Pipeline)', type: 'text' },
+    { name: 'inputhash',       label: 'Input Hash',            type: 'text' },
+    { name: 'fallbackused',    label: 'Fallback Used',         type: 'checkbox' },
+    { name: 'canonicalkey',    label: 'Canonical Key',         type: 'text' },
+    { name: 'validatedby',     label: 'Validated By',          type: 'text' },
+    { name: 'rejectionreason', label: 'Rejection Reason',      type: 'textarea' },
+    { name: 'reviewreason',    label: 'Review Reason',         type: 'textarea' },
+    { name: 'origin',          label: 'Origin',                type: 'text', placeholder: 'ddl, heuristic, llm, document' },
+    { name: 'evidence',        label: 'Evidence (JSON)',        type: 'textarea', placeholder: '[]' },
+    { name: 'error',           label: 'Error',                 type: 'textarea' },
+    // Raw blob
+    { name: 'structureddata',  label: 'Raw Structured Data (JSON)', type: 'textarea' },
+  ];
+
+  const agentFields = fieldMap[agentId] || [];
+  const agentFieldNames = new Set(agentFields.map(f => f.name));
+  return [...agentFields, ..._universal.filter(f => !agentFieldNames.has(f.name))];
+}
+
+async function saveNewRecord() {
+  try {
+    const agentId = document.getElementById('newRecordAgent').value;
+    
+    if (!agentId) {
+      alert('Please select an agent');
+      return;
+    }
+    
+    const fields = getAgentFields(agentId);
+    const data = {};
+    let hasErrors = false;
+    const errors = [];
+    
+    fields.forEach(field => {
+      const input = document.getElementById(`field_${field.name}`);
+      if (!input) return;
+      
+      let value = null;
+      
+      if (field.type === 'checkbox') {
+        value = input.checked;
+      } else if (field.type === 'select') {
+        value = input.value;
+        if (field.required && !value) {
+          hasErrors = true;
+          errors.push(`${field.label} is required`);
+          return;
+        }
+      } else if (field.type === 'number') {
+        value = input.value ? parseFloat(input.value) : null;
+        if (field.required && (value === null || value === '')) {
+          hasErrors = true;
+          errors.push(`${field.label} is required`);
+          return;
+        }
+      } else {
+        value = input.value.trim();
+        if (field.required && !value) {
+          hasErrors = true;
+          errors.push(`${field.label} is required`);
+          return;
+        }
+      }
+      
+      // Skip empty optional fields
+      if (value === '' || value === null) {
+        return;
+      }
+      
+      // Parse JSON for any textarea starting with [ or {
+      if (field.type === 'textarea' && typeof value === 'string' && (value.startsWith('[') || value.startsWith('{'))) {
+        try {
+          value = JSON.parse(value);
+        } catch(e) {
+          hasErrors = true;
+          errors.push(`${field.label} must be valid JSON`);
+          return;
+        }
+      }
+
+      data[field.name] = value;
+    });
+    
+    if (hasErrors) {
+      alert('Validation errors:\n' + errors.join('\n'));
+      return;
+    }
+    
+    console.log('Saving record with data:', data);
+    
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${agentId}/records${ccParam}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    console.log('Response status:', response.status);
+    
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`HTTP ${response.status}: ${error}`);
+    }
+    
+    const res = await response.json();
+    alert('Record created successfully: ' + res.id);
+    await loadRecords();
+    document.getElementById('recordDetail').innerHTML = '<div class="empty-state"><p>Select a record to view details</p></div>';
+  } catch(e) {
+    alert('Error creating record: ' + e.message);
+    console.error('Create error:', e);
+  }
+}
+
+async function editRecord(recordId) {
+  const record = allRecords.find(r => r.id === recordId);
+  if (!record) return;
+  
+  const container = document.getElementById('recordDetail');
+  const agentId = currentAgent;
+  const agent = AGENTS.find(a => a.id === agentId);
+  const fields = getAgentFields(agentId);
+  
+  let html = `<div style="margin-bottom: 16px;">`;
+  html += `<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">`;
+  html += `<div>`;
+  html += `<h2 style="font-size: 14px; margin-bottom: 0; color: var(--accent2);">✎ Edit Record</h2>`;
+  html += `<div style="font-size: 11px; color: var(--text3); margin-top: 4px;">ID: ${recordId}</div>`;
+  html += `</div>`;
+  html += `<button class="btn btn-sm" onclick="showAIEditorHelper('${recordId}')" title="Get AI suggestions">🤖 AI Helper</button>`;
+  html += `</div>`;
+  
+  // Group fields into sections
+  const sections = {
+    'Identity': [],
+    'Text & Descriptions': [],
+    'SQL & Logic': [],
+    'Flags': [],
+    'Arrays & JSON': [],
+    'Provenance': [],
+    'Advanced': []
+  };
+
+  const _identity = ['tablename','table','column','metric_name','flow_name','kpi_name','pattern_name',
+    'role_name','rule_id','left_table','left_column','right_table','right_column',
+    'column_id','schema_name','full_name','logic_id','datatype','role','aggregation',
+    'null_handling','nullhandling','jointype','edgetype','origin','column_pair_id',
+    'match_type','rule_type','pk_source',
+    'status','record_type','source_agent','company_code'];
+  const _texts = ['description','business_purpose','business_meaning','business_context','business_impact',
+    'business_rationale','organizational_context','responsibilities','reason','semantic_label',
+    'output_column','primary_entity','table_context','status_column','primary_table',
+    'enforcement_mechanism','requires_join_table','requires_join_condition'];
+  const _sql = ['sql','formula','sql_case_when','sql_hint','joinsql','sql_fragment'];
+  const _flags = ['nullable','is_primary','is_foreign','is_identifier','is_metric','is_temporal',
+    'is_soft_delete','is_status_flag','is_mandatory_filter','has_schema_binding',
+    'has_unresolved','conflict_flag','flagged_for_review','bound','reviewrequired','fallbackused'];
+  const _provenance = ['embeddingtext','embedding_text','embed_status','createdat','inputhash',
+    'canonicalkey','validatedby','rejectionreason','reviewreason','evidence','error'];
+  const _arrays = ['tags','tables_meta','columns_meta','structureddata'];
+  const _advanced = ['confidence'];
+
+  fields.forEach(field => {
+    if (_advanced.includes(field.name))        sections['Advanced'].push(field);
+    else if (_provenance.includes(field.name)) sections['Provenance'].push(field);
+    else if (_flags.includes(field.name))      sections['Flags'].push(field);
+    else if (_sql.includes(field.name))        sections['SQL & Logic'].push(field);
+    else if (_texts.includes(field.name))      sections['Text & Descriptions'].push(field);
+    else if (_arrays.includes(field.name))     sections['Arrays & JSON'].push(field);
+    else if (_identity.includes(field.name))   sections['Identity'].push(field);
+    else                                        sections['Arrays & JSON'].push(field);
+  });
+
+  const _sectionColors = {
+    'Identity': 'var(--blue)', 'Text & Descriptions': 'var(--accent2)',
+    'SQL & Logic': 'var(--green)', 'Flags': 'var(--orange)',
+    'Arrays & JSON': 'var(--accent4)', 'Provenance': 'var(--text3)', 'Advanced': 'var(--text4)'
+  };
+
+  // Render sections
+  Object.entries(sections).forEach(([sectionName, sectionFields]) => {
+    if (sectionFields.length === 0) return;
+    const sc = _sectionColors[sectionName] || 'var(--accent2)';
+
+    html += `<div style="margin-bottom: 20px;">`;
+    html += `<div style="font-size: 11px; font-weight: 700; color: ${sc}; text-transform: uppercase; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border2);">${sectionName}</div>`;
+
+    sectionFields.forEach(field => {
+      const value = record[field.name];
+      
+      if (field.type === 'checkbox') {
+        const checked = value ? 'checked' : '';
+        html += `
+          <div class="field-group">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <input type="checkbox" id="edit_${field.name}" ${checked} style="width: auto; cursor: pointer;"/>
+              <label style="margin: 0; text-transform: none; font-weight: 400; font-size: 12px; color: var(--text2);">${field.label}</label>
+            </div>
+          </div>
+        `;
+      } else if (field.type === 'select') {
+        html += `
+          <div class="field-group">
+            <label>${field.label}</label>
+            <select id="edit_${field.name}">
+              <option value="">-- Select --</option>
+        `;
+        field.options.forEach(opt => {
+          const selected = opt === value ? ' selected' : '';
+          html += `<option value="${opt}"${selected}>${opt}</option>`;
+        });
+        html += `</select></div>`;
+      } else if (field.type === 'textarea') {
+        const displayValue = Array.isArray(value) ? JSON.stringify(value, null, 2) : (value || '');
+        html += `
+          <div class="field-group">
+            <label>${field.label}</label>
+            <textarea id="edit_${field.name}">${displayValue}</textarea>
+          </div>
+        `;
+      } else if (field.type === 'number') {
+        const displayValue = value !== undefined && value !== null ? value : '';
+        html += `
+          <div class="field-group">
+            <label>${field.label}</label>
+            <input type="number" id="edit_${field.name}" value="${displayValue}"/>
+          </div>
+        `;
+      } else {
+        const displayValue = Array.isArray(value) ? value.join(', ') : (value || '');
+        html += `
+          <div class="field-group">
+            <label>${field.label}</label>
+            <input type="text" id="edit_${field.name}" value="${displayValue.toString().replace(/"/g, '&quot;')}"/>
+          </div>
+        `;
+      }
+    });
+    
+    html += `</div>`;
+  });
+  
+  html += `
+    <div class="btn-row" style="margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--border2);">
+      <button class="btn" onclick="saveEditedRecord('${recordId}')" style="flex: 1;">✓ Save Changes</button>
+      <button class="btn btn-ghost" onclick="selectRecord('${recordId}')" style="flex: 1;">✕ Cancel</button>
+    </div>
+  </div>`;
+  
+  container.innerHTML = html;
+}
+
+function showAIEditorHelper(recordId) {
+  const aiInput = document.getElementById('aiInput');
+  aiInput.value = `Update record ${recordId.substring(0, 12)}... with: `;
+  aiInput.placeholder = 'Describe what to update...';
+  aiInput.focus();
+}
+
+async function saveEditedRecord(recordId) {
+  try {
+    const record = allRecords.find(r => r.id === recordId);
+    const agentId = currentAgent;
+    const fields = getAgentFields(agentId);
+    
+    const data = {};
+    fields.forEach(field => {
+      const input = document.getElementById(`edit_${field.name}`);
+      if (!input) return;
+      
+      let value = null;
+      
+      if (field.type === 'checkbox') {
+        value = input.checked;
+      } else if (field.type === 'select') {
+        value = input.value;
+      } else if (field.type === 'number') {
+        value = input.value ? parseFloat(input.value) : null;
+      } else {
+        value = input.value.trim();
+      }
+      
+      // Skip empty values for optional fields
+      if (value === '' || value === null) {
+        return;
+      }
+      
+      // Parse JSON for any textarea that starts with [ or {
+      if (field.type === 'textarea' && typeof value === 'string' && (value.startsWith('[') || value.startsWith('{'))) {
+        try { value = JSON.parse(value); } catch(e) { /* keep as string */ }
+      }
+
+      data[field.name] = value;
+    });
+    
+    console.log('Updating record with data:', data);
+    
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${currentAgent}/records/${recordId}${ccParam}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    console.log('Response status:', response.status);
+    
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`HTTP ${response.status}: ${error}`);
+    }
+    
+    await response.json();
+    alert('Record updated successfully');
+    await loadRecords();
+    await selectRecord(recordId);
+  } catch(e) {
+    alert('Error saving record: ' + e.message);
+    console.error('Edit error:', e);
+  }
+}
+
+async function applyAIUpdates(recordId, updates) {
+  try {
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${currentAgent}/records/${recordId}${ccParam}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updates)
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to apply updates');
+    }
+    
+    alert('Record updated with AI suggestions');
+    await loadRecords();
+    await selectRecord(recordId);
+  } catch(e) {
+    alert('Error applying AI updates: ' + e.message);
+  }
+}
+
+async function deleteRecord(recordId) {
+  if (!confirm('Delete this record? This also removes it from Qdrant.')) return;
+
+  try {
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const res = await fetch(`${API}/${currentAgent}/records/${recordId}${ccParam}`, { method: 'DELETE' }).then(r => r.json());
+    const qdrantNote = res.qdrant_deleted ? ` (Qdrant: ${res.qdrant_detail})` : (res.qdrant_detail ? ` (Qdrant skip: ${res.qdrant_detail})` : '');
+    alert(`Record deleted${qdrantNote}`);
+    activeRecordData = null;
+    const badge = document.getElementById('aiContextBadge');
+    if (badge) badge.style.display = 'none';
+    await loadRecords();
+  } catch(e) {
+    alert('Error: ' + e.message);
+  }
+}
+
+function renderPagination() {
+  const totalPages = Math.ceil(totalRecords / pageSize);
+  if (totalPages <= 1) {
+    // Remove pagination if only 1 page
+    const existing = document.getElementById('recordsList').querySelector('.pagination');
+    if (existing) existing.remove();
+    return;
+  }
+  
+  const container = document.getElementById('recordsList');
+  const paginationHtml = `
+    <div class="pagination" style="margin-top: 8px;">
+      <button onclick="goPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>‹</button>
+      <span class="page-info">${currentPage} / ${totalPages}</span>
+      <button onclick="goPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>›</button>
+    </div>
+  `;
+  
+  // Remove existing pagination
+  const existing = container.querySelector('.pagination');
+  if (existing) existing.remove();
+  
+  // Add new pagination
+  container.insertAdjacentHTML('beforeend', paginationHtml);
+}
+
+async function goPage(p) {
+  if (p < 1 || p > Math.ceil(totalRecords / pageSize)) return;
+  currentPage = p;
+  await loadRecords();
+}
+
+function refreshAll() {
+  loadRecords();
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+  html.dataset.theme = next;
+  localStorage.setItem('hitl-theme', next);
+}
+
+// Load saved theme
+(function() {
+  const saved = localStorage.getItem('hitl-theme') || 'dark';
+  document.documentElement.dataset.theme = saved;
+})();
+
+// View switching
+function switchView(view) {
+  document.getElementById('recordsView').style.display = 'none';
+  document.getElementById('activityView').style.display = 'none';
+  document.getElementById('versionsView').style.display = 'none';
+
+  if (view === 'records') {
+    document.getElementById('recordsView').style.display = 'flex';
+  } else if (view === 'activity') {
+    document.getElementById('activityView').style.display = 'flex';
+    loadActivity();
+  } else if (view === 'versions') {
+    document.getElementById('versionsView').style.display = 'flex';
+    loadVersionHistory();
+  }
+}
+
+// Activity log
+async function loadActivity() {
+  try {
+    const res = await fetch(`${API}/activity?limit=100`).then(r => r.json());
+    const container = document.getElementById('activityList');
+    
+    if (!res.length) {
+      container.innerHTML = '<div style="color: var(--text4);">No activity yet</div>';
+      return;
+    }
+    
+    container.innerHTML = res.map(log => `
+      <div style="padding: 8px; border-bottom: 1px solid var(--border2); margin-bottom: 8px;">
+        <div style="font-weight: 500; font-size: 12px;">
+          <span style="color: var(--accent);">${log.action.toUpperCase()}</span>
+          ${log.entry_name ? ` - ${log.entry_name}` : ''}
+        </div>
+        ${log.detail ? `<div style="font-size: 11px; color: var(--text3); margin-top: 2px;">${log.detail}</div>` : ''}
+        <div style="font-size: 10px; color: var(--text4); margin-top: 2px;">
+          ${new Date(log.timestamp).toLocaleString()} ${log.edited_by ? `by ${log.edited_by}` : ''}
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    document.getElementById('activityList').innerHTML = `<div style="color: var(--red);">Error: ${e.message}</div>`;
+  }
+}
+
+// Version History
+let currentVersionPage = 1;
+const versionPageSize = 50;
+
+async function loadVersionHistory(page = 1) {
+  try {
+    currentVersionPage = page;
+    const agentFilter = document.getElementById('versionAgentFilter').value;
+    const url = `${API}/versions/all?page=${page}&page_size=${versionPageSize}${agentFilter ? '&agent=' + agentFilter : ''}`;
+
+    const res = await fetch(url).then(r => r.json());
+
+    const list = document.getElementById('versionsList');
+
+    if (!res.versions || res.versions.length === 0) {
+      list.innerHTML = '<div style="color: var(--text3); text-align: center; padding: 40px;">No version history found</div>';
+      document.getElementById('versionsPagination').innerHTML = '';
+      return;
+    }
+
+    list.innerHTML = res.versions.map(v => {
+      const date = new Date(v.timestamp);
+      const formattedDate = date.toLocaleString();
+      const agentNum = v.entry_id.split('-')[0];
+      const agentName = AGENTS.find(a => a.id === `agent${agentNum.replace('a', '')}`)?.name || 'Unknown';
+
+      return `
+        <div style="padding: 12px; margin-bottom: 8px; border-radius: 6px; background: var(--bg4); border: 1px solid var(--border2);">
+          <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 6px;">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span style="font-weight: 600; color: var(--accent2);">${v.entry_id}</span>
+              <span style="padding: 2px 6px; border-radius: 4px; font-size: 10px; background: var(--accent3); color: var(--accent4);">v${v.version_number}</span>
+              <span style="color: var(--text3); font-size: 11px;">${agentName}</span>
+            </div>
+            <span style="color: var(--text4); font-size: 10px;">${formattedDate}</span>
+          </div>
+          <div style="color: var(--text2); font-size: 11px; margin-bottom: 8px;">${v.change_summary || 'No description'}</div>
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 10px; color: var(--text3);">
+              Edited by: ${v.edited_by || 'Unknown'}
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button class="btn btn-ghost btn-sm" onclick="viewVersion('${v.entry_id}', ${v.version_number})" style="font-size: 10px; padding: 4px 8px;">👁️ View</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Pagination
+    const totalPages = Math.ceil(res.total / versionPageSize);
+    const paginationHTML = `
+      <button onclick="loadVersionHistory(${page - 1})" ${page === 1 ? 'disabled' : ''}>← Prev</button>
+      <span class="page-info">Page ${page} of ${totalPages} (${res.total} versions)</span>
+      <button onclick="loadVersionHistory(${page + 1})" ${page >= totalPages ? 'disabled' : ''}>Next →</button>
+    `;
+    document.getElementById('versionsPagination').innerHTML = paginationHTML;
+
+  } catch(e) {
+    document.getElementById('versionsList').innerHTML = `<div style="color: var(--red);">Error: ${e.message}</div>`;
+  }
+}
+
+// View a specific version with before/after comparison
+async function viewVersion(entryId, versionNumber) {
+  try {
+    const res = await fetch(`${API}/versions/${entryId}/${versionNumber}`).then(r => r.json());
+
+    // Create modal backdrop
+    const modal = document.createElement('div');
+    modal.id = 'versionViewModal';
+    modal.style = 'position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; z-index: 10000;';
+
+    const date = new Date(res.timestamp);
+    const formattedDate = date.toLocaleString();
+
+    // Extract agent from entry_id (e.g., "a5-123" -> "agent5")
+    const agentNum = entryId.split('-')[0].replace('a', '');
+    const agent = `agent${agentNum}`;
+
+    // Build side-by-side comparison: Previous Version (left) vs Current Version (right)
+    let comparisonHTML = '';
+
+    if (res.previous_version) {
+      const prevDate = new Date(res.previous_version.timestamp);
+
+      comparisonHTML = `
+        <div style="margin-bottom: 16px; padding: 12px; background: var(--accent3); border-radius: 6px; font-size: 12px; color: var(--text);">
+          <strong>Changes:</strong> ${res.total_changes} field(s) changed from version ${res.previous_version.version_number}
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+          <div>
+            <h3 style="margin-bottom: 12px; font-size: 14px; color: var(--text3);">📄 Previous Version ${res.previous_version.version_number}:</h3>
+            <div style="padding: 12px; background: var(--bg4); border-radius: 6px; border: 1px solid rgba(255,100,100,0.3); margin-bottom: 8px;">
+              <div style="font-size: 11px; color: var(--text3); margin-bottom: 4px;">
+                <strong>Date:</strong> ${prevDate.toLocaleString()}
+              </div>
+              <div style="font-size: 11px; color: var(--text3);">
+                <strong>By:</strong> ${res.previous_version.edited_by}
+              </div>
+            </div>
+            <pre style="background: var(--bg3); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 10px; line-height: 1.5; border: 1px solid rgba(255,100,100,0.3); max-height: 500px; overflow-y: auto;">${JSON.stringify(res.previous_version.data_snapshot, null, 2)}</pre>
+          </div>
+
+          <div>
+            <h3 style="margin-bottom: 12px; font-size: 14px; color: var(--text3);">📄 Current Version ${res.version_number}:</h3>
+            <div style="padding: 12px; background: var(--bg4); border-radius: 6px; border: 1px solid rgba(100,255,100,0.3); margin-bottom: 8px;">
+              <div style="font-size: 11px; color: var(--text3); margin-bottom: 4px;">
+                <strong>Date:</strong> ${formattedDate}
+              </div>
+              <div style="font-size: 11px; color: var(--text3);">
+                <strong>By:</strong> ${res.edited_by}
+              </div>
+            </div>
+            <pre style="background: var(--bg3); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 10px; line-height: 1.5; border: 1px solid rgba(100,255,100,0.3); max-height: 500px; overflow-y: auto;">${JSON.stringify(res.data_snapshot, null, 2)}</pre>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 12px; font-size: 13px; color: var(--text3);">📝 Changed Fields:</h3>
+        <div style="max-height: 200px; overflow-y: auto; padding: 8px; background: var(--bg4); border-radius: 6px;">
+        ${Object.entries(res.differences).filter(([key, diff]) => diff.changed).map(([key, diff]) => `
+          <div style="padding: 6px 10px; margin-bottom: 4px; background: var(--bg3); border-radius: 4px; font-size: 11px; border-left: 3px solid var(--orange);">
+            <strong style="color: var(--text);">${key}</strong>
+          </div>
+        `).join('') || '<div style="color: var(--text4); font-style: italic; padding: 8px;">No fields changed</div>'}
+        </div>
+      `;
+    } else {
+      // For v0 (original state), show empty left side and v0 data on right side
+      comparisonHTML = `
+        <div style="margin-bottom: 16px; padding: 12px; background: var(--bg4); border-radius: 6px; border: 1px solid var(--border2);">
+          <div style="font-size: 12px; color: var(--text3); font-style: italic;">
+            ℹ️ This is version 0 (original state before first edit) - no previous version to compare
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+          <div>
+            <h3 style="margin-bottom: 12px; font-size: 14px; color: var(--text3);">📄 Previous Version:</h3>
+            <div style="padding: 60px 20px; background: var(--bg4); border-radius: 6px; border: 1px dashed var(--border2); text-align: center; color: var(--text4); font-style: italic;">
+              No previous version exists
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin-bottom: 12px; font-size: 14px; color: var(--text3);">📄 Current Version ${res.version_number}:</h3>
+            <div style="padding: 12px; background: var(--bg4); border-radius: 6px; border: 1px solid rgba(100,255,100,0.3); margin-bottom: 8px;">
+              <div style="font-size: 11px; color: var(--text3); margin-bottom: 4px;">
+                <strong>Date:</strong> ${formattedDate}
+              </div>
+              <div style="font-size: 11px; color: var(--text3);">
+                <strong>By:</strong> ${res.edited_by}
+              </div>
+            </div>
+            <pre style="background: var(--bg3); padding: 12px; border-radius: 6px; overflow-x: auto; font-size: 10px; line-height: 1.5; border: 1px solid rgba(100,255,100,0.3); max-height: 500px; overflow-y: auto;">${JSON.stringify(res.data_snapshot, null, 2)}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    modal.innerHTML = `
+      <div id="versionViewContent" style="background: var(--bg2); border-radius: 8px; width: 95%; max-width: 1200px; max-height: 90vh; overflow-y: auto; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
+        <div style="padding: 20px; border-bottom: 1px solid var(--border2); display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="margin: 0;">Version Details: ${res.entry_id} v${res.version_number}</h2>
+          <button class="btn btn-ghost" id="closeVersionViewBtn">✕</button>
+        </div>
+        <div style="padding: 20px;">
+          <div style="margin-bottom: 16px; padding: 12px; background: var(--bg4); border-radius: 6px; border: 1px solid var(--border2);">
+            <div style="display: grid; grid-template-columns: 150px 1fr; gap: 8px; font-size: 12px;">
+              <div style="color: var(--text3); font-weight: 600;">Timestamp:</div>
+              <div style="color: var(--text);">${formattedDate}</div>
+              <div style="color: var(--text3); font-weight: 600;">Edited By:</div>
+              <div style="color: var(--text);">${res.edited_by || 'Unknown'}</div>
+              <div style="color: var(--text3); font-weight: 600;">Change Summary:</div>
+              <div style="color: var(--text);">${res.change_summary || 'No description'}</div>
+            </div>
+          </div>
+
+          ${comparisonHTML}
+
+          <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border2); display: flex; gap: 8px; justify-content: flex-end;">
+            <button class="btn btn-ghost" id="cancelVersionViewBtn">Cancel</button>
+            <button class="btn" id="revertVersionBtn" style="background: var(--orange);">↩️ Revert to This Version</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    // Attach event listeners (must be done after appending to DOM)
+    document.getElementById('closeVersionViewBtn').addEventListener('click', () => modal.remove());
+    document.getElementById('cancelVersionViewBtn').addEventListener('click', () => modal.remove());
+
+    document.getElementById('revertVersionBtn').addEventListener('click', async () => {
+      if (!confirm(`⚠️ Revert ${entryId} to version ${versionNumber}?\n\nThis will:\n- Save current state as a new version\n- Restore data from v${versionNumber}\n- Update both SQLite and Qdrant\n\nContinue?`)) {
+        return;
+      }
+
+      try {
+        const revertRes = await fetch(`${API}/${agent}/records/${entryId}/revert?version_number=${versionNumber}`, {
+          method: 'POST'
+        }).then(r => r.json());
+
+        if (revertRes.success) {
+          alert(`✓ Successfully reverted ${entryId} to version ${versionNumber}\n\nNew version ${revertRes.new_version_number} created.`);
+          modal.remove();
+
+          // Reload records and version history
+          await loadRecords(currentAgent);
+          if (document.getElementById('versionsView').style.display !== 'none') {
+            await loadVersionHistory();
+          }
+        } else {
+          alert('❌ Revert failed: ' + (revertRes.message || 'Unknown error'));
+        }
+      } catch(e) {
+        alert('❌ Revert failed: ' + e.message);
+      }
+    });
+
+    // Close on backdrop click (not content click)
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+
+  } catch(e) {
+    alert('Failed to load version: ' + e.message);
+  }
+}
+
+
+// Helper function to revert to a version from modal
+async function revertToVersionFromModal(agent, entryId, versionNumber, modal) {
+  if (!confirm(`⚠️ Revert ${entryId} to version ${versionNumber}?\n\nThis will:\n- Save current state as a new version\n- Restore data from v${versionNumber}\n- Update both SQLite and Qdrant\n\nContinue?`)) {
+    return;
+  }
+
+  try {
+    const revertRes = await fetch(`${API}/${agent}/records/${entryId}/revert?version_number=${versionNumber}`, {
+      method: 'POST'
+    }).then(r => r.json());
+
+    if (revertRes.success) {
+      alert(`✓ Successfully reverted ${entryId} to version ${versionNumber}\n\nNew version ${revertRes.new_version_number} created.`);
+      modal.remove();
+      compareVersions = [];
+
+      // Reload records and version history
+      await loadRecords(currentAgent);
+      if (document.getElementById('versionsView').style.display !== 'none') {
+        await loadVersionHistory();
+      }
+    } else {
+      alert('❌ Revert failed: ' + (revertRes.message || 'Unknown error'));
+    }
+  } catch(e) {
+    alert('❌ Revert failed: ' + e.message);
+  }
+}
+
+// Export records
+async function exportRecords() {
+  try {
+    const res = await fetch(`${API}/${currentAgent}/records?page=1&page_size=10000`).then(r => r.json());
+    const data = res.items || [];
+
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${currentAgent}_export_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch(e) {
+    alert('Export failed: ' + e.message);
+  }
+}
+
+// Load from Qdrant to SQLite (refresh display cache from primary storage)
+async function loadFromQdrant() {
+  const companyCode = prompt('Enter company code to load from:\n(collection: knowledge_base_{company_code})\n\nLeave blank to use "knowledge_base_default"', '');
+  if (companyCode === null) return; // cancelled
+
+  const collectionName = companyCode ? `knowledge_base_${companyCode}` : 'knowledge_base_default';
+  if (!confirm(`⚠️ This will reload SQLite from Qdrant collection:\n"${collectionName}"\n\nAll records will be refreshed from vector database.\nContinue?`)) return;
+
+  try {
+    const params = companyCode ? `?company_code=${encodeURIComponent(companyCode)}` : '';
+    const res = await fetch(`${API}/load-from-qdrant${params}`, { method: 'POST' }).then(r => r.json());
+
+    // Check for errors
+    if (res.error) {
+      if (res.error === 'QDRANT_NOT_INITIALIZED') {
+        alert(`⚠️ Qdrant Not Initialized\n\n${res.message}\n\nTo initialize Qdrant:\n1. Click "⬆ Sync" button to sync from SQLite → Qdrant\n   OR\n2. Stop the server and run: python seed.py`);
+      } else if (res.error === 'QDRANT_EMPTY') {
+        alert(`⚠️ Qdrant is Empty\n\n${res.message}\n\nClick "⬆ Sync" button to populate Qdrant with current SQLite data.`);
+      } else {
+        alert(`❌ Error: ${res.message}`);
+      }
+      return;
+    }
+
+    // Success
+    if (res.loaded === 0) {
+      alert(`✓ Operation completed, but no records found in "${res.collection || collectionName}".\n\nUse "⬆ Sync" to populate Qdrant first.`);
+    } else {
+      alert(`✓ Success! Loaded ${res.loaded} records from "${res.collection || collectionName}" → SQLite\n\nPage will refresh to show updated data.`);
+      location.reload();
+    }
+  } catch(e) {
+    alert('❌ Load failed: ' + e.message);
+  }
+}
+
+// Sync from SQLite to Qdrant (smart sync - only pending/failed)
+async function syncToQdrant(force = false) {
+  const companyCode = getCompanyCode() || prompt('Enter company code:\n(syncs → knowledge_base_{company_code})', '');
+  if (!companyCode) return;
+
+  const collectionName = `knowledge_base_${companyCode}`;
+  const message = force
+    ? `FORCE RE-SYNC: Re-embed ALL records → "${collectionName}"?\n\n⚠️ Slow and expensive. Use only for full re-indexing.`
+    : `Smart Sync: Sync pending/failed records → "${collectionName}"?\n\nOnly processes records needing embedding.`;
+
+  if (!confirm(message)) return;
+
+  try {
+    const ccParam = `?company_code=${encodeURIComponent(companyCode)}${force ? '&force=true' : ''}`;
+    const res = await fetch(`${API}/sync-to-qdrant${ccParam}`, { method: 'POST' }).then(r => r.json());
+
+    if (res.error) {
+      alert(`❌ Sync error: ${res.message}`);
+      return;
+    }
+
+    alert(`✓ Sync completed → ${res.collection || collectionName}\n\nSynced: ${res.synced}\nSkipped: ${res.skipped || 0}\nErrors: ${res.errors || 0}`);
+    await loadRecords(currentAgent);
+  } catch(e) {
+    alert('❌ Sync failed: ' + e.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ENHANCED FEATURES - Bulk Operations, Filtering, Versioning, etc.
+// ─────────────────────────────────────────────────────────────────────────────
+
+let selectedRecords = new Set();
+
+// Keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === 'n') { e.preventDefault(); createNewRecord(); }
+    if (e.key === 's') { e.preventDefault(); saveEditedRecord(activeRecordId); }
+    if (e.key === 'd') { e.preventDefault(); deleteRecord(activeRecordId); }
+    if (e.key === 'e') { e.preventDefault(); exportRecords(); }
+    if (e.key === '/') { e.preventDefault(); showKeyboardHelp(); }
+  }
+});
+
+function showKeyboardHelp() {
+  alert(`Keyboard Shortcuts:
+Ctrl+N - New record
+Ctrl+S - Save record
+Ctrl+D - Delete record
+Ctrl+E - Export records
+Ctrl+/ - Show this help`);
+}
+
+// AI Assistant
+let aiConversation = [];
+
+async function sendAIMessage() {
+  const input = document.getElementById('aiInput');
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  // Add user message to UI
+  const messagesDiv = document.getElementById('aiMessages');
+  messagesDiv.innerHTML += `<div class="ai-message user">${escapeHtml(message)}</div>`;
+  input.value = '';
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  // Show thinking indicator
+  const thinkingDiv = document.createElement('div');
+  thinkingDiv.className = 'ai-message assistant';
+  thinkingDiv.id = 'aiThinking';
+  thinkingDiv.textContent = '...';
+  messagesDiv.appendChild(thinkingDiv);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  try {
+    // Use /ai/chat endpoint for everything
+    const response = await fetch(`${API}/ai/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: message,
+        history: aiConversation.slice(-10),
+        agent: currentAgent,
+        company_code: getCompanyCode(),
+        active_record: activeRecordData || null
+      })
+    });
+
+    // Remove thinking indicator
+    const thinking = document.getElementById('aiThinking');
+    if (thinking) thinking.remove();
+
+    if (!response.ok) {
+      throw new Error('AI service error');
+    }
+
+    const data = await response.json();
+    const reply = data.reply || 'No response';
+
+    // Preserve newlines and format reply
+    const formattedReply = escapeHtml(reply).replace(/\n/g, '<br>');
+    messagesDiv.innerHTML += `<div class="ai-message assistant">${formattedReply}</div>`;
+
+    // Show confirmation UI in record detail panel if action is confirm
+    if (data.result && data.result.action === 'confirm') {
+      const confirmData = data.result.data;
+      const agent = data.result.agent;
+      const recordId = data.result.id; // For UPDATE operations
+
+      if (recordId) {
+        // UPDATE flow - switch to agent tab and show form
+        messagesDiv.innerHTML += `<div class="ai-message assistant">✓ Update prepared. Switching to ${agent} tab for review...</div>`;
+
+        // Switch back to records view first, then switch agent
+        switchView('records');
+        if (agent !== currentAgent) {
+          await switchAgent(agent);
+        }
+
+        showUpdateConfirmationForm(agent, recordId, confirmData);
+        window.pendingUpdateData = { agent, id: recordId, data: confirmData };
+      } else {
+        // CREATE flow - switch to agent tab and show form
+        messagesDiv.innerHTML += `<div class="ai-message assistant">✓ Record prepared. Switching to ${agent} tab for review...</div>`;
+
+        // Switch back to records view first, then switch agent
+        switchView('records');
+        if (agent !== currentAgent) {
+          await switchAgent(agent);
+        }
+
+        // Show confirmation form in detail panel
+        showConfirmationForm(agent, confirmData);
+        window.pendingCreateData = { agent, data: confirmData };
+      }
+    }
+
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+    // Update history
+    aiConversation.push({ role: 'user', content: message });
+    aiConversation.push({ role: 'assistant', content: reply });
+
+    // If record created/updated, reload records
+    if (data.result && (data.result.action === 'created' || data.result.action === 'updated')) {
+      await loadRecords(currentAgent);
+    }
+
+  } catch(e) {
+    const thinking = document.getElementById('aiThinking');
+    if (thinking) thinking.remove();
+    messagesDiv.innerHTML += `<div class="ai-message assistant" style="color: var(--red);">Error: ${e.message}</div>`;
+    messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  }
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+async function confirmCreateFromPending() {
+  if (!window.pendingCreateData) return;
+
+  const { agent, data } = window.pendingCreateData;
+  const messagesDiv = document.getElementById('aiMessages');
+
+  // Show creating indicator
+  const creatingDiv = document.createElement('div');
+  creatingDiv.className = 'ai-message assistant';
+  creatingDiv.textContent = 'Creating record...';
+  messagesDiv.appendChild(creatingDiv);
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+
+  try {
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${agent}/records${ccParam}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to create record');
+    }
+
+    const result = await response.json();
+
+    creatingDiv.textContent = `✓ Record created successfully in ${agent}!`;
+    creatingDiv.style.color = 'var(--green)';
+
+    // Reload records
+    await loadRecords(currentAgent);
+
+    // Clear pending data
+    delete window.pendingCreateData;
+
+  } catch (e) {
+    creatingDiv.textContent = `✗ Error: ${e.message}`;
+    creatingDiv.style.color = 'var(--red)';
+  }
+
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function cancelCreate() {
+  delete window.pendingCreateData;
+  const messagesDiv = document.getElementById('aiMessages');
+  messagesDiv.innerHTML += `<div class="ai-message assistant">Cancelled.</div>`;
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+}
+
+function showConfirmationForm(agent, data) {
+  const detailPanel = document.getElementById('recordDetail');
+  const fields = getAgentFields(agent);
+
+  let html = '<div style="padding: 16px;"><h2 style="font-size: 14px; margin-bottom: 12px;">AI-Generated Record (Review & Save)</h2>';
+
+  fields.forEach(field => {
+    const value = data[field.name] !== undefined ? data[field.name] : (field.default || '');
+    const displayValue = typeof value === 'object' ? JSON.stringify(value, null, 2) : value;
+
+    html += `<div class="field-group">`;
+    html += `<label for="confirm_${field.name}">${field.label}${field.required ? ' *' : ''}</label>`;
+
+    if (field.type === 'textarea') {
+      html += `<textarea id="confirm_${field.name}" ${field.required ? 'required' : ''}>${escapeHtml(String(displayValue))}</textarea>`;
+    } else if (field.type === 'checkbox') {
+      html += `<input type="checkbox" id="confirm_${field.name}" ${value ? 'checked' : ''}/>`;
+    } else if (field.type === 'select') {
+      html += `<select id="confirm_${field.name}" ${field.required ? 'required' : ''}>`;
+      if (field.options) {
+        field.options.forEach(opt => {
+          html += `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`;
+        });
+      }
+      html += `</select>`;
+    } else if (field.type === 'number') {
+      html += `<input type="number" id="confirm_${field.name}" value="${value}" ${field.min !== undefined ? `min="${field.min}"` : ''} ${field.max !== undefined ? `max="${field.max}"` : ''} ${field.step !== undefined ? `step="${field.step}"` : ''} ${field.required ? 'required' : ''}/>`;
+    } else {
+      html += `<input type="text" id="confirm_${field.name}" value="${escapeHtml(String(displayValue))}" placeholder="${field.placeholder || ''}" ${field.required ? 'required' : ''}/>`;
+    }
+
+    html += `</div>`;
+  });
+
+  html += `<div class="btn-row">`;
+  html += `<button class="btn" onclick="saveConfirmedRecord()">💾 Save to DB</button>`;
+  html += `<button class="btn btn-ghost" onclick="cancelCreate()">Cancel</button>`;
+  html += `</div></div>`;
+
+  detailPanel.innerHTML = html;
+}
+
+async function saveConfirmedRecord() {
+  if (!window.pendingCreateData) return;
+
+  const { agent, data: originalData } = window.pendingCreateData;
+  const fields = getAgentFields(agent);
+
+  // Collect updated data from form
+  const updatedData = {};
+  fields.forEach(field => {
+    const input = document.getElementById(`confirm_${field.name}`);
+    if (!input) return;
+
+    if (field.type === 'checkbox') {
+      updatedData[field.name] = input.checked;
+    } else if (field.type === 'number') {
+      updatedData[field.name] = input.value ? parseFloat(input.value) : null;
+    } else {
+      let v = input.value;
+      if (field.type === 'textarea' && typeof v === 'string' && (v.startsWith('[') || v.startsWith('{'))) {
+        try { v = JSON.parse(v); } catch(e) { /* keep string */ }
+      }
+      updatedData[field.name] = v;
+    }
+  });
+
+  try {
+    // Save to DB
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${agent}/records${ccParam}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedData)
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to create record');
+    }
+
+    const result = await response.json();
+
+    // Show success message
+    document.getElementById('recordDetail').innerHTML = `<div style="padding: 16px; color: var(--green);">✓ Record created successfully in ${agent}!</div>`;
+
+    // Reload records
+    await loadRecords(currentAgent);
+
+    // Clear pending data
+    delete window.pendingCreateData;
+
+  } catch (e) {
+    alert('Error saving record: ' + e.message);
+  }
+}
+
+function showUpdateConfirmationForm(agent, recordId, changesData) {
+  const detailPanel = document.getElementById('recordDetail');
+
+  // Fetch current record to merge with changes
+  fetch(`${API}/${agent}/records/${recordId}`)
+    .then(r => r.json())
+    .then(currentRecord => {
+      const fields = getAgentFields(agent);
+      const mergedData = { ...currentRecord, ...changesData };
+
+      let html = '<div style="padding: 16px;"><h2 style="font-size: 14px; margin-bottom: 12px;">AI-Proposed Update (Review & Save)</h2>';
+
+      fields.forEach(field => {
+        const value = mergedData[field.name] !== undefined ? mergedData[field.name] : (field.default || '');
+        const displayValue = typeof value === 'object' ? JSON.stringify(value, null, 2) : value;
+        const isChanged = changesData[field.name] !== undefined;
+
+        html += `<div class="field-group" ${isChanged ? 'style="background: var(--accent3); padding: 8px; border-radius: 4px;"' : ''}>`;
+        html += `<label for="update_${field.name}">${field.label}${field.required ? ' *' : ''}${isChanged ? ' (CHANGED)' : ''}</label>`;
+
+        if (field.type === 'textarea') {
+          html += `<textarea id="update_${field.name}" ${field.required ? 'required' : ''}>${escapeHtml(String(displayValue))}</textarea>`;
+        } else if (field.type === 'checkbox') {
+          html += `<input type="checkbox" id="update_${field.name}" ${value ? 'checked' : ''}/>`;
+        } else if (field.type === 'select') {
+          html += `<select id="update_${field.name}" ${field.required ? 'required' : ''}>`;
+          if (field.options) {
+            field.options.forEach(opt => {
+              html += `<option value="${opt}" ${value === opt ? 'selected' : ''}>${opt}</option>`;
+            });
+          }
+          html += `</select>`;
+        } else if (field.type === 'number') {
+          html += `<input type="number" id="update_${field.name}" value="${value}" ${field.min !== undefined ? `min="${field.min}"` : ''} ${field.max !== undefined ? `max="${field.max}"` : ''} ${field.step !== undefined ? `step="${field.step}"` : ''} ${field.required ? 'required' : ''}/>`;
+        } else {
+          html += `<input type="text" id="update_${field.name}" value="${escapeHtml(String(displayValue))}" placeholder="${field.placeholder || ''}" ${field.required ? 'required' : ''}/>`;
+        }
+
+        html += `</div>`;
+      });
+
+      html += `<div class="btn-row">`;
+      html += `<button class="btn" onclick="saveUpdatedRecord()">💾 Save Changes</button>`;
+      html += `<button class="btn btn-ghost" onclick="cancelUpdate()">Cancel</button>`;
+      html += `</div></div>`;
+
+      detailPanel.innerHTML = html;
+    })
+    .catch(e => {
+      detailPanel.innerHTML = `<div style="padding: 16px; color: var(--red);">Error loading record: ${e.message}</div>`;
+    });
+}
+
+async function saveUpdatedRecord() {
+  if (!window.pendingUpdateData) return;
+
+  const { agent, id, data: changesData } = window.pendingUpdateData;
+  const fields = getAgentFields(agent);
+
+  // Collect updated data from form
+  const updatedData = {};
+  fields.forEach(field => {
+    const input = document.getElementById(`update_${field.name}`);
+    if (!input) return;
+
+    if (field.type === 'checkbox') {
+      updatedData[field.name] = input.checked;
+    } else if (field.type === 'number') {
+      updatedData[field.name] = input.value ? parseFloat(input.value) : null;
+    } else {
+      let v = input.value;
+      if (field.type === 'textarea' && typeof v === 'string' && (v.startsWith('[') || v.startsWith('{'))) {
+        try { v = JSON.parse(v); } catch(e) { /* keep string */ }
+      }
+      updatedData[field.name] = v;
+    }
+  });
+
+  try {
+    // Update in DB
+    const ccParam = getCompanyCode() ? `?company_code=${encodeURIComponent(getCompanyCode())}` : '';
+    const response = await fetch(`${API}/${agent}/records/${id}${ccParam}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedData)
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to update record');
+    }
+
+    const result = await response.json();
+
+    // Show success message
+    document.getElementById('recordDetail').innerHTML = `<div style="padding: 16px; color: var(--green);">✓ Record updated successfully in ${agent}!</div>`;
+
+    // Reload records
+    await loadRecords(currentAgent);
+
+    // Clear pending data
+    delete window.pendingUpdateData;
+
+  } catch (e) {
+    alert('Error updating record: ' + e.message);
+  }
+}
+
+function cancelUpdate() {
+  delete window.pendingUpdateData;
+  const messagesDiv = document.getElementById('aiMessages');
+  messagesDiv.innerHTML += `<div class="ai-message assistant">Update cancelled.</div>`;
+  messagesDiv.scrollTop = messagesDiv.scrollHeight;
+  document.getElementById('recordDetail').innerHTML = '<div class="empty-state"><p>Select a record to view details</p></div>';
+}
+
+// Advanced filtering
+async function applyFilter() {
+  const field = document.getElementById('filterField')?.value;
+  const value = document.getElementById('filterValue')?.value;
+  const operator = document.getElementById('filterOperator')?.value || 'contains';
+  
+  if (!field || !value) {
+    alert('Select field and enter value');
+    return;
+  }
+  
+  try {
+    const params = new URLSearchParams({
+      field, value, operator,
+      page: 1,
+      page_size: pageSize
+    });
+    
+    const res = await fetch(`${API}/${currentAgent}/records/filter?${params}`).then(r => r.json());
+    allRecords = res.items || [];
+    totalRecords = res.total || 0;
+    currentPage = 1;
+    
+    renderRecordsList();
+    renderPagination();
+  } catch(e) {
+    alert('Filter failed: ' + e.message);
+  }
+}
+
+// Version history
+async function showVersionHistory(recordId) {
+  try {
+    const res = await fetch(`${API}/${currentAgent}/records/${recordId}/versions`).then(r => r.json());
+    const versions = res.versions || [];
+    
+    let html = `<div style="margin-bottom: 16px;">
+      <h2 style="font-size: 14px; margin-bottom: 12px;">Version History (${versions.length} versions)</h2>`;
+    
+    versions.forEach((v, idx) => {
+      html += `
+        <div style="padding: 8px; background: var(--bg4); border-radius: 4px; margin-bottom: 8px;">
+          <div style="font-weight: 500;">Version ${v.version_number}</div>
+          <div style="font-size: 11px; color: var(--text3); margin-top: 2px;">
+            ${new Date(v.timestamp).toLocaleString()} by ${v.edited_by}
+          </div>
+          ${v.change_summary ? `<div style="font-size: 11px; margin-top: 2px;">${v.change_summary}</div>` : ''}
+          <button class="btn btn-sm" style="margin-top: 4px;" onclick="revertToVersion('${recordId}', ${v.version_number})">Revert</button>
+        </div>
+      `;
+    });
+    
+    html += `<button class="btn btn-ghost" onclick="selectRecord('${recordId}')">Back</button></div>`;
+    document.getElementById('recordDetail').innerHTML = html;
+  } catch(e) {
+    alert('Failed to load versions: ' + e.message);
+  }
+}
+
+async function revertToVersion(recordId, versionNumber) {
+  if (!confirm(`⚠️ Revert ${recordId} to version ${versionNumber}?\n\nThis will:\n- Save current state as a new version\n- Restore data from v${versionNumber}\n- Update both SQLite and Qdrant\n\nContinue?`)) return;
+
+  try {
+    const res = await fetch(`${API}/${currentAgent}/records/${recordId}/revert?version_number=${versionNumber}`, {
+      method: 'POST'
+    }).then(r => r.json());
+
+    if (res.success) {
+      alert(`✓ Successfully reverted ${recordId} to version ${versionNumber}\n\nNew version ${res.new_version_number} created.`);
+      await loadRecords(currentAgent);
+      await selectRecord(recordId);
+    } else {
+      alert('❌ Revert failed: ' + (res.message || 'Unknown error'));
+    }
+  } catch(e) {
+    alert('❌ Revert failed: ' + e.message);
+  }
+}
+
+
+// Drag and drop import
+document.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  document.getElementById('recordsView').style.opacity = '0.7';
+});
+
+document.addEventListener('dragleave', () => {
+  document.getElementById('recordsView').style.opacity = '1';
+});
+
+document.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  document.getElementById('recordsView').style.opacity = '1';
+  
+  const files = e.dataTransfer.files;
+  if (files.length === 0) return;
+  
+  const file = files[0];
+  if (!file.name.endsWith('.json')) {
+    alert('Please drop a JSON file');
+    return;
+  }
+  
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    
+    const res = await fetch(`${API}/${currentAgent}/import-json`, {
+      method: 'POST',
+      body: formData
+    }).then(r => r.json());
+    
+    alert(`Imported ${res.imported} records`);
+    await loadRecords();
+  } catch(e) {
+    alert('Import failed: ' + e.message);
+  }
+});
+
+
+
+// Agent statistics
+async function showAgentStats() {
+  try {
+    const res = await fetch(`${API}/stats/agents`).then(r => r.json());
+    const agents = res.agents || {};
+    
+    let html = `<div style="padding: 12px;"><h3>Agent Statistics</h3>`;
+    Object.entries(agents).forEach(([agent, stats]) => {
+      html += `
+        <div style="padding: 8px; background: var(--bg4); margin: 4px 0; border-radius: 4px;">
+          <div style="font-weight: 500;">${agent}</div>
+          <div style="font-size: 11px; color: var(--text3);">
+            Total: ${stats.total} | Active: ${stats.active} | Deleted: ${stats.deleted}
+          </div>
+        </div>
+      `;
+    });
+    html += `<div style="margin-top: 12px; font-weight: 500;">Total: ${res.total_records} records</div></div>`;
+    
+    document.getElementById('recordDetail').innerHTML = html;
+  } catch(e) {
+    alert('Failed to load stats: ' + e.message);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// INITIALIZATION - Render agent tabs and load initial data
+// ─────────────────────────────────────────────────────────────────────────────
+
+function initializeApp() {
+  // Render agent tabs
+  const agentTabsContainer = document.getElementById('agentTabs');
+  agentTabsContainer.innerHTML = AGENTS.map(agent => `
+    <div
+      class="agent-tab ${agent.id === currentAgent ? 'active' : ''}"
+      onclick="switchAgent('${agent.id}')"
+      data-agent="${agent.id}"
+    >
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="width: 8px; height: 8px; border-radius: 50%; background: ${agent.color};"></div>
+        <span>${agent.name}</span>
+      </div>
+    </div>
+  `).join('');
+
+  // Load initial records for default agent
+  loadRecords(currentAgent);
+}
+
+// Run initialization when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeApp);
+} else {
+  initializeApp();
+}
+</script>
+
+</body>
+</html>

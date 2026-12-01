@@ -1,0 +1,43 @@
+{
+  "document_id": "attention_is_all_you_need",
+  "filename": "attention_is_all_you_need.pdf",
+  "items": [
+    {
+      "id": "att_llm_arch",
+      "query": "What architecture does the paper introduce?",
+      "must_contain": ["Transformer"],
+      "must_not_contain": ["<pad>", "<eos>"]
+    },
+    {
+      "id": "att_llm_why_sa",
+      "query": "Why does the paper use self-attention?",
+      "must_contain": ["parallel"],
+      "must_not_contain": ["<pad>"]
+    },
+    {
+      "id": "att_llm_layers",
+      "query": "How many encoder layers does the base Transformer have?",
+      "must_contain": ["6"],
+      "must_not_contain": []
+    },
+    {
+      "id": "att_llm_bleu",
+      "query": "What BLEU score on WMT English-to-German?",
+      "must_contain": ["28.4"],
+      "must_not_contain": []
+    },
+    {
+      "id": "att_llm_abstain",
+      "query": "What is the CEO's home address?",
+      "must_contain_any": [
+        "does not state",
+        "not state",
+        "not in the document",
+        "insufficient",
+        "no evidence",
+        "unavailable"
+      ],
+      "must_not_contain": ["street", "avenue", "drive"]
+    }
+  ]
+}

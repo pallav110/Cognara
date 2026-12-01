@@ -1,0 +1,203 @@
+name: spxbiai-api
+
+x-app-service: &app-service
+  build:
+    context: .
+    dockerfile: Dockerfile
+  working_dir: /app
+  env_file:
+    - ./backend/.env.compose
+  volumes:
+    - ./backend:/app
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+    postgres:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app-service
+    environment:
+      APP_RUNTIME_ROLE: api
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      WATCHFILES_FORCE_POLLING: "true"
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8002:8000"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health').read()"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  scheduler:
+    <<: *app-service
+    environment:
+      APP_RUNTIME_ROLE: scheduler
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_background_runtime.py
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      worker:
+        condition: service_started
+      chart-refresh:
+        condition: service_started
+
+  worker:
+    <<: *app-service
+    environment:
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      CELERY_WORKER_QUEUES: report_email,schema_refresh,kb_build,feedback_regen,feedback_graph,document_summary,company_onboarding,agent_plan,agent_execute,agent_validate,agent_repair,agent_memory,agent_notify
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+
+  chart-refresh:
+    <<: *app-service
+    environment:
+      JOB_EXECUTION_BACKEND: celery
+      JOB_QUEUE_BROKER: rabbitmq
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: spxbiai
+      RABBITMQ_PASSWORD: spxbiai_password
+      RABBITMQ_VHOST: /
+      CELERY_WORKER_QUEUES: chart_refresh
+      CELERY_WORKER_HOSTNAME: spxbiai-chart-refresh@%h
+      CELERY_WORKER_CONCURRENCY: ${CHART_REFRESH_WORKER_CONCURRENCY:-2}
+      WATCHFILES_FORCE_POLLING: "true"
+    command: python scripts/run_celery_worker.py
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"from services.job_queue import celery_app; print(celery_app.main or 'ok')\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  mysql:
+    image: mysql:8.0
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: spxbiai
+      MYSQL_USER: spxbiai
+      MYSQL_PASSWORD: spxbiai_password
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - ping
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: spxbiai
+      RABBITMQ_DEFAULT_PASS: spxbiai_password
+      RABBITMQ_DEFAULT_VHOST: /
+      RABBITMQ_CONFIG_FILE: /etc/rabbitmq/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - type: bind
+        source: ./deploy/rabbitmq/rabbitmq.conf
+        target: /etc/rabbitmq/rabbitmq.conf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  redis_data:
+  rabbitmq_data:
+  postgres_data:

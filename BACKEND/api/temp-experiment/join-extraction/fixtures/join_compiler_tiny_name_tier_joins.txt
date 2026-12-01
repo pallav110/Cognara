@@ -1,0 +1,3 @@
+# Name-tier only: snake_case and camelCase both resolve to customers.id
+orders.customer_id = customers.id
+orders.customerId = customers.id

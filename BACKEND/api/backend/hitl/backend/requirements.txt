@@ -1,0 +1,8 @@
+fastapi
+uvicorn
+sqlalchemy
+python-dotenv
+google-generativeai
+qdrant-client
+aiofiles
+python-multipart

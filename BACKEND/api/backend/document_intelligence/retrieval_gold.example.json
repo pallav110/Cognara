@@ -1,0 +1,18 @@
+[
+  {
+    "id": "attention_title_page_1",
+    "query": "Attention Is All You Need paper title",
+    "document_id": "attention_is_all_you_need",
+    "expected_page": 1,
+    "must_find_phrase": "Attention Is All You Need",
+    "notes": "See gold/attention_retrieval.json for the full Attention set."
+  },
+  {
+    "id": "bert_title_page_1",
+    "query": "BERT pre-training of deep bidirectional transformers",
+    "document_id": "bert_pretraining",
+    "expected_page": 1,
+    "must_find_phrase": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+    "notes": "See gold/bert_retrieval.json for the full BERT set."
+  }
+]

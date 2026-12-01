@@ -1,0 +1,67 @@
+{
+  "run_id": "run_a2be3b3c8ae34872",
+  "workflow_state": "final_review",
+  "reviewer": {
+    "required_user_id": 42,
+    "creator_only": true
+  },
+  "summary": {
+    "total": 1,
+    "actionable": 1,
+    "read_only": 0,
+    "by_reason": {
+      "relationship_changed": 1
+    }
+  },
+  "items": [
+    {
+      "item_id": "item_relationship_1",
+      "record_key": "relationship:orders:customer_id:customers:id",
+      "record_kind": "relationship",
+      "domain": "relationship",
+      "review_reasons": [
+        "changed_since_approved",
+        "relationship_changed"
+      ],
+      "changed_fields": [
+        "right_column"
+      ],
+      "authority_view": {
+        "source_fact": {
+          "referential_match_pct": 99.8
+        },
+        "ai_proposal": {
+          "value": {
+            "left_table": "orders",
+            "left_column": "customer_id",
+            "right_table": "customers",
+            "right_column": "id"
+          },
+          "confidence": 0.98
+        },
+        "approved_value": null,
+        "previous_approved_value": {
+          "left_table": "orders",
+          "left_column": "customer_id",
+          "right_table": "customers",
+          "right_column": "customer_id"
+        }
+      },
+      "validation": {
+        "flags": {
+          "structural_valid": true,
+          "semantic_valid": true,
+          "approved": false,
+          "sql_safe": false
+        }
+      },
+      "allowed_actions": [
+        "approve",
+        "edit",
+        "reject"
+      ],
+      "status_label": "pending_approval"
+    }
+  ],
+  "count": 1
+}

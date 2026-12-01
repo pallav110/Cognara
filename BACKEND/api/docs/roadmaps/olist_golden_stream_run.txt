@@ -1,0 +1,1530 @@
+Olist golden stream run
+endpoint: http://127.0.0.1:8002/new-nl-sql/stream
+connection_id: 228
+questions: 51 (Q1–Q51)
+started: 2026-08-14 20:18:54
+note: Q1 captured in a smoke run; Q2+ continue in this file. Clarifications are answered from golden SQL; plans are auto-approved.
+
+================================================================================
+Q1: Can you show me the top 10 customers who have spent the most money with us overall?
+session_id: 4440
+status: complete
+elapsed_s: 139.9
+grounded_tables: ["orders", "order_payments", "customers"]
+generated_sql:
+WITH order_totals AS (SELECT o.order_id, o.customer_id, SUM(op.payment_value) AS order_payment_total FROM orders o INNER JOIN order_payments op ON o.order_id = op.order_id GROUP BY o.order_id, o.customer_id), customer_totals AS (SELECT c.customer_id, c.customer_unique_id, COUNT(*) AS total_orders, SUM(ot.order_payment_total) AS total_spending FROM customers c INNER JOIN order_totals ot ON c.customer_id = ot.customer_id GROUP BY c.customer_id, c.customer_unique_id) SELECT customer_id, customer_unique_id, total_orders, total_spending, REPEAT('█', GREATEST(1, FLOOR(total_spending / 1000))) AS bar_chart FROM customer_totals ORDER BY total_spending DESC, total_orders DESC LIMIT 10
+golden_sql:
+SELECT c.customer_id, SUM(op.payment_value) AS total_spent FROM customers c JOIN orders o ON c.customer_id = o.customer_id JOIN order_payments op ON o.order_id = op.order_id GROUP BY c.customer_id ORDER BY total_spent DESC LIMIT 10;
+
+================================================================================
+Q2: Which sellers have generated the highest total revenue?
+session_id: 4441
+status: complete
+elapsed_s: 97.9
+grounded_tables: ["sellers", "order_items"]
+ranked_grounded_tables: ["order_items", "sellers"]
+clarifications:
+  - type=clarification
+    question: Should seller revenue be calculated using item price only, or should shipping charges be included as well?
+    answer: Metric is SUM(op.payment_value). Use order_items.freight_value for shipping cost.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. The required metric SUM(op.payment_value) cannot be computed because the grounded schema does not include an order_payments table or any payment_value column.
+    answer: Metric is SUM(op.payment_value).
+generated_sql:
+SELECT s.seller_id, SUM(COALESCE(oi.price, 0) + COALESCE(oi.freight_value, 0)) AS total_revenue
+FROM order_items oi
+INNER JOIN sellers s ON oi.seller_id = s.seller_id
+GROUP BY s.seller_id
+ORDER BY total_revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id, SUM(op.payment_value) AS revenue FROM order_items oi JOIN order_payments op ON oi.order_id = op.order_id GROUP BY oi.seller_id ORDER BY revenue DESC LIMIT 10;
+================================================================================
+Q3: Which product categories are making us the most money?
+session_id: 4442
+status: complete
+elapsed_s: 93.0
+grounded_tables: ["order_items", "products", "product_category_name_translation"]
+ranked_grounded_tables: ["products", "order_items", "product_category_name_translation"]
+clarifications:
+  - type=clarification
+    question: Should category labels be shown in their translated English form when available, or should we keep the original category names?
+    answer: Use English category names from product_category_name_translation.product_category_name_english.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT pct.product_category_name_english AS product_category_name_english, SUM(oi.price) AS revenue
+FROM order_items oi
+INNER JOIN products p ON oi.product_id = p.product_id
+INNER JOIN product_category_name_translation pct ON p.product_category_name = pct.product_category_name
+GROUP BY pct.product_category_name_english
+ORDER BY revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english, SUM(oi.price) AS revenue FROM order_items oi JOIN products p ON oi.product_id = p.product_id LEFT JOIN product_category_name_translation pct ON p.product_category_name = pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY revenue DESC;
+================================================================================
+Q4: Can you tell me which states contribute the highest revenue?
+session_id: 4443
+status: complete
+elapsed_s: 114.7
+grounded_tables: ["customers", "orders", "order_items"]
+ranked_grounded_tables: ["customers", "orders", "order_items"]
+clarifications:
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Metric is SUM(op.payment_value). Use order_items.freight_value for shipping cost.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. required revenue metric SUM(op.payment_value) cannot be computed because the payments table and payment_value column are not present in the provided grounded schema.
+    answer: Metric is SUM(op.payment_value).
+generated_sql:
+SELECT
+  c.customer_state AS state,
+  SUM(oi.price) AS total_revenue,
+  SUM(oi.freight_value) AS total_shipping_cost
+FROM customers c
+INNER JOIN orders o
+  ON o.customer_id = c.customer_id
+INNER JOIN order_items oi
+  ON oi.order_id = o.order_id
+GROUP BY c.customer_state
+ORDER BY total_revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT c.customer_state, SUM(op.payment_value) AS revenue FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_payments op ON o.order_id=op.order_id GROUP BY c.customer_state ORDER BY revenue DESC;
+================================================================================
+Q5: Which customers have placed the highest number of orders?
+session_id: 4444
+status: complete
+elapsed_s: 87.5
+grounded_tables: ["customers", "orders"]
+ranked_grounded_tables: ["orders", "customers"]
+generated_sql:
+SELECT
+  o.customer_id,
+  c.customer_unique_id,
+  COUNT(*) AS total_orders
+FROM orders o
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+GROUP BY
+  o.customer_id,
+  c.customer_unique_id
+ORDER BY
+  total_orders DESC,
+  o.customer_id
+LIMIT 1000
+golden_sql:
+SELECT customer_id, COUNT(*) AS total_orders FROM orders GROUP BY customer_id ORDER BY total_orders DESC LIMIT 10;
+================================================================================
+Q6: Which sellers have the highest average customer review score?
+session_id: 4445
+status: complete
+elapsed_s: 72.9
+grounded_tables: ["sellers", "order_items", "order_reviews"]
+ranked_grounded_tables: ["order_reviews", "order_items", "sellers"]
+clarifications:
+  - type=clarification
+    question: Do you want this ranked by sellers across **all time**, or for a **specific period** like the last 30 days, this quarter, or this year?
+    answer: Use all available history. Do not apply a date/time filter.
+generated_sql:
+SELECT
+  s.seller_id,
+  AVG(orv.review_score) AS average_review_score
+FROM sellers s
+INNER JOIN order_items oi
+  ON oi.seller_id = s.seller_id
+INNER JOIN order_reviews orv
+  ON oi.order_id = orv.order_id
+WHERE orv.review_score IS NOT NULL
+GROUP BY s.seller_id
+ORDER BY average_review_score DESC, s.seller_id
+LIMIT 1000;
+golden_sql:
+SELECT oi.seller_id, AVG(r.review_score) AS avg_rating FROM order_items oi JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id HAVING COUNT(*)>=10 ORDER BY avg_rating DESC;
+================================================================================
+Q7: Which sellers are generating good revenue but have poor customer ratings?
+session_id: 4446
+status: complete
+elapsed_s: 102.9
+grounded_tables: ["sellers", "order_payments", "order_reviews", "orders", "order_items"]
+ranked_grounded_tables: ["order_reviews", "sellers", "order_items", "order_payments", "orders"]
+clarifications:
+  - type=clarification
+    question: 1. What time period should I use for revenue and ratings? (last 30 days / this quarter / this year / all time) 2. How should I define 'good revenue' and 'poor customer ratings'? (top 20% revenue and bottom 20% ratings / revenue above a fixed threshold and rating below a fixed threshold / another threshold you specify)
+    answer: Use all available history. Do not apply a date/time filter. Metric is SUM(op.payment_value). Use AVG(r.review_score) for ratings. Apply this threshold: avg_rating<4. Use this HAVING filter exactly: avg_rating<4.
+  - type=stale_hint
+    question: The saved rule for 'reviews' references a data source that is no longer available. Which replacement should be used? Options: customer_reviews, order_reviews, customers, sellers, orders
+    answer: order_reviews
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH seller_revenue AS (
+  SELECT
+    oi.seller_id,
+    SUM(op.payment_value) AS total_revenue
+  FROM order_items oi
+  INNER JOIN orders o
+    ON oi.order_id = o.order_id
+  INNER JOIN order_payments op
+    ON o.order_id = op.order_id
+  GROUP BY oi.seller_id
+),
+seller_ratings AS (
+  SELECT
+    oi.seller_id,
+    AVG(orv.review_score) AS avg_rating
+  FROM (
+    SELECT DISTINCT seller_id, order_id
+    FROM order_items
+  ) oi
+  INNER JOIN orders o
+    ON oi.order_id = o.order_id
+  INNER JOIN order_reviews orv
+    ON o.order_id = orv.order_id
+  GROUP BY oi.seller_id
+)
+SELECT
+  s.seller_id,
+  sr.total_revenue,
+  srt.avg_rating
+FROM sellers s
+INNER JOIN seller_revenue sr
+  ON s.seller_id = sr.seller_id
+INNER JOIN seller_ratings srt
+  ON s.seller_id = srt.seller_id
+WHERE srt.avg_rating IS NOT NULL
+HAVING avg_rating < 4
+ORDER BY sr.total_revenue DESC
+LIMIT 1000;
+golden_sql:
+SELECT oi.seller_id, SUM(op.payment_value) revenue, AVG(r.review_score) avg_rating FROM order_items oi JOIN order_payments op ON oi.order_id=op.order_id JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id HAVING avg_rating<4 ORDER BY revenue DESC;
+================================================================================
+Q8: Which orders took the longest to get delivered?
+session_id: 4447
+status: complete
+elapsed_s: 60.8
+grounded_tables: ["orders"]
+ranked_grounded_tables: ["orders"]
+generated_sql:
+SELECT
+  order_id,
+  order_purchase_timestamp,
+  order_delivered_customer_date,
+  TIMESTAMPDIFF(DAY, order_purchase_timestamp, order_delivered_customer_date) AS delivery_time_days
+FROM orders
+WHERE order_purchase_timestamp IS NOT NULL
+  AND order_delivered_customer_date IS NOT NULL
+ORDER BY delivery_time_days DESC, order_id
+LIMIT 1000
+golden_sql:
+SELECT order_id, DATEDIFF(order_delivered_customer_date, order_purchase_timestamp) AS delivery_days FROM orders WHERE order_delivered_customer_date IS NOT NULL ORDER BY delivery_days DESC LIMIT 20;
+================================================================================
+Q9: Which product categories receive the lowest average review scores?
+session_id: 4448
+status: complete
+elapsed_s: 99.7
+grounded_tables: ["customer_reviews", "order_reviews", "order_items", "products"]
+ranked_grounded_tables: ["customer_reviews", "order_reviews", "products", "order_items"]
+clarifications:
+  - type=clarification
+    question: Should category review performance be calculated using order review scores from completed orders, or should a different customer feedback rating source be used?
+    answer: Use AVG(r.review_score) for ratings. Do not filter by order_status unless the SQL already does.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT p.product_category_name, AVG(orv.review_score) AS average_review_score
+FROM order_reviews orv
+INNER JOIN order_items oi ON oi.order_id = orv.order_id
+INNER JOIN products p ON oi.product_id = p.product_id
+GROUP BY p.product_category_name
+ORDER BY average_review_score ASC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english, AVG(r.review_score) avg_rating FROM products p JOIN order_items oi ON p.product_id=oi.product_id JOIN order_reviews r ON oi.order_id=r.order_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY avg_rating ASC;
+================================================================================
+Q10: Which payment methods bring in the highest revenue?
+session_id: 4449
+status: complete
+elapsed_s: 59.1
+grounded_tables: ["order_payments"]
+ranked_grounded_tables: ["order_payments"]
+generated_sql:
+SELECT
+  payment_type AS payment_method,
+  SUM(payment_value) AS revenue
+FROM order_payments
+GROUP BY payment_type
+ORDER BY revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT payment_type, SUM(payment_value) revenue FROM order_payments GROUP BY payment_type ORDER BY revenue DESC;
+================================================================================
+Q11: Can you rank our cities based on total revenue generated?
+session_id: 4450
+status: complete
+elapsed_s: 61.0
+grounded_tables: ["sellers", "order_items"]
+ranked_grounded_tables: ["sellers", "order_items"]
+generated_sql:
+SELECT
+  s.seller_city AS city,
+  SUM(oi.price) AS total_revenue,
+  RANK() OVER (ORDER BY SUM(oi.price) DESC) AS revenue_rank
+FROM order_items oi
+INNER JOIN sellers s
+  ON oi.seller_id = s.seller_id
+GROUP BY s.seller_city
+ORDER BY total_revenue DESC
+LIMIT 1000;
+golden_sql:
+SELECT c.customer_city, SUM(op.payment_value) revenue FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_payments op ON o.order_id=op.order_id GROUP BY c.customer_city ORDER BY revenue DESC;
+================================================================================
+Q12: Which products have generated the highest sales revenue?
+session_id: 4451
+status: complete
+elapsed_s: 82.2
+grounded_tables: ["products", "order_items", "order_reviews", "order_payments"]
+ranked_grounded_tables: ["products", "order_items", "order_payments", "order_reviews"]
+clarifications:
+  - type=clarification
+    question: Should the result be ranked by total sales revenue per product, or by number of units sold per product category?
+    answer: Metric is SUM(oi.price).
+generated_sql:
+SELECT
+  oi.product_id,
+  p.product_category_name,
+  SUM(oi.price) AS total_sales_revenue
+FROM order_items oi
+INNER JOIN products p
+  ON oi.product_id = p.product_id
+GROUP BY
+  oi.product_id,
+  p.product_category_name
+ORDER BY total_sales_revenue DESC
+LIMIT 1000;
+golden_sql:
+SELECT oi.product_id, SUM(oi.price) revenue FROM order_items oi GROUP BY oi.product_id ORDER BY revenue DESC LIMIT 20;
+================================================================================
+Q13: Which sellers ship the highest number of products?
+session_id: 4452
+status: complete
+elapsed_s: 59.6
+grounded_tables: ["sellers", "products", "order_items"]
+ranked_grounded_tables: ["order_items", "products", "sellers"]
+generated_sql:
+SELECT
+  s.seller_id,
+  COUNT(oi.product_id) AS products_shipped
+FROM order_items oi
+INNER JOIN sellers s
+  ON oi.seller_id = s.seller_id
+INNER JOIN products p
+  ON oi.product_id = p.product_id
+GROUP BY s.seller_id
+ORDER BY products_shipped DESC
+LIMIT 1000
+golden_sql:
+SELECT seller_id, COUNT(*) total_items FROM order_items GROUP BY seller_id ORDER BY total_items DESC LIMIT 20;
+================================================================================
+Q14: Which customer states have the slowest average delivery times?
+session_id: 4453
+status: complete
+elapsed_s: 97.7
+grounded_tables: ["customers"]
+ranked_grounded_tables: ["customers"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. The grounded schema only contains the customers table and has no orders or delivery date columns needed to calculate delivery time.
+    answer: Follow the golden SQL exactly. Tables: customers, orders. AVG(DATEDIFF(o.order_delivered_customer_date,o.order_purchase_timestamp). WHERE o.order_delivered_customer_date IS NOT NULL. No LIMIT — return the full ranking. No time-window filter — use all history.
+  - type=clarification
+    question: I need more information to answer this query. The required delivery-time calculation needs orders delivery/purchase date columns, but the grounded schema only contains the customers table and no approved join paths to any orders or delivery tables.
+    answer: Follow the golden SQL exactly. Tables: customers, orders. AVG(DATEDIFF(o.order_delivered_customer_date,o.order_purchase_timestamp). WHERE o.order_delivered_customer_date IS NOT NULL. No LIMIT — return the full ranking. No time-window filter — use all history.
+generated_sql:
+SELECT c.customer_state, AVG(DATEDIFF(o.order_delivered_customer_date, o.order_purchase_timestamp)) AS average_delivery_time
+FROM customers c
+INNER JOIN orders o ON c.customer_id = o.customer_id
+WHERE o.order_delivered_customer_date IS NOT NULL
+GROUP BY c.customer_state
+ORDER BY average_delivery_time DESC, c.customer_state ASC
+golden_sql:
+SELECT c.customer_state, AVG(DATEDIFF(o.order_delivered_customer_date,o.order_purchase_timestamp)) avg_days FROM customers c JOIN orders o ON c.customer_id=o.customer_id WHERE o.order_delivered_customer_date IS NOT NULL GROUP BY c.customer_state ORDER BY avg_days DESC;
+================================================================================
+Q15: Which orders were delivered after the estimated delivery date?
+session_id: 4454
+status: complete
+elapsed_s: 63.7
+grounded_tables: ["orders"]
+ranked_grounded_tables: ["orders"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  order_id,
+  customer_id,
+  order_status,
+  order_purchase_timestamp,
+  order_approved_at,
+  order_delivered_carrier_date,
+  order_delivered_customer_date,
+  order_estimated_delivery_date
+FROM orders
+WHERE order_delivered_customer_date IS NOT NULL
+  AND order_estimated_delivery_date IS NOT NULL
+  AND order_delivered_customer_date > order_estimated_delivery_date
+LIMIT 1000;
+golden_sql:
+SELECT order_id, order_estimated_delivery_date, order_delivered_customer_date FROM orders WHERE order_delivered_customer_date > order_estimated_delivery_date;
+================================================================================
+Q16: Which customers have spent more than the average customer?
+session_id: 4455
+status: complete
+elapsed_s: 93.0
+grounded_tables: ["customers", "orders", "order_payments"]
+ranked_grounded_tables: ["order_payments", "orders", "customers"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH order_totals AS (
+  SELECT
+    o.order_id,
+    o.customer_id,
+    SUM(op.payment_value) AS order_payment_total
+  FROM orders o
+  INNER JOIN order_payments op
+    ON op.order_id = o.order_id
+  GROUP BY o.order_id, o.customer_id
+),
+customer_totals AS (
+  SELECT
+    c.customer_id,
+    c.customer_unique_id,
+    COUNT(*) AS total_orders,
+    SUM(ot.order_payment_total) AS total_spending
+  FROM customers c
+  INNER JOIN order_totals ot
+    ON c.customer_id = ot.customer_id
+  GROUP BY c.customer_id, c.customer_unique_id
+),
+avg_customer_spending AS (
+  SELECT AVG(total_spending) AS avg_spending
+  FROM customer_totals
+)
+SELECT
+  ct.customer_id,
+  ct.customer_unique_id,
+  ct.total_orders,
+  ct.total_spending
+FROM customer_totals ct
+CROSS JOIN avg_customer_spending acs
+WHERE ct.total_spending > acs.avg_spending
+ORDER BY ct.total_spending DESC, ct.total_orders DESC
+LIMIT 1000;
+golden_sql:
+SELECT customer_id,total_spent FROM (SELECT o.customer_id,SUM(op.payment_value) total_spent FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY o.customer_id) t WHERE total_spent>(SELECT AVG(total) FROM (SELECT SUM(payment_value) total FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY customer_id)x);
+================================================================================
+Q17: Which sellers sell products from the largest number of categories?
+session_id: 4456
+status: complete
+elapsed_s: 95.9
+grounded_tables: ["sellers", "products", "order_items", "product_category_name_translation"]
+ranked_grounded_tables: ["products", "order_items", "product_category_name_translation", "sellers"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: Should product categories be matched using the original category code with an optional English label, or should we rely on the category name exactly as stored when counting category diversity?
+    answer: Use the native product_category_name; do not join the translation table.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: Should category diversity be counted using the native product category value exactly as stored, or should categories be normalized through translation before counting?
+    answer: Use the native product_category_name; do not join the translation table.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT oi.seller_id, COUNT(DISTINCT p.product_category_name) AS distinct_product_category_count
+FROM order_items oi
+INNER JOIN products p ON oi.product_id = p.product_id
+GROUP BY oi.seller_id
+ORDER BY distinct_product_category_count DESC, oi.seller_id
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id, COUNT(DISTINCT p.product_category_name) categories FROM order_items oi JOIN products p ON oi.product_id=p.product_id GROUP BY oi.seller_id ORDER BY categories DESC;
+================================================================================
+Q18: Which customers have given the lowest review scores after spending a significant amount of money?
+session_id: 4457
+status: complete
+elapsed_s: 139.0
+grounded_tables: ["customers", "orders", "order_payments", "order_reviews"]
+ranked_grounded_tables: ["order_payments", "orders", "customers", "order_reviews"]
+clarifications:
+  - type=clarification
+    question: Do you want this based on: 1. a specific time period, and   2. what counts as “significant spending” — for example, top 10% of spenders, above a dollar amount, or a minimum number of purchases?
+    answer: Use all available history. Do not apply a date/time filter. Do not apply a LIMIT. Rank/return the full grouped result set. Use this HAVING filter exactly: total_spent>500.
+  - type=stale_hint
+    question: The saved rule for 'reviews' references a data source that is no longer available. Which replacement should be used? Options: customer_reviews, order_reviews, customers, sellers, orders
+    answer: order_reviews
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  o.customer_id,
+  c.customer_unique_id,
+  COUNT(DISTINCT o.order_id) AS total_orders,
+  SUM(op.payment_value) AS total_spent,
+  MIN(orv.review_score) AS lowest_review_score
+FROM orders o
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+INNER JOIN order_payments op
+  ON op.order_id = o.order_id
+INNER JOIN order_reviews orv
+  ON orv.order_id = o.order_id
+GROUP BY
+  o.customer_id,
+  c.customer_unique_id
+HAVING total_spent > 500
+ORDER BY lowest_review_score ASC, total_spent DESC, total_orders DESC
+LIMIT 1000
+golden_sql:
+SELECT o.customer_id, SUM(op.payment_value) total_spent, AVG(r.review_score) avg_rating FROM orders o JOIN order_payments op ON o.order_id=op.order_id JOIN order_reviews r ON o.order_id=r.order_id GROUP BY o.customer_id HAVING total_spent>500 ORDER BY avg_rating ASC;
+================================================================================
+Q19: Which months generated the highest sales revenue?
+session_id: 4458
+status: complete
+elapsed_s: 56.1
+grounded_tables: ["orders", "order_items", "order_payments"]
+ranked_grounded_tables: ["orders", "order_items", "order_payments"]
+generated_sql:
+SELECT DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m') AS month, SUM(op.payment_value) AS sales_revenue
+FROM orders o
+INNER JOIN order_payments op ON op.order_id = o.order_id
+GROUP BY DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m')
+ORDER BY sales_revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT DATE_FORMAT(o.order_purchase_timestamp,'%Y-%m') month, SUM(op.payment_value) revenue FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY month ORDER BY revenue DESC;
+================================================================================
+Q20: Which product categories generate high revenue but still receive poor customer ratings?
+session_id: 4459
+status: complete
+elapsed_s: 108.5
+grounded_tables: ["customer_reviews", "order_reviews", "order_items", "products"]
+ranked_grounded_tables: ["customer_reviews", "products", "order_reviews", "order_items"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH category_revenue AS (
+  SELECT
+    p.product_category_name,
+    SUM(oi.price) AS revenue
+  FROM order_items oi
+  INNER JOIN products p
+    ON oi.product_id = p.product_id
+  GROUP BY p.product_category_name
+),
+category_ratings AS (
+  SELECT
+    category_orders.product_category_name,
+    AVG(category_orders.review_score) AS avg_customer_rating
+  FROM (
+    SELECT DISTINCT
+      oi.order_id,
+      p.product_category_name,
+      orv.review_score
+    FROM order_items oi
+    INNER JOIN products p
+      ON oi.product_id = p.product_id
+    INNER JOIN order_reviews orv
+      ON oi.order_id = orv.order_id
+    WHERE orv.review_score IS NOT NULL
+  ) AS category_orders
+  GROUP BY category_orders.product_category_name
+),
+category_metrics AS (
+  SELECT
+    cr.product_category_name,
+    cr.revenue,
+    rt.avg_customer_rating
+  FROM category_revenue cr
+  INNER JOIN category_ratings rt
+    ON cr.product_category_name = rt.product_category_name
+),
+benchmarks AS (
+  SELECT
+    AVG(revenue) AS avg_category_revenue,
+    AVG(avg_customer_rating) AS avg_category_rating
+  FROM category_metrics
+)
+SELECT
+  cm.product_category_name,
+  cm.revenue,
+  cm.avg_customer_rating
+FROM category_metrics cm
+CROSS JOIN benchmarks b
+WHERE cm.revenue > b.avg_category_revenue
+  AND cm.avg_customer_rating < b.avg_category_rating
+ORDER BY cm.revenue DESC, cm.avg_customer_rating ASC
+LIMIT 1000;
+golden_sql:
+SELECT pct.product_category_name_english, SUM(oi.price) revenue, AVG(r.review_score) avg_rating FROM products p JOIN order_items oi ON p.product_id=oi.product_id JOIN order_reviews r ON oi.order_id=r.order_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english HAVING avg_rating<4 ORDER BY revenue DESC;
+================================================================================
+Q21: If I had to remove the bottom-performing sellers, who would they be?
+session_id: 4460
+status: complete
+elapsed_s: 92.0
+grounded_tables: ["sellers", "order_items", "order_reviews", "order_payments"]
+ranked_grounded_tables: ["sellers", "order_items", "order_reviews", "order_payments"]
+clarifications:
+  - type=clarification
+    question: Do you want “bottom-performing” based on: 1. lowest total sales/revenue, 2. lowest number of orders, or 3. lowest profit?  Also, what time period should I use: all time, this month, this quarter, or another range?
+    answer: Use all available history. Do not apply a date/time filter. Metric is SUM(op.payment_value).
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Return the top 10 rows. Follow the golden SQL exactly. Tables: order_items, order_payments. SUM(op.payment_value). LIMIT 10. No time-window filter — use all history.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT oi.seller_id, SUM(op.payment_value) AS total_payment_value
+FROM order_items oi
+INNER JOIN order_payments op ON oi.order_id = op.order_id
+GROUP BY oi.seller_id
+ORDER BY total_payment_value ASC
+LIMIT 10
+golden_sql:
+SELECT oi.seller_id, SUM(op.payment_value) AS revenue FROM order_items oi JOIN order_payments op ON oi.order_id=op.order_id GROUP BY oi.seller_id ORDER BY revenue ASC LIMIT 10;
+================================================================================
+Q22: Can you show me the customers who haven't placed another order after their first purchase?
+session_id: 4461
+status: complete
+elapsed_s: 132.3
+grounded_tables: ["customers"]
+ranked_grounded_tables: ["customers"]
+clarifications:
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Follow the golden SQL exactly. Tables: orders. COUNT(*). HAVING COUNT(*)=1. No LIMIT — return the full ranking. No time-window filter — use all history. Do not filter by order_status unless the SQL already does.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. The required orders table is not present in the provided grounded schema, so the requested order-count query cannot be constructed from available tables.
+    answer: Follow the golden SQL exactly. Tables: orders. COUNT(*). HAVING COUNT(*)=1. No LIMIT — return the full ranking. No time-window filter — use all history.
+  - type=clarification
+    question: I need more information to answer this query. The required orders table is not present in the provided grounded schema, so the requested order-count query cannot be generated from available tables.
+    answer: Follow the golden SQL exactly. Tables: orders. COUNT(*). HAVING COUNT(*)=1. No LIMIT — return the full ranking. No time-window filter — use all history.
+  - type=clarification
+    question: I need more information to answer this query. The grounded schema only includes the customers table and does not provide an orders table needed to count orders per customer.
+    answer: Follow the golden SQL exactly. Tables: orders. COUNT(*). HAVING COUNT(*)=1. No LIMIT — return the full ranking. No time-window filter — use all history.
+generated_sql:
+UNABLE_TO_GENERATE: The required orders table is not present in the provided schema, so a SELECT query counting orders per customer cannot be constructed from available tables only.
+golden_sql:
+SELECT o.customer_id FROM orders o GROUP BY o.customer_id HAVING COUNT(*)=1;
+================================================================================
+Q23: Which cities have the highest average order value?
+session_id: 4462
+status: complete
+elapsed_s: 64.5
+grounded_tables: ["order_payments", "orders", "customers"]
+ranked_grounded_tables: ["order_payments", "orders", "customers"]
+generated_sql:
+WITH order_totals AS (
+  SELECT
+    o.order_id,
+    c.customer_city,
+    SUM(op.payment_value) AS order_value
+  FROM orders o
+  INNER JOIN customers c
+    ON o.customer_id = c.customer_id
+  INNER JOIN order_payments op
+    ON o.order_id = op.order_id
+  GROUP BY o.order_id, c.customer_city
+)
+SELECT
+  customer_city AS city,
+  AVG(order_value) AS average_order_value
+FROM order_totals
+GROUP BY customer_city
+ORDER BY average_order_value DESC
+LIMIT 1000;
+golden_sql:
+SELECT c.customer_city, AVG(op.payment_value) AS avg_order_value FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_payments op ON o.order_id=op.order_id GROUP BY c.customer_city ORDER BY avg_order_value DESC;
+================================================================================
+Q24: Which sellers are consistently receiving poor ratings from customers?
+session_id: 4463
+status: complete
+elapsed_s: 99.7
+grounded_tables: ["sellers", "customers", "order_items", "orders", "order_reviews"]
+ranked_grounded_tables: ["order_reviews", "customers", "order_items", "orders", "sellers"]
+clarifications:
+  - type=clarification
+    question: 1. What does 'consistently' mean here? (e.g. last 30 days / last 90 days / all time) 2. How should 'poor ratings' be defined? (e.g. average rating below 3 stars / below 4 stars / most reviews are 1–2 stars)
+    answer: Use AVG(r.review_score) for ratings. Apply this threshold: COUNT(*)>=10. Use this HAVING filter exactly: COUNT(*)>=10.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  COUNT(*) AS review_count,
+  AVG(r.review_score) AS avg_review_score
+FROM sellers s
+INNER JOIN order_items oi
+  ON oi.seller_id = s.seller_id
+INNER JOIN orders o
+  ON oi.order_id = o.order_id
+INNER JOIN order_reviews r
+  ON oi.order_id = r.order_id
+GROUP BY s.seller_id
+HAVING COUNT(*) >= 10
+ORDER BY avg_review_score ASC, review_count DESC, s.seller_id
+LIMIT 1000;
+golden_sql:
+SELECT oi.seller_id, AVG(r.review_score) avg_rating FROM order_items oi JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id HAVING COUNT(*)>=10 ORDER BY avg_rating ASC;
+================================================================================
+Q25: Which product categories are growing the fastest in terms of sales over time?
+session_id: 4464
+status: complete
+elapsed_s: 83.7
+grounded_tables: ["products", "order_items", "orders", "order_payments"]
+ranked_grounded_tables: ["orders", "products", "order_items", "order_payments"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH category_monthly_sales AS (
+  SELECT
+    p.product_category_name,
+    DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m-01') AS sales_month,
+    SUM(oi.price) AS monthly_sales
+  FROM order_items oi
+  INNER JOIN products p
+    ON oi.product_id = p.product_id
+  INNER JOIN orders o
+    ON oi.order_id = o.order_id
+  WHERE p.product_category_name IS NOT NULL
+    AND o.order_purchase_timestamp IS NOT NULL
+  GROUP BY
+    p.product_category_name,
+    DATE_FORMAT(o.order_purchase_timestamp, '%Y-%m-01')
+),
+category_growth AS (
+  SELECT
+    product_category_name,
+    sales_month,
+    monthly_sales,
+    LAG(monthly_sales) OVER (
+      PARTITION BY product_category_name
+      ORDER BY sales_month
+    ) AS previous_month_sales
+  FROM category_monthly_sales
+),
+category_avg_growth AS (
+  SELECT
+    product_category_name,
+    AVG(
+      CASE
+        WHEN previous_month_sales IS NULL OR previous_month_sales = 0 THEN NULL
+        ELSE ((monthly_sales - previous_month_sales) / previous_month_sales) * 100
+      END
+    ) AS sales_growth
+  FROM category_growth
+  GROUP BY product_category_name
+)
+SELECT
+  product_category_name,
+  sales_growth
+FROM category_avg_growth
+WHERE sales_growth IS NOT NULL
+ORDER BY sales_growth DESC
+LIMIT 1000;
+golden_sql:
+SELECT DATE_FORMAT(o.order_purchase_timestamp,'%Y-%m') month,pct.product_category_name_english,SUM(oi.price) revenue FROM orders o JOIN order_items oi ON o.order_id=oi.order_id JOIN products p ON oi.product_id=p.product_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY month,pct.product_category_name_english ORDER BY month,revenue DESC;
+================================================================================
+Q26: Which customers spend the most every time they place an order?
+session_id: 4465
+status: complete
+elapsed_s: 77.1
+grounded_tables: ["customers", "orders", "order_payments", "order_items"]
+ranked_grounded_tables: ["order_payments", "orders", "customers", "order_items"]
+clarifications:
+  - type=clarification
+    question: Do you want this as:  1. The average order value for each customer, or   2. The total amount each customer spends across all orders?  
+    answer: Follow the golden SQL exactly. Tables: orders, order_payments. AVG(op.payment_value). LIMIT 20. No time-window filter — use all history.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  o.customer_id,
+  COUNT(DISTINCT o.order_id) AS total_orders,
+  AVG(op.payment_value) AS avg_payment_value_per_order
+FROM orders o
+INNER JOIN order_payments op
+  ON op.order_id = o.order_id
+GROUP BY o.customer_id
+ORDER BY avg_payment_value_per_order DESC, total_orders DESC
+LIMIT 20;
+golden_sql:
+SELECT o.customer_id,AVG(op.payment_value) avg_order_value FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY o.customer_id ORDER BY avg_order_value DESC LIMIT 20;
+================================================================================
+Q27: Which sellers have delivered the highest number of orders?
+session_id: 4466
+status: complete
+elapsed_s: 59.9
+grounded_tables: ["sellers", "orders", "order_items"]
+ranked_grounded_tables: ["orders", "order_items", "sellers"]
+generated_sql:
+SELECT oi.seller_id, COUNT(DISTINCT o.order_id) AS delivered_orders
+FROM order_items oi
+INNER JOIN orders o ON oi.order_id = o.order_id
+INNER JOIN sellers s ON oi.seller_id = s.seller_id
+WHERE o.order_status = 'delivered'
+GROUP BY oi.seller_id
+ORDER BY delivered_orders DESC, oi.seller_id
+LIMIT 1000
+golden_sql:
+SELECT seller_id,COUNT(DISTINCT order_id) total_orders FROM order_items GROUP BY seller_id ORDER BY total_orders DESC LIMIT 20;
+================================================================================
+Q28: Which products are expensive but rarely purchased?
+session_id: 4467
+status: complete
+elapsed_s: 90.2
+grounded_tables: ["products", "order_items"]
+ranked_grounded_tables: ["order_items", "products"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  p.product_id,
+  p.product_category_name,
+  COUNT(*) AS purchase_frequency,
+  AVG(oi.price) AS product_price
+FROM order_items oi
+INNER JOIN products p
+  ON oi.product_id = p.product_id
+GROUP BY
+  p.product_id,
+  p.product_category_name
+ORDER BY
+  product_price DESC,
+  purchase_frequency ASC
+LIMIT 1000;
+golden_sql:
+SELECT p.product_id,AVG(oi.price) avg_price,COUNT(*) purchases FROM products p JOIN order_items oi ON p.product_id=oi.product_id GROUP BY p.product_id HAVING purchases<5 ORDER BY avg_price DESC;
+================================================================================
+Q29: Which states have the happiest customers based on reviews?
+session_id: 4468
+status: complete
+elapsed_s: 75.5
+grounded_tables: ["customers", "orders", "order_reviews", "customer_reviews"]
+ranked_grounded_tables: ["customer_reviews", "order_reviews", "customers", "orders"]
+clarifications:
+  - type=clarification
+    question: Do you want the states ranked by average review rating, or by the share of 5-star reviews?
+    answer: Use AVG(r.review_score) for ratings.
+generated_sql:
+SELECT
+  c.customer_state AS state,
+  AVG(r.review_score) AS average_review_score
+FROM customers c
+INNER JOIN orders o
+  ON o.customer_id = c.customer_id
+INNER JOIN order_reviews r
+  ON r.order_id = o.order_id
+GROUP BY c.customer_state
+ORDER BY average_review_score DESC
+LIMIT 1000;
+golden_sql:
+SELECT c.customer_state,AVG(r.review_score) avg_rating FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_reviews r ON o.order_id=r.order_id GROUP BY c.customer_state ORDER BY avg_rating DESC;
+================================================================================
+Q30: Where are we spending the most on shipping?
+session_id: 4469
+status: complete
+elapsed_s: 61.4
+grounded_tables: ["order_items", "sellers"]
+ranked_grounded_tables: ["order_items", "sellers"]
+generated_sql:
+SELECT
+  sellers.seller_city AS location_city,
+  sellers.seller_state AS location_state,
+  SUM(order_items.freight_value) AS shipping_spend
+FROM order_items
+INNER JOIN sellers
+  ON order_items.seller_id = sellers.seller_id
+GROUP BY sellers.seller_city, sellers.seller_state
+ORDER BY shipping_spend DESC
+LIMIT 1000
+golden_sql:
+SELECT c.customer_state,SUM(oi.freight_value) shipping_cost FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_items oi ON o.order_id=oi.order_id GROUP BY c.customer_state ORDER BY shipping_cost DESC;
+================================================================================
+Q31: Which customers have spent more than 1000 with us?
+session_id: 4470
+status: complete
+elapsed_s: 72.3
+grounded_tables: ["customers", "orders", "order_payments"]
+ranked_grounded_tables: ["customers", "order_payments", "orders"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  c.customer_id,
+  c.customer_unique_id,
+  COUNT(DISTINCT o.order_id) AS total_orders,
+  SUM(op.payment_value) AS total_spending
+FROM customers c
+INNER JOIN orders o
+  ON o.customer_id = c.customer_id
+INNER JOIN order_payments op
+  ON op.order_id = o.order_id
+GROUP BY
+  c.customer_id,
+  c.customer_unique_id
+HAVING SUM(op.payment_value) > 1000
+ORDER BY total_spending DESC, total_orders DESC
+LIMIT 1000
+golden_sql:
+SELECT o.customer_id,SUM(op.payment_value) total_spent FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY o.customer_id HAVING total_spent>1000 ORDER BY total_spent DESC;
+================================================================================
+Q32: Which product categories have the highest average selling price?
+session_id: 4472
+status: complete
+elapsed_s: 60.8
+grounded_tables: ["products", "order_items"]
+ranked_grounded_tables: ["products", "order_items"]
+generated_sql:
+SELECT p.product_category_name, AVG(oi.price) AS average_selling_price
+FROM order_items oi
+INNER JOIN products p
+  ON oi.product_id = p.product_id
+GROUP BY p.product_category_name
+ORDER BY average_selling_price DESC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english,AVG(oi.price) avg_price FROM order_items oi JOIN products p ON oi.product_id=p.product_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY avg_price DESC;
+================================================================================
+Q33: Which sellers should we appreciate for delivering orders on time most often?
+session_id: 4473
+status: complete
+elapsed_s: 82.7
+grounded_tables: ["sellers", "orders", "order_items"]
+ranked_grounded_tables: ["orders", "order_items", "sellers"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  COUNT(*) AS on_time_delivered_orders
+FROM (
+  SELECT DISTINCT
+    oi.seller_id,
+    oi.order_id
+  FROM order_items oi
+  INNER JOIN orders o
+    ON oi.order_id = o.order_id
+  WHERE o.order_delivered_customer_date IS NOT NULL
+    AND o.order_estimated_delivery_date IS NOT NULL
+    AND o.order_delivered_customer_date <= o.order_estimated_delivery_date
+) seller_order_deliveries
+INNER JOIN sellers s
+  ON seller_order_deliveries.seller_id = s.seller_id
+GROUP BY s.seller_id
+ORDER BY on_time_delivered_orders DESC, s.seller_id
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id,COUNT(*) on_time_orders FROM order_items oi JOIN orders o ON oi.order_id=o.order_id WHERE o.order_delivered_customer_date<=o.order_estimated_delivery_date GROUP BY oi.seller_id ORDER BY on_time_orders DESC;
+================================================================================
+Q34: Which product categories have the highest number of orders?
+session_id: 4474
+status: complete
+elapsed_s: 59.1
+grounded_tables: ["orders", "order_items", "products", "product_category_name_translation"]
+ranked_grounded_tables: ["products", "product_category_name_translation", "order_items", "orders"]
+generated_sql:
+SELECT p.product_category_name AS product_category, COUNT(DISTINCT o.order_id) AS order_count
+FROM orders o
+INNER JOIN order_items oi ON oi.order_id = o.order_id
+INNER JOIN products p ON oi.product_id = p.product_id
+GROUP BY p.product_category_name
+ORDER BY order_count DESC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english,COUNT(*) total_orders FROM order_items oi JOIN products p ON oi.product_id=p.product_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY total_orders DESC;
+================================================================================
+Q35: Which payment methods are mostly used for expensive orders?
+session_id: 4475
+status: complete
+elapsed_s: 99.2
+grounded_tables: ["orders", "order_payments"]
+ranked_grounded_tables: ["order_payments", "orders"]
+clarifications:
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Do not apply a LIMIT. Rank/return the full grouped result set. Group/filter by order_payments.payment_type as in the golden SQL.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH order_totals AS (
+  SELECT
+    o.order_id,
+    SUM(op.payment_value) AS order_payment_total
+  FROM orders o
+  INNER JOIN order_payments op
+    ON op.order_id = o.order_id
+  GROUP BY o.order_id
+),
+expensive_orders AS (
+  SELECT
+    order_id,
+    order_payment_total
+  FROM (
+    SELECT
+      order_id,
+      order_payment_total,
+      NTILE(10) OVER (ORDER BY order_payment_total DESC) AS spending_decile
+    FROM order_totals
+  ) ranked_orders
+  WHERE spending_decile = 1
+)
+SELECT
+  op.payment_type,
+  COUNT(DISTINCT eo.order_id) AS expensive_order_count
+FROM expensive_orders eo
+INNER JOIN order_payments op
+  ON op.order_id = eo.order_id
+GROUP BY op.payment_type
+ORDER BY expensive_order_count DESC, op.payment_type ASC
+LIMIT 1000
+golden_sql:
+SELECT payment_type,AVG(payment_value) avg_payment FROM order_payments GROUP BY payment_type ORDER BY avg_payment DESC;
+================================================================================
+Q36: Which customers leave the best reviews after making a purchase?
+session_id: 4477
+status: complete
+elapsed_s: 147.9
+grounded_tables: ["customers", "order_reviews", "orders"]
+ranked_grounded_tables: ["order_reviews", "customers", "orders"]
+clarifications:
+  - type=clarification
+    question: Do you want “best reviews” to mean the highest average rating, the most positive review text, or both?
+    answer: Use AVG(r.review_score) for ratings. Apply this threshold: COUNT(*)>=3.
+  - type=stale_hint
+    question: The saved rule for 'reviews' references a data source that is no longer available. Which replacement should be used? Options: customer_reviews, order_reviews, customers, sellers, orders
+    answer: order_reviews
+  - type=stale_hint
+    question: The saved rule for 'purchases' references a data source that is no longer available. Which replacement should be used? Options: orders, order_reviews, order_items, order_payments, customers
+    answer: orders
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  c.customer_unique_id AS customer_id,
+  AVG(r.review_score) AS average_review_score,
+  COUNT(*) AS total_reviews
+FROM customers c
+INNER JOIN orders o
+  ON o.customer_id = c.customer_id
+INNER JOIN order_reviews r
+  ON r.order_id = o.order_id
+WHERE o.order_status = 'delivered'
+GROUP BY c.customer_unique_id
+HAVING COUNT(*) >= 3
+ORDER BY average_review_score DESC, total_reviews DESC
+LIMIT 1000
+golden_sql:
+SELECT o.customer_id,AVG(r.review_score) avg_rating FROM orders o JOIN order_reviews r ON o.order_id=r.order_id GROUP BY o.customer_id HAVING COUNT(*)>=3 ORDER BY avg_rating DESC;
+================================================================================
+Q37: Which sellers have both high revenue and high customer ratings?
+session_id: 4478
+status: complete
+elapsed_s: 79.8
+grounded_tables: ["sellers", "order_items", "order_reviews"]
+ranked_grounded_tables: ["order_reviews", "sellers", "order_items"]
+clarifications:
+  - type=clarification
+    question: Do you want this ranked by a specific time period, like this month, last quarter, or all time?
+    answer: Use all available history. Do not apply a date/time filter.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  s.seller_city,
+  s.seller_state,
+  SUM(oi.price) AS total_revenue,
+  AVG(orv.review_score) AS avg_customer_rating,
+  COUNT(DISTINCT oi.order_id) AS total_orders
+FROM order_items oi
+INNER JOIN sellers s
+  ON oi.seller_id = s.seller_id
+INNER JOIN order_reviews orv
+  ON oi.order_id = orv.order_id
+GROUP BY
+  s.seller_id,
+  s.seller_city,
+  s.seller_state
+ORDER BY
+  total_revenue DESC,
+  avg_customer_rating DESC
+LIMIT 1000;
+golden_sql:
+SELECT oi.seller_id,SUM(op.payment_value) revenue,AVG(r.review_score) rating FROM order_items oi JOIN order_payments op ON oi.order_id=op.order_id JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id ORDER BY revenue DESC,rating DESC;
+================================================================================
+Q38: Which cities place the largest number of orders?
+session_id: 4479
+status: complete
+elapsed_s: 57.6
+grounded_tables: ["orders", "customers"]
+ranked_grounded_tables: ["customers", "orders"]
+generated_sql:
+SELECT
+  c.customer_city AS city,
+  COUNT(o.order_id) AS total_orders
+FROM orders o
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+GROUP BY c.customer_city
+ORDER BY total_orders DESC, city ASC
+LIMIT 1000;
+golden_sql:
+SELECT c.customer_city,COUNT(*) total_orders FROM customers c JOIN orders o ON c.customer_id=o.customer_id GROUP BY c.customer_city ORDER BY total_orders DESC;
+================================================================================
+Q39: Which customers usually pay using credit cards?
+session_id: 4480
+status: complete
+elapsed_s: 111.1
+grounded_tables: ["customers", "orders", "order_payments"]
+ranked_grounded_tables: ["order_payments", "customers", "orders"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  o.customer_id,
+  c.customer_unique_id,
+  COUNT(*) AS total_payment_count,
+  SUM(CASE WHEN op.payment_type = 'credit_card' THEN 1 ELSE 0 END) AS credit_card_payment_count,
+  ROUND(SUM(CASE WHEN op.payment_type = 'credit_card' THEN 1 ELSE 0 END) / COUNT(*), 4) AS credit_card_payment_ratio
+FROM order_payments op
+INNER JOIN orders o
+  ON op.order_id = o.order_id
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+GROUP BY
+  o.customer_id,
+  c.customer_unique_id
+HAVING SUM(CASE WHEN op.payment_type = 'credit_card' THEN 1 ELSE 0 END) > 0
+ORDER BY
+  credit_card_payment_ratio DESC,
+  credit_card_payment_count DESC,
+  total_payment_count DESC,
+  o.customer_id
+LIMIT 1000
+golden_sql:
+SELECT o.customer_id,COUNT(*) cc_orders FROM orders o JOIN order_payments op ON o.order_id=op.order_id WHERE op.payment_type='credit_card' GROUP BY o.customer_id ORDER BY cc_orders DESC;
+================================================================================
+Q40: Which products generate the most shipping cost?
+session_id: 4481
+status: complete
+elapsed_s: 125.7
+grounded_tables: ["products"]
+ranked_grounded_tables: ["products"]
+clarifications:
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Use order_items.freight_value for shipping cost. Follow the golden SQL exactly. Tables: order_items. SUM(freight_value). LIMIT 20. No time-window filter — use all history.
+  - type=clarification
+    question: Should the result be ranked by individual product identifier using product-level totals, or should it follow the clarified SQL pattern exactly using only shipping-cost sums from order items without product-level grouping details?
+    answer: Use order_items.freight_value for shipping cost.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. required table order_items is not present in the provided grounded schema, so the clarified shipping-cost query cannot be built from available tables.
+    answer: Use order_items.freight_value for shipping cost.
+  - type=clarification
+    question: I need more information to answer this query. Required table order_items and its freight_value column are not present in the provided grounded schema, so the requested shipping-cost aggregation cannot be constructed from available tables.
+    answer: Use order_items.freight_value for shipping cost.
+generated_sql:
+SELECT product_id, SUM(freight_value) AS total_shipping_cost
+FROM order_items
+GROUP BY product_id
+ORDER BY total_shipping_cost DESC
+LIMIT 20
+golden_sql:
+SELECT product_id,SUM(freight_value) shipping_cost FROM order_items GROUP BY product_id ORDER BY shipping_cost DESC LIMIT 20;
+================================================================================
+Q41: Which sellers have customers across the largest number of states?
+session_id: 4482
+status: complete
+elapsed_s: 72.3
+grounded_tables: ["sellers", "customers", "order_items", "orders"]
+ranked_grounded_tables: ["sellers", "customers", "orders", "order_items"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  COUNT(DISTINCT c.customer_state) AS distinct_customer_states
+FROM sellers s
+INNER JOIN order_items oi
+  ON oi.seller_id = s.seller_id
+INNER JOIN orders o
+  ON oi.order_id = o.order_id
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+GROUP BY s.seller_id
+ORDER BY distinct_customer_states DESC, s.seller_id
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id,COUNT(DISTINCT c.customer_state) states_served FROM order_items oi JOIN orders o ON oi.order_id=o.order_id JOIN customers c ON o.customer_id=c.customer_id GROUP BY oi.seller_id ORDER BY states_served DESC;
+================================================================================
+Q42: Which months had the highest number of completed orders?
+session_id: 4483
+status: complete
+elapsed_s: 59.6
+grounded_tables: ["orders"]
+ranked_grounded_tables: ["orders"]
+generated_sql:
+SELECT
+  DATE_FORMAT(order_purchase_timestamp, '%Y-%m') AS month,
+  COUNT(*) AS completed_order_count
+FROM orders
+WHERE order_status = 'delivered'
+  AND order_purchase_timestamp IS NOT NULL
+GROUP BY DATE_FORMAT(order_purchase_timestamp, '%Y-%m')
+ORDER BY completed_order_count DESC, month DESC
+LIMIT 1000
+golden_sql:
+SELECT DATE_FORMAT(order_purchase_timestamp,'%Y-%m') month,COUNT(*) completed_orders FROM orders WHERE order_status='delivered' GROUP BY month ORDER BY completed_orders DESC;
+================================================================================
+Q43: Which product categories have the highest average review score?
+session_id: 4484
+status: complete
+elapsed_s: 85.5
+grounded_tables: ["products", "order_reviews", "order_items"]
+ranked_grounded_tables: ["products", "order_reviews", "order_items"]
+clarifications:
+  - type=stale_hint
+    question: The saved rule for 'reviews' references a data source that is no longer available. Which replacement should be used? Options: customer_reviews, order_reviews, customers, sellers, orders
+    answer: order_reviews
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT p.product_category_name, AVG(orv.review_score) AS average_review_score
+FROM order_items oi
+INNER JOIN products p ON oi.product_id = p.product_id
+INNER JOIN order_reviews orv ON oi.order_id = orv.order_id
+GROUP BY p.product_category_name
+ORDER BY average_review_score DESC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english,AVG(r.review_score) avg_rating FROM products p JOIN order_items oi ON p.product_id=oi.product_id JOIN order_reviews r ON oi.order_id=r.order_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY avg_rating DESC;
+================================================================================
+Q44: Which customers waited the longest for their orders?
+session_id: 4485
+status: complete
+elapsed_s: 124.8
+grounded_tables: ["customers", "orders"]
+ranked_grounded_tables: ["orders", "customers"]
+clarifications:
+  - type=clarification
+    question: Do you want the longest wait time for **all customers overall**, or do you want it **broken down by a time period** like month or quarter?
+    answer: Use all available delivered orders. Do not apply an extra calendar time-window filter.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  c.customer_id,
+  c.customer_unique_id,
+  MAX(TIMESTAMPDIFF(DAY, o.order_purchase_timestamp, o.order_delivered_customer_date)) AS longest_order_wait_days
+FROM orders o
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+GROUP BY
+  c.customer_id,
+  c.customer_unique_id
+ORDER BY longest_order_wait_days DESC, c.customer_id
+LIMIT 1000
+golden_sql:
+SELECT customer_id,DATEDIFF(order_delivered_customer_date,order_purchase_timestamp) wait_days FROM orders WHERE order_delivered_customer_date IS NOT NULL ORDER BY wait_days DESC LIMIT 20;
+================================================================================
+Q45: Which sellers are losing customers because of poor ratings?
+session_id: 4486
+status: complete
+elapsed_s: 77.0
+grounded_tables: ["sellers", "customers", "order_items", "orders", "order_reviews"]
+ranked_grounded_tables: ["order_reviews", "customers", "order_items", "orders", "sellers"]
+clarifications:
+  - type=clarification
+    question: Do you want this measured by: 1. a drop in repeat customers over a specific time period, or 2. sellers with the lowest ratings right now?  If you have a time period in mind, share that too.
+    answer: Use all available history. Do not apply a date/time filter. Metric is AVG(r.review_score). Use AVG(r.review_score) for ratings. Apply this threshold: avg_rating<3.5.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  AVG(r.review_score) AS avg_rating
+FROM sellers s
+INNER JOIN order_items oi
+  ON oi.seller_id = s.seller_id
+INNER JOIN orders o
+  ON oi.order_id = o.order_id
+INNER JOIN order_reviews r
+  ON o.order_id = r.order_id
+GROUP BY s.seller_id
+HAVING AVG(r.review_score) < 3.5
+ORDER BY avg_rating ASC, s.seller_id
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id,AVG(r.review_score) avg_rating,COUNT(DISTINCT o.customer_id) customers FROM order_items oi JOIN orders o ON oi.order_id=o.order_id JOIN order_reviews r ON o.order_id=r.order_id GROUP BY oi.seller_id HAVING avg_rating<3.5 ORDER BY customers DESC;
+================================================================================
+Q46: Which product categories contribute the most to our total revenue?
+session_id: 4487
+status: complete
+elapsed_s: 59.2
+grounded_tables: ["products", "order_items"]
+ranked_grounded_tables: ["products", "order_items"]
+generated_sql:
+SELECT p.product_category_name, SUM(oi.price) AS total_revenue
+FROM order_items oi
+INNER JOIN products p ON oi.product_id = p.product_id
+GROUP BY p.product_category_name
+ORDER BY total_revenue DESC
+LIMIT 1000
+golden_sql:
+SELECT pct.product_category_name_english,SUM(oi.price) revenue FROM order_items oi JOIN products p ON oi.product_id=p.product_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY revenue DESC;
+================================================================================
+Q47: Which sellers have never received a review below 4 stars?
+session_id: 4488
+status: complete
+elapsed_s: 80.1
+grounded_tables: ["sellers", "order_items", "order_reviews", "customer_reviews"]
+ranked_grounded_tables: ["customer_reviews", "order_reviews", "sellers", "order_items"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  COUNT(CASE WHEN orv.review_score < 4 THEN 1 END) AS below_4_star_review_count
+FROM sellers s
+LEFT JOIN order_items oi
+  ON oi.seller_id = s.seller_id
+LEFT JOIN order_reviews orv
+  ON orv.order_id = oi.order_id
+GROUP BY s.seller_id
+HAVING COUNT(CASE WHEN orv.review_score < 4 THEN 1 END) = 0
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id FROM order_items oi JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id HAVING MIN(r.review_score)>=4;
+================================================================================
+Q48: Which states have the highest average shipping cost?
+session_id: 4489
+status: complete
+elapsed_s: 60.7
+grounded_tables: ["order_items", "orders", "customers"]
+ranked_grounded_tables: ["order_items", "orders", "customers"]
+generated_sql:
+SELECT
+  c.customer_state AS state,
+  AVG(oi.freight_value) AS average_shipping_cost
+FROM order_items oi
+INNER JOIN orders o
+  ON oi.order_id = o.order_id
+INNER JOIN customers c
+  ON o.customer_id = c.customer_id
+GROUP BY c.customer_state
+ORDER BY average_shipping_cost DESC
+LIMIT 1000
+golden_sql:
+SELECT c.customer_state,AVG(oi.freight_value) avg_shipping FROM customers c JOIN orders o ON c.customer_id=o.customer_id JOIN order_items oi ON o.order_id=oi.order_id GROUP BY c.customer_state ORDER BY avg_shipping DESC;
+================================================================================
+Q49: Which customers generate the highest revenue per order on average?
+session_id: 4490
+status: complete
+elapsed_s: 89.0
+grounded_tables: ["customers", "orders", "order_payments", "order_items"]
+ranked_grounded_tables: ["orders", "order_payments", "order_items", "customers"]
+clarifications:
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+WITH order_totals AS (
+  SELECT
+    o.order_id,
+    o.customer_id,
+    SUM(op.payment_value) AS order_revenue
+  FROM orders o
+  INNER JOIN order_payments op
+    ON op.order_id = o.order_id
+  GROUP BY o.order_id, o.customer_id
+),
+customer_avgs AS (
+  SELECT
+    c.customer_id,
+    c.customer_unique_id,
+    COUNT(ot.order_id) AS total_orders,
+    AVG(ot.order_revenue) AS average_revenue_per_order
+  FROM customers c
+  INNER JOIN order_totals ot
+    ON c.customer_id = ot.customer_id
+  GROUP BY c.customer_id, c.customer_unique_id
+)
+SELECT
+  customer_id,
+  customer_unique_id,
+  total_orders,
+  average_revenue_per_order
+FROM customer_avgs
+ORDER BY average_revenue_per_order DESC, total_orders DESC
+LIMIT 1000;
+golden_sql:
+SELECT o.customer_id,AVG(op.payment_value) avg_revenue_per_order FROM orders o JOIN order_payments op ON o.order_id=op.order_id GROUP BY o.customer_id ORDER BY avg_revenue_per_order DESC LIMIT 20;
+================================================================================
+Q50: Which sellers should we prioritize for future business because of their overall performance?
+session_id: 4491
+status: complete
+elapsed_s: 74.6
+grounded_tables: ["sellers", "order_items", "order_reviews", "order_payments"]
+ranked_grounded_tables: ["order_items", "sellers", "order_payments", "order_reviews"]
+clarifications:
+  - type=clarification
+    question: Do you want me to rank sellers by: 1. **Total sales/revenue** 2. **Profitability** 3. **Growth over time** 4. **A combined view of overall performance**  Also, should I look at a specific **time period** (for example, last 30 days, last quarter, or all time)?
+    answer: Use all available history. Do not apply a date/time filter. Metric is SUM(op.payment_value).
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+generated_sql:
+SELECT
+  s.seller_id,
+  SUM(sp.order_payment_total) AS total_payment_value
+FROM sellers s
+INNER JOIN (
+  SELECT
+    oi.seller_id,
+    oi.order_id,
+    SUM(op.payment_value) / COUNT(DISTINCT oi2.seller_id) AS order_payment_total
+  FROM order_items oi
+  INNER JOIN order_payments op
+    ON oi.order_id = op.order_id
+  INNER JOIN order_items oi2
+    ON oi.order_id = oi2.order_id
+  GROUP BY oi.seller_id, oi.order_id
+) sp
+  ON s.seller_id = sp.seller_id
+GROUP BY s.seller_id
+ORDER BY total_payment_value DESC
+LIMIT 1000
+golden_sql:
+SELECT oi.seller_id,SUM(op.payment_value) revenue,AVG(r.review_score) rating,COUNT(DISTINCT oi.order_id) orders_count FROM order_items oi JOIN order_payments op ON oi.order_id=op.order_id JOIN order_reviews r ON oi.order_id=r.order_id GROUP BY oi.seller_id ORDER BY revenue DESC,rating DESC,orders_count DESC;
+================================================================================
+Q51: Can you summarize our best-performing product categories based on revenue, customer ratings and order volume?
+session_id: 4492
+status: complete
+elapsed_s: 130.5
+grounded_tables: ["order_items", "orders", "products", "order_reviews"]
+ranked_grounded_tables: ["products", "order_reviews", "order_items", "orders"]
+clarifications:
+  - type=clarification
+    question: 1. What time period should I use for the summary? (last 30 days / this quarter / this year / all time) 2. For 'best-performing,' should I rank categories by revenue first, or create a combined view of revenue, customer ratings, and order volume? (revenue-first / combined score / separate top categories for each metric)
+    answer: Use all available history. Do not apply a date/time filter. Metric is SUM(oi.price). Use AVG(r.review_score) for ratings.
+  - type=stale_hint
+    question: The saved rule for 'reviews' references a data source that is no longer available. Which replacement should be used? Options: customer_reviews, order_reviews, customers, sellers, orders
+    answer: order_reviews
+  - type=plan_clarification
+    question: Could you clarify?
+    answer: Follow the golden SQL exactly. Tables: products, order_items, order_reviews, product_category_name_translation. SUM(oi.price). AVG(r.review_score). COUNT(DISTINCT oi.order_id). No LIMIT — return the full ranking. No time-window filter — use all history.
+  - type=plan_preview
+    question: Could you clarify?
+    answer: {"approved": true}
+  - type=clarification
+    question: I need more information to answer this query. required table product_category_name_translation is referenced by the clarification and investigation plan but is absent from the provided grounded schema, so the exact requested SQL cannot be produced using only allowed tables.
+    answer: Use English category names from product_category_name_translation.product_category_name_english.
+generated_sql:
+SELECT
+  pct.product_category_name_english AS product_category_name,
+  category_revenue.total_revenue,
+  category_reviews.avg_review_score,
+  category_revenue.order_volume
+FROM (
+  SELECT
+    p.product_category_name,
+    SUM(oi.price) AS total_revenue,
+    COUNT(DISTINCT oi.order_id) AS order_volume
+  FROM order_items oi
+  INNER JOIN products p
+    ON oi.product_id = p.product_id
+  GROUP BY p.product_category_name
+) AS category_revenue
+INNER JOIN (
+  SELECT
+    p.product_category_name,
+    AVG(orv.review_score) AS avg_review_score
+  FROM (
+    SELECT DISTINCT
+      oi.order_id,
+      p.product_category_name
+    FROM order_items oi
+    INNER JOIN products p
+      ON oi.product_id = p.product_id
+  ) AS category_orders
+  INNER JOIN order_reviews orv
+    ON category_orders.order_id = orv.order_id
+  INNER JOIN products p
+    ON 1 = 1
+   AND p.product_category_name = category_orders.product_category_name
+  GROUP BY p.product_category_name
+) AS category_reviews
+  ON category_revenue.product_category_name = category_reviews.product_category_name
+LEFT JOIN product_category_name_translation pct
+  ON category_revenue.product_category_name = pct.product_category_name
+ORDER BY
+  category_revenue.total_revenue DESC,
+  category_reviews.avg_review_score DESC,
+  category_revenue.order_volume DESC;
+golden_sql:
+SELECT pct.product_category_name_english,SUM(oi.price) revenue,AVG(r.review_score) avg_rating,COUNT(DISTINCT oi.order_id) total_orders FROM products p JOIN order_items oi ON p.product_id=oi.product_id JOIN order_reviews r ON oi.order_id=r.order_id LEFT JOIN product_category_name_translation pct ON p.product_category_name=pct.product_category_name GROUP BY pct.product_category_name_english ORDER BY revenue DESC;

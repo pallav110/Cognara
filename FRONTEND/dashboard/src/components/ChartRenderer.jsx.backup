@@ -1,0 +1,995 @@
+import React, { useState, useEffect, useRef } from 'react';
+import {
+  PieChart, Pie, Cell,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  LineChart, Line, ResponsiveContainer,
+  AreaChart, Area,
+  ScatterChart, Scatter,
+  ComposedChart
+} from 'recharts';
+import { Move } from 'lucide-react';
+import ChartTypeDropdown from './ChartTypeDropdown';
+import ChartContainer from './ChartContainer';
+import MetricContainer from './MetricContainer';
+import { useUpdateChartTitleMutation } from '../store/api/connectionsApi';
+
+const COLORS = [
+  '#3B82F6', // Blue
+  '#10B981', // Emerald
+  '#F59E0B', // Amber
+  '#EF4444', // Red
+  '#8B5CF6', // Violet
+  '#06B6D4', // Cyan
+  '#84CC16', // Lime
+  '#F97316', // Orange
+  '#EC4899', // Pink
+  '#6366F1'  // Indigo
+];
+
+const ChartRenderer = ({ chartData, onSaveChart, connectionId, tableName, prompt, isSaving = false, isDashboard = false, onEditChart, onDeleteChart, onChartTypeChange, currentChartType: propCurrentChartType, widgetId, isEditMode = false, draggableHandle }) => {
+
+  // All hooks must be called before any conditional returns
+  const [updateChartTitle] = useUpdateChartTitleMutation();
+  
+  // State for current chart type (can be changed by user)
+  const [currentChartType, setCurrentChartType] = useState(propCurrentChartType || 'bar');
+  const [showMenu, setShowMenu] = useState(false);
+  const [showSaveDropdown, setShowSaveDropdown] = useState(false);
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editedTitle, setEditedTitle] = useState(chartData?.prompt || chartData?.title || 'Chart');
+  const menuRef = useRef(null);
+  const saveDropdownRef = useRef(null);
+  const titleInputRef = useRef(null);
+
+  // Update edited title when chartData changes
+  useEffect(() => {
+    setEditedTitle(chartData?.prompt || chartData?.title || 'Chart');
+  }, [chartData?.prompt, chartData?.title]);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setShowMenu(false);
+      }
+      if (saveDropdownRef.current && !saveDropdownRef.current.contains(event.target)) {
+        setShowSaveDropdown(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Update current chart type when prop or original type changes
+  useEffect(() => {
+    if (propCurrentChartType) {
+      setCurrentChartType(propCurrentChartType);
+    } else if (chartData?.type) {
+      setCurrentChartType(chartData.type);
+    }
+  }, [propCurrentChartType, chartData?.type]);
+
+
+  const handleTitleEdit = () => {
+    setIsEditingTitle(true);
+    setTimeout(() => titleInputRef.current?.focus(), 0);
+  };
+
+  const handleTitleSave = async () => {
+    // In dashboard mode, skip calling backend title update (404 in logs)
+    if (isDashboard) {
+      setIsEditingTitle(false);
+      return;
+    }
+    try {
+      // Use RTK Query mutation to update chart title
+      const result = await updateChartTitle({
+        chartId: widgetId,
+        title: editedTitle
+      }).unwrap();
+      
+      setIsEditingTitle(false);
+
+    } catch (error) {
+      // Handle error - revert to original title
+      setEditedTitle(chartData?.prompt || chartData?.title || 'Chart');
+      setIsEditingTitle(false);
+      console.error('Error updating title:', error);
+    }
+  };
+
+  const handleTitleKeyPress = (e) => {
+    if (e.key === 'Enter') {
+      handleTitleSave();
+    } else if (e.key === 'Escape') {
+      setEditedTitle(chartData?.prompt || chartData?.title || 'Chart');
+      setIsEditingTitle(false);
+    }
+  };
+
+  // Enhanced data validation
+  if (!chartData) {
+    console.warn('ChartRenderer: No chartData provided');
+    return <div className="text-gray-500 p-4">No chart data available</div>;
+  }
+
+  // Ensure chartData is an object
+  if (typeof chartData !== 'object') {
+    console.warn('ChartRenderer: chartData is not an object:', chartData);
+    return <div className="text-gray-500 p-4">Invalid chart data format</div>;
+  }
+
+  // Validate required properties
+  if (!chartData.type) {
+    console.warn('ChartRenderer: No chart type provided');
+    return <div className="text-gray-500 p-4">No chart type specified</div>;
+  }
+
+  if (!chartData.data) {
+    console.warn('ChartRenderer: No chart data provided');
+    return <div className="text-gray-500 p-4">No data available for chart</div>;
+  }
+
+  // Handle metric and gauge charts differently (data is an object, not array)
+  if (chartData.type === 'metric' || chartData.type === 'gauge') {
+    if (typeof chartData.data !== 'object') {
+      console.warn('ChartRenderer: Metric/Gauge data should be an object:', chartData.data);
+      return <div className="text-gray-500 p-4">Invalid metric data format</div>;
+    }
+  } else {
+    // For other chart types, data should be an array
+    if (!Array.isArray(chartData.data)) {
+      console.warn('ChartRenderer: chartData.data is not an array:', chartData.data);
+      return <div className="text-gray-500 p-4">Invalid data format</div>;
+    }
+    
+    // Check if data is empty array
+    if (chartData.data.length === 0) {
+      return <div className="text-gray-500 p-4">No data available for chart</div>;
+    }
+  }
+
+  const { type: originalType, data, x_axis, y_axis, requestTime } = chartData;
+  
+  // Handle chart type change with restrictions
+  const handleChartTypeChange = (newType) => {
+    // Prevent conversion between chart types and metric/gauge types
+    const currentIsMetricOrGauge = currentChartType === 'metric' || currentChartType === 'gauge';
+    const newIsMetricOrGauge = newType === 'metric' || newType === 'gauge';
+    
+    // If trying to convert between different categories, don't allow it
+    if (currentIsMetricOrGauge !== newIsMetricOrGauge) {
+      console.warn('Cannot convert between chart types and metric/gauge types');
+      return;
+    }
+    
+    setCurrentChartType(newType);
+    if (onChartTypeChange && widgetId) {
+      onChartTypeChange(widgetId, newType);
+    }
+  };
+
+  // Handle save action
+  const handleSave = (saveType) => {
+    try {
+      
+      const chartDataToSave = {
+        prompt,
+        chart_type: currentChartType,
+        chart_data: { ...chartData, type: currentChartType },
+        connection_id: connectionId,
+        table_name: tableName,
+        title: chartData.title || `Chart from ${prompt.substring(0, 30)}...`,
+        sql_query: chartData.sql_query || null
+      };
+      
+      
+      onSaveChart(chartDataToSave, saveType);
+      setShowSaveDropdown(false);
+    } catch (error) {
+      console.error('Error saving chart:', error);
+    }
+  };
+
+  // Transform data for Recharts based on chart type and axis information
+  const transformData = (data, chartType, xAxis, yAxis) => {
+    try {
+      // Handle special chart types that don't need transformation
+      if (chartType === 'metric' || chartType === 'gauge') {
+        return data;
+      }
+
+      // Handle table data
+      if (chartType === 'table') {
+        return data;
+      }
+
+      // Handle data with labels/values structure (for pie, bar, line, area charts)
+      if (data && data.labels && data.values) {
+        return data.labels.map((label, index) => ({
+          name: label,
+          value: data.values[index]
+        }));
+      }
+
+      // Handle data that's already an array
+      if (Array.isArray(data)) {
+        // For the new structure with x_axis and y_axis
+        if (xAxis && yAxis) {
+          return data.map(item => ({
+            name: item[xAxis] || 'Unknown',
+            value: typeof item[yAxis] === 'number' ? item[yAxis] : parseFloat(item[yAxis]) || 0,
+            // Keep original data for tooltips
+            ...item
+          }));
+        }
+
+        // Fallback to old structure
+        return data.map(item => ({
+          name: item.label || item.name || 'Unknown',
+          value: typeof item.value === 'number' ? item.value : parseFloat(item.value) || 0
+        }));
+      }
+      
+      // If data is an object, convert to array format
+      if (typeof data === 'object') {
+        return Object.entries(data).map(([name, value]) => ({
+          name,
+          value: typeof value === 'number' ? value : parseFloat(value) || 0
+        }));
+      }
+      
+      return [];
+    } catch (error) {
+      console.error('Error transforming chart data:', error);
+      return [];
+    }
+  };
+
+    const chartDataArray = transformData(data, currentChartType, x_axis, y_axis);
+
+
+    const renderPieChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const outerRadius = isDashboard ? 60 : 80;
+      const showLabels = !isDashboard;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for pie chart</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartDataArray}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={showLabels}
+                  label={showLabels ? ({ name, percent, value }) => {
+                    const percentage = (percent * 100).toFixed(0);
+                    const displayName = name.length > 15 ? `${name.substring(0, 12)}...` : name;
+                    return `${displayName} (${percentage}%)`;
+                  } : null}
+                  outerRadius={outerRadius}
+                  fill="#8884d8"
+                  dataKey="value"
+                  paddingAngle={2}
+                  stroke="#fff"
+                  strokeWidth={2}
+                >
+                  {chartDataArray.map((entry, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={COLORS[index % COLORS.length]}
+                      stroke="#fff"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  formatter={(value, name) => [
+                    `${value.toLocaleString()} (${((value / chartDataArray.reduce((sum, item) => sum + item.value, 0)) * 100).toFixed(1)}%)`,
+                    name
+                  ]}
+                  labelStyle={{ fontWeight: 'bold' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          
+          {/* Legend for better readability */}
+          {showLabels && chartDataArray.length > 0 && (
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {chartDataArray.map((entry, index) => (
+                <div key={index} className="flex items-center space-x-2 text-sm">
+                  <div 
+                    className="w-3 h-3 rounded-full border border-gray-300"
+                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                  ></div>
+                  <span className="font-medium text-gray-700">{entry.name}</span>
+                  <span className="text-gray-500">
+                    ({((entry.value / chartDataArray.reduce((sum, item) => sum + item.value, 0)) * 100).toFixed(1)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const renderDonutChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const outerRadius = isDashboard ? 60 : 80;
+      const innerRadius = isDashboard ? 30 : 40;
+      const showLabels = !isDashboard;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for donut chart</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={chartDataArray}
+                  cx="50%"
+                  cy="50%"
+                  labelLine={showLabels}
+                  label={showLabels ? ({ name, percent, value }) => {
+                    const percentage = (percent * 100).toFixed(0);
+                    const displayName = name.length > 15 ? `${name.substring(0, 12)}...` : name;
+                    return `${displayName} (${percentage}%)`;
+                  } : null}
+                  outerRadius={outerRadius}
+                  innerRadius={innerRadius}
+                  fill="#8884d8"
+                  dataKey="value"
+                  paddingAngle={2}
+                  stroke="#fff"
+                  strokeWidth={2}
+                >
+                  {chartDataArray.map((entry, index) => (
+                    <Cell 
+                      key={`cell-${index}`} 
+                      fill={COLORS[index % COLORS.length]}
+                      stroke="#fff"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip 
+                  formatter={(value, name) => [
+                    `${value.toLocaleString()} (${((value / chartDataArray.reduce((sum, item) => sum + item.value, 0)) * 100).toFixed(1)}%)`,
+                    name
+                  ]}
+                  labelStyle={{ fontWeight: 'bold' }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+          
+          {/* Legend for better readability */}
+          {showLabels && chartDataArray.length > 0 && (
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {chartDataArray.map((entry, index) => (
+                <div key={index} className="flex items-center space-x-2 text-sm">
+                  <div 
+                    className="w-3 h-3 rounded-full border border-gray-300"
+                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                  ></div>
+                  <span className="font-medium text-gray-700">{entry.name}</span>
+                  <span className="text-gray-500">
+                    ({((entry.value / chartDataArray.reduce((sum, item) => sum + item.value, 0)) * 100).toFixed(1)}%)
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+      const renderBarChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const margin = isDashboard ? { top: 10, right: 15, left: 15, bottom: 10 } : { top: 20, right: 30, left: 20, bottom: 5 };
+      const fontSize = isDashboard ? 10 : 12;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for chart</div>
+              <div className="text-sm text-gray-500">Data: {JSON.stringify(chartDataArray)}</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartDataArray} margin={margin}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" tick={{ fontSize }} />
+                <YAxis tick={{ fontSize }} />
+                <Tooltip />
+                {!isDashboard && <Legend />}
+                <Bar dataKey="value" fill="#8884d8" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const renderColumnChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const margin = isDashboard ? { top: 10, right: 15, left: 15, bottom: 10 } : { top: 20, right: 30, left: 20, bottom: 5 };
+      const fontSize = isDashboard ? 10 : 12;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for column chart</div>
+              <div className="text-sm text-gray-500">Data: {JSON.stringify(chartDataArray)}</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartDataArray} margin={margin} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis type="number" tick={{ fontSize }} />
+                <YAxis dataKey="name" type="category" tick={{ fontSize }} />
+                <Tooltip />
+                {!isDashboard && <Legend />}
+                <Bar dataKey="value" fill="#8884d8" />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const renderLineChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const margin = isDashboard ? { top: 10, right: 15, left: 15, bottom: 10 } : { top: 20, right: 30, left: 20, bottom: 5 };
+      const fontSize = isDashboard ? 10 : 12;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for line chart</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartDataArray} margin={margin}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" tick={{ fontSize }} />
+                <YAxis tick={{ fontSize }} />
+                <Tooltip />
+                {!isDashboard && <Legend />}
+                <Line type="monotone" dataKey="value" stroke="#8884d8" strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const renderAreaChart = () => {
+      const containerHeight = isDashboard ? "h-full" : "h-80";
+      const margin = isDashboard ? { top: 10, right: 15, left: 15, bottom: 10 } : { top: 20, right: 30, left: 20, bottom: 5 };
+      const fontSize = isDashboard ? 10 : 12;
+      
+      if (!chartDataArray || chartDataArray.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No data available for area chart</div>
+            </div>
+          </div>
+        );
+      }
+
+      return (
+        <div className="w-full h-full">
+          <div className={containerHeight} style={{ minHeight: isDashboard ? '150px' : '200px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={chartDataArray} margin={margin}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" tick={{ fontSize }} />
+                <YAxis tick={{ fontSize }} />
+                <Tooltip />
+                {!isDashboard && <Legend />}
+                <Area type="monotone" dataKey="value" stroke="#8884d8" fill="#8884d8" fillOpacity={0.6} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // Render metric widget (KPI) with enhanced styling
+    const renderMetric = (data) => {
+      const { value, change, trend, title, target, comparison } = data;
+      const isPositive = trend === 'up' || (change && change.includes('+'));
+      const changeValue = change ? change.replace(/[+\-%]/g, '') : '0';
+      const targetValue = target || 100;
+      const currentValue = parseFloat(value?.toString().replace(/[,$]/g, '')) || 0;
+      const progressPercentage = Math.min((currentValue / targetValue) * 100, 100);
+      
+      return (
+        <div className="w-full h-full flex flex-col justify-between p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex-1">
+              <h3 className="text-sm font-medium text-gray-600 mb-1">{title || 'Metric'}</h3>
+              <div className="text-2xl font-bold text-gray-900 mb-2">{value || 'N/A'}</div>
+              {comparison && (
+                <div className="text-sm text-gray-500">vs {comparison}</div>
+              )}
+            </div>
+            {change && (
+              <div className={`flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium ${
+                isPositive 
+                  ? 'bg-emerald-100 text-emerald-700' 
+                  : 'bg-red-100 text-red-700'
+              }`}>
+                <span className="text-xs">{isPositive ? '↗' : '↘'}</span>
+                <span>{change}</span>
+              </div>
+            )}
+          </div>
+          
+          {target && (
+            <div className="space-y-2">
+              <div className="flex justify-between text-xs text-gray-500">
+                <span>Progress</span>
+                <span>{progressPercentage.toFixed(1)}%</span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div 
+                  className={`h-2 rounded-full transition-all duration-1000 ease-out ${
+                    progressPercentage >= 90 ? 'bg-emerald-500' : 
+                    progressPercentage >= 70 ? 'bg-blue-500' : 
+                    progressPercentage >= 50 ? 'bg-amber-500' : 'bg-red-500'
+                  }`}
+                  style={{ width: `${progressPercentage}%` }}
+                ></div>
+              </div>
+              <div className="text-xs text-gray-400 text-right">
+                Target: {target}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    // Render gauge chart with modern design
+    const renderGauge = (data) => {
+      const { value, max, title, status } = data;
+      const percentage = (value / max) * 100;
+      
+      const getGaugeColor = (percent) => {
+        if (percent >= 80) return '#10B981';
+        if (percent >= 60) return '#F59E0B';
+        return '#EF4444';
+      };
+
+      const getStatusColor = (percent) => {
+        if (percent >= 80) return 'bg-emerald-100 text-emerald-700';
+        if (percent >= 60) return 'bg-amber-100 text-amber-700';
+        return 'bg-red-100 text-red-700';
+      };
+
+      const getStatusText = (percent) => {
+        if (percent >= 80) return 'Excellent';
+        if (percent >= 60) return 'Good';
+        return 'Needs Attention';
+      };
+      
+      return (
+        <div className="w-full h-full flex flex-col justify-between p-6">
+          <div className="text-center">
+            <h3 className="text-sm font-medium text-gray-600 mb-4">{title || data.series || 'Performance'}</h3>
+            <div className="relative w-24 h-24 mx-auto mb-4">
+              <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                {/* Background circle */}
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke="#E5E7EB"
+                  strokeWidth="6"
+                />
+                {/* Progress circle */}
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="40"
+                  fill="none"
+                  stroke={getGaugeColor(percentage)}
+                  strokeWidth="6"
+                  strokeDasharray={`${2 * Math.PI * 40}`}
+                  strokeDashoffset={`${2 * Math.PI * 40 * (1 - percentage / 100)}`}
+                  strokeLinecap="round"
+                  className="transition-all duration-1000 ease-out"
+                />
+              </svg>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <div className="text-center">
+                  <div className="text-lg font-bold text-gray-900">{value}</div>
+                  <div className="text-xs text-gray-500">/ {max}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <div className="text-center">
+              <div className="text-sm text-gray-600 mb-1">Score: {percentage.toFixed(1)}%</div>
+              <div className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(percentage)}`}>
+                {status || getStatusText(percentage)}
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    const renderTable = () => {
+      // Handle different table data structures
+      let tableData = [];
+      let columns = [];
+      
+      if (data && typeof data === 'object') {
+        // Check if data has columns and rows structure
+        if (data.columns && data.rows && Array.isArray(data.columns) && Array.isArray(data.rows)) {
+          columns = data.columns;
+          tableData = data.rows;
+        }
+        // Check if data is an array of objects
+        else if (Array.isArray(data) && data.length > 0) {
+          columns = Object.keys(data[0]);
+          tableData = data;
+        }
+        // Check if data has labels and values structure (for pie charts converted to table)
+        else if (data.labels && data.values && Array.isArray(data.labels) && Array.isArray(data.values)) {
+          columns = ['Category', 'Value'];
+          tableData = data.labels.map((label, index) => [label, data.values[index]]);
+        }
+      }
+      
+      if (tableData.length === 0) {
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">No table data available</div>
+              <div className="text-sm text-gray-500">Data structure: {JSON.stringify(data)}</div>
+            </div>
+          </div>
+        );
+      }
+
+      const maxRows = isDashboard ? 5 : tableData.length;
+      const tableHeight = isDashboard ? "h-full overflow-y-auto" : "";
+      
+      return (
+        <div className="w-full h-full">
+          <div className={tableHeight}>
+            <table className="min-w-full bg-white border border-gray-200 rounded-lg">
+              <thead className="bg-gray-50 sticky top-0">
+                <tr>
+                  {columns.map((column, index) => (
+                    <th key={index} className={`${isDashboard ? 'px-2 py-1' : 'px-6 py-3'} text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b`}>
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {tableData.slice(0, maxRows).map((row, rowIndex) => (
+                  <tr key={rowIndex} className="hover:bg-gray-50">
+                    {Array.isArray(row) ? 
+                      // Handle array rows (from columns/rows structure)
+                      row.map((cell, cellIndex) => (
+                      <td key={cellIndex} className={`${isDashboard ? 'px-2 py-1' : 'px-6 py-4'} whitespace-nowrap text-sm text-gray-900 border-b`}>
+                        {cell !== null && cell !== undefined ? String(cell) : ''}
+                      </td>
+                      ))
+                      :
+                      // Handle object rows (from array of objects structure)
+                      Object.values(row).map((cell, cellIndex) => (
+                        <td key={cellIndex} className={`${isDashboard ? 'px-2 py-1' : 'px-6 py-4'} whitespace-nowrap text-sm text-gray-900 border-b`}>
+                          {cell !== null && cell !== undefined ? String(cell) : ''}
+                        </td>
+                      ))
+                    }
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {isDashboard && tableData.length > maxRows && (
+              <div className="text-center text-xs text-gray-500 py-1 bg-gray-50">
+                Showing {maxRows} of {tableData.length} rows
+              </div>
+            )}
+          </div>
+          {requestTime && !isDashboard && (
+            <div className="text-center text-sm text-gray-500 mt-2">
+              Time taken by request: {requestTime.toFixed(0)}ms
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const renderChart = () => {
+      try {
+        switch (currentChartType.toLowerCase()) {
+          case 'pie':
+            return renderPieChart();
+          case 'donut':
+            return renderDonutChart();
+          case 'bar':
+            return renderBarChart();
+          case 'column':
+            return renderColumnChart();
+          case 'line':
+            return renderLineChart();
+          case 'area':
+            return renderAreaChart();
+          case 'metric':
+            return renderMetric(data);
+          case 'gauge':
+            return renderGauge(data);
+          case 'table':
+            return renderTable();
+          default:
+            return renderBarChart(); // Default to bar chart
+        }
+      } catch (error) {
+        console.error('Error rendering chart:', error);
+        return (
+          <div className="w-full h-full flex items-center justify-center">
+            <div className="text-center">
+              <div className="text-red-500 mb-2">Error rendering chart</div>
+              <div className="text-sm text-gray-500">{error.message}</div>
+            </div>
+          </div>
+        );
+      }
+    };
+
+    // For dashboard mode, use appropriate container based on chart type
+    if (isDashboard) {
+      const isMetricOrGauge = currentChartType === 'metric' || currentChartType === 'gauge';
+      
+      if (isMetricOrGauge) {
+        return (
+          <MetricContainer
+            isDashboard={isDashboard}
+            isEditMode={isEditMode}
+            draggableHandle={<Move className="w-3 h-3 text-gray-600" />}
+            title={editedTitle}
+            isEditingTitle={isEditingTitle}
+            onTitleEdit={handleTitleEdit}
+            onTitleSave={handleTitleSave}
+            onTitleKeyPress={handleTitleKeyPress}
+            editedTitle={editedTitle}
+            setEditedTitle={setEditedTitle}
+            titleInputRef={titleInputRef}
+            showMenu={showMenu}
+            setShowMenu={setShowMenu}
+            menuRef={menuRef}
+            onChartTypeChange={onChartTypeChange}
+            handleChartTypeChange={handleChartTypeChange}
+            onEditChart={onEditChart}
+            onDeleteChart={onDeleteChart}
+            widgetId={widgetId}
+            chartData={chartData}
+          >
+            {renderChart()}
+          </MetricContainer>
+        );
+      } else {
+        return (
+          <ChartContainer
+            isDashboard={isDashboard}
+            isEditMode={isEditMode}
+            draggableHandle={<Move className="w-3 h-3 text-gray-600" />}
+            title={editedTitle}
+            isEditingTitle={isEditingTitle}
+            onTitleEdit={handleTitleEdit}
+            onTitleSave={handleTitleSave}
+            onTitleKeyPress={handleTitleKeyPress}
+            editedTitle={editedTitle}
+            setEditedTitle={setEditedTitle}
+            titleInputRef={titleInputRef}
+            showMenu={showMenu}
+            setShowMenu={setShowMenu}
+            menuRef={menuRef}
+            onChartTypeChange={onChartTypeChange}
+            handleChartTypeChange={handleChartTypeChange}
+            onEditChart={onEditChart}
+            onDeleteChart={onDeleteChart}
+            widgetId={widgetId}
+            chartData={chartData}
+          >
+            {renderChart()}
+          </ChartContainer>
+        );
+      }
+    }
+
+    // For chat mode, use appropriate container based on chart type
+    const isMetricOrGauge = currentChartType === 'metric' || currentChartType === 'gauge';
+    
+    if (isMetricOrGauge) {
+      return (
+        <MetricContainer
+          isDashboard={false}
+          title={chartData.title || (currentChartType === 'metric' ? 'Metric Widget' : 'Gauge Widget')}
+          onSaveChart={onSaveChart}
+          connectionId={connectionId}
+          tableName={tableName}
+          prompt={prompt}
+          isSaving={isSaving}
+          chartData={chartData}
+          currentChartType={currentChartType}
+          onChartTypeChange={onChartTypeChange}
+          handleChartTypeChange={handleChartTypeChange}
+        >
+          <div className="w-full h-full">
+            {renderChart()}
+          </div>
+        </MetricContainer>
+      );
+    } else {
+      return (
+        <ChartContainer
+          isDashboard={false}
+          title={chartData.title || (currentChartType === 'table' ? 'Data Table' : `${currentChartType} Chart`)}
+        >
+          {/* Chart Type Toggle - Only show in chat mode */}
+          <div className="mb-4 flex justify-between items-start">
+            <div>
+              <p className="text-sm text-gray-600">
+                {currentChartType === 'table' 
+                  ? 'Query results displayed as a table' 
+                  : (x_axis && y_axis ? `${y_axis} by ${x_axis}` : 'Generated from your query')
+                }
+              </p>
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <ChartTypeDropdown
+                currentType={currentChartType}
+                onTypeChange={handleChartTypeChange}
+                chartData={chartData}
+                disabled={isSaving}
+              />
+              
+              {/* Save Chart Button with Dropdown */}
+              {onSaveChart && connectionId && tableName && prompt && (
+                <div className="relative" ref={saveDropdownRef}>
+                  <button
+                    onClick={() => setShowSaveDropdown(!showSaveDropdown)}
+                    disabled={isSaving}
+                    className="p-2 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-md transition-colors duration-200"
+                    title="Save Chart"
+                  >
+                    {isSaving ? (
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                    ) : (
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                      </svg>
+                    )}
+                  </button>
+                  
+                  {showSaveDropdown && (
+                    <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg py-1 z-10 border border-gray-200">
+                      <button
+                        onClick={() => handleSave('dashboard')}
+                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                        </svg>
+                        Save to Dashboard
+                      </button>
+                      <button
+                        onClick={() => handleSave('report')}
+                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
+                      >
+                        <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Save as Report
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        
+          <div className="w-full h-full">
+            {renderChart()}
+          </div>
+        </ChartContainer>
+      );
+    }
+};
+
+export default ChartRenderer; 

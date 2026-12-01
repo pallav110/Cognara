@@ -1,0 +1,87 @@
+{
+  "schema_name": "DoclingDocument",
+  "name": "fixture",
+  "version": "1.0.0",
+  "pages": {
+    "1": {"size": {"width": 612, "height": 792}},
+    "2": {"size": {"width": 612, "height": 792}}
+  },
+  "body": {
+    "self_ref": "#/body",
+    "children": [
+      {"$ref": "#/texts/0"},
+      {"$ref": "#/texts/1"},
+      {"$ref": "#/tables/0"},
+      {"$ref": "#/texts/2"},
+      {"$ref": "#/pictures/0"}
+    ]
+  },
+  "texts": [
+    {
+      "self_ref": "#/texts/0",
+      "label": "section_header",
+      "text": "Risk Factors",
+      "prov": [{
+        "page_no": 1,
+        "bbox": {"l": 72, "t": 700, "r": 300, "b": 680, "coord_origin": "BOTTOMLEFT"},
+        "charspan": [0, 12]
+      }]
+    },
+    {
+      "self_ref": "#/texts/1",
+      "label": "paragraph",
+      "text": "First line of intro.\nSecond line of intro.",
+      "prov": [{
+        "page_no": 1,
+        "bbox": {"l": 72, "t": 650, "r": 400, "b": 600, "coord_origin": "BOTTOMLEFT"},
+        "charspan": [0, 42]
+      }]
+    },
+    {
+      "self_ref": "#/texts/2",
+      "label": "paragraph",
+      "text": "Revenue grew year over year.",
+      "prov": [{
+        "page_no": 2,
+        "bbox": {"l": 72, "t": 200, "r": 400, "b": 180, "coord_origin": "BOTTOMLEFT"},
+        "charspan": [0, 28]
+      }]
+    }
+  ],
+  "tables": [
+    {
+      "self_ref": "#/tables/0",
+      "label": "table",
+      "prov": [{
+        "page_no": 2,
+        "bbox": {"l": 72, "t": 450, "r": 500, "b": 300, "coord_origin": "BOTTOMLEFT"},
+        "charspan": [0, 0]
+      }],
+      "data": {
+        "num_rows": 2,
+        "num_cols": 2,
+        "grid": [
+          [
+            {"text": "Year", "row_span": 1, "col_span": 1},
+            {"text": "Revenue", "row_span": 1, "col_span": 1}
+          ],
+          [
+            {"text": "2024", "row_span": 1, "col_span": 1},
+            {"text": "10", "row_span": 1, "col_span": 1}
+          ]
+        ]
+      }
+    }
+  ],
+  "pictures": [
+    {
+      "self_ref": "#/pictures/0",
+      "label": "picture",
+      "prov": [{
+        "page_no": 2,
+        "bbox": {"l": 72, "t": 150, "r": 200, "b": 100, "coord_origin": "BOTTOMLEFT"},
+        "charspan": [0, 0]
+      }]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+Artwork Logo Documentation
+
+1. Definition
+
+In our Maven project, a Logo is a graphical design or brand mark that can be printed on different products such as T-shirts, pants, and other items.
+
+The logo can be placed at different locations on the product depending on the requirement, such as front, back, sleeve, chest, etc.
+
+The system also allows bulk upload of group logo artworks, which helps store and reuse logos easily for different orders.
+
+2. Basic Workflow
+
+1. The design requirement is shared with the designer.
+2. The designer creates the logo according to the requirement.
+3. The logo is sent for review and approval.
+4. In some cases, group logos are uploaded in bulk and selected directly from the system.
+5. After approval, the Sales Order and Purchase Order are created.
+6. The approved design is sent to the printing machine for production.
+
+3. Technical Information
+
+To manage and store logo artworks in the system, the following database tables are used:
+
+group_logos - Stores the main information related to logo groups.
+group_logo_design_details - Stores detailed design information and configuration related to each logo.
+
+4. Relation Between Sales Order, Design Specifications, and Logo
+
+Sales Order Tables
+
+oim_jobs - Stores the Sales Order jobs.
+job_id is the primary key.
+
+oim_job_items - Stores all items related to a job.
+job_fk links the items with the oim_jobs table.
+Each job item also contains a design_fk, which connects the item with the design configuration.
+
+Design Specification Tables
+
+design_specification_configs - Stores the design configuration details for the job items.
+
+design_specification_locations - Stores the location where the logo will be placed on the product (for example: front, back, sleeve, chest).
+design_fk links this table with design_specification_configs, and logo_fk connects the location to a specific logo.
+
+Logo Tables
+
+group_logos - Stores the main information about the logos.
+file_fk links the logo with the uploaded_files table.
+
+uploaded_files - Stores the logo artwork files and related file information.
+
+group_logo_design_details - Stores additional design details and configuration related to each logo.
+logo_fk in group_logo_design_details links the design details with the group_logos table.
+
+5. Overall Data Flow
+
+Sales Order -> Job Items -> Design Specification Configs -> Design Locations -> Group Logo -> Uploaded Files / Group Logo Design Details
+
+This structure ensures that each product item in a sales order can have its own design configuration, logo placement, and artwork file for printing.

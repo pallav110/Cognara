@@ -1,0 +1,50 @@
+pipeline {
+    agent any
+    // global env variables 
+    environment {
+
+        EMAIL_RECIPIENTS = 'sean@sparxitsolutions.com'
+        PROJECT_CODE = 'DASHBOARD-dev-master'
+        PROJECT_SRC = './'
+        SONAR_HOST = 'https://sonar.devsparxit.com'
+    }
+    stages {
+              stage('Code Upload') {
+
+            steps {
+
+                withCredentials([usernamePassword(credentialsId: 'f5364b10-1009-4dff-b0f2-3be5a016f19b', usernameVariable: 'DEVUSER', passwordVariable: 'DEVPASS')]) {
+                    sh 'echo Deploying....'
+                    sh 'git config git-ftp.url "ftp://10.0.2.168:21/public_html"'
+                    sh 'git config git-ftp.user "spxbiai"'
+                    sh 'git config git-ftp.password "SpcHato@#1343"'
+                    sh '/usr/local/bin/git-ftp push --auto-init'
+                }
+            }
+        }
+                  stage('NPM INSTALL BUILD Restart') {
+            steps {
+                sh '''
+                ssh -T spxbiai@10.0.2.168 'cd /home/spxbiai/public_html && npm install && npm run build && (pm2 restart SPXBIAI || (pm2 start npm --name SPXBIAI -- run start && pm2 save)) && pm2 save'
+               
+                '''
+            }
+        }
+    }		
+
+    
+    post {
+        always {
+            echo 'Post always';
+        }
+        success {
+            echo 'send success mail';
+        }
+        unstable {
+            echo 'send unstable mail';
+        }
+        failure {
+            echo 'send failure mail';
+        }
+    }
+}

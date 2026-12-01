@@ -1,0 +1,140 @@
+Sales → Proposal → Project → Production → Invoice System Memory
+
+Core Entities
+
+- Group: Top-level container for organizing contacts, proposals, and projects.
+- Contacts: Customers or leads associated with a group.
+- Products: Master catalog of items that can be sold.
+- Product Variants: Size/color variations of a product.
+
+Pricing
+
+- Product Price Tiers: Quantity-based pricing for products.
+- Proposal Price Tiers: Copy of product tiers used for a specific proposal item.
+
+Sales Workflow
+
+- Proposal: Sales opportunity created for a contact.
+- Proposal Items: Products added to a proposal with variant and quantity.
+- Sales Orders (SO) oim_jobs: Created when a proposal is approved.
+- Sales Order Items oim_job_items: Items derived from proposal items.
+
+Procurement
+
+- Purchase Orders (PO): Created from Sales Orders to procure from vendors.
+- Vendors: Suppliers associated with purchase orders.
+- Purchase Order Items: Items purchased from vendors.
+- Purchase Order Price Charges: Decoration or additional production costs.
+
+Project Execution
+
+- Projects: Created after proposal approval to manage production/execution.
+
+Billing
+
+- Invoices: Generated from sales orders.
+- Invoice Items: Billed items derived from sales order items.
+
+Status Tracking
+
+- Module Status Logs: Tracks status changes for modules like Proposal, SO, PO, Project, and Invoice.
+
+Cost Logic
+
+- If a Sales Order has Purchase Orders -> cost is derived from PO items and charges.
+- If a job is imported and has no PO -> cost is taken from so_cost in sales_order_items.
+
+Lifecycle Flow
+
+Group -> Contact -> Proposal -> Proposal Items -> Proposal Price Tiers -> Sales Order -> Sales Order Items -> Purchase Orders -> Purchase Order Items -> Purchase Order Charges -> Project -> Invoice -> Invoice Items
+
+Standard Operating Procedure (SOP) for Order Calculations
+
+General Rule
+
+Always ignore the following types of orders before starting any calculation:
+- Alternate Orders
+- Gift Cards
+- Cancelled Orders
+- Testing/Internal Orders (Only count real client business — use is_testing_account flag)
+
+Mandatory SQL Filters for Proposals/Opportunities
+
+When querying proposals or opportunities, ALWAYS apply all of the following filters:
+
+1. Trade proposals only: proposals.type = 'trade'
+   SQL: WHERE LOWER(proposals.type) = LOWER('trade')
+   Reason: The proposals table stores multiple types of records. Only records with type = 'trade' represent real client sales opportunities. Other types (e.g. internal, sample) must be excluded from all sales reporting.
+
+2. Top-level proposals only: proposals.parent_id IS NULL
+   SQL: WHERE proposals.parent_id IS NULL
+   Reason: Child proposals (where parent_id IS NOT NULL) are alternate versions or sub-proposals. Only parent proposals (parent_id IS NULL) represent distinct opportunities and should be counted.
+
+3. Exclude testing accounts: groups.is_testing_account = 0
+   SQL: JOIN groups AS g ON proposals.group_fk = g.group_id WHERE g.is_testing_account = 0
+   Reason: Groups marked as testing accounts are internal/test data and must never be included in client-facing metrics or counts. Always join the groups table on proposals.group_fk = groups.group_id and filter WHERE groups.is_testing_account = 0.
+
+1. Order Status Guide
+
+When generating a report for a specific category, use the following definitions:
+- Quotes: Only orders in quoting status.
+- Confirmed Orders: Anything in submitted status or work-in-progress status.
+- Pending Orders: Only orders in pending status.
+- WIP Orders: Anything in work-in-progress status or work-in-progress shipped status.
+- Delivered Orders: Only orders in delivered status.
+- Shipped: Anything in shipped status or shipped invoiced status.
+- Submitted: Only orders in submitted status.
+
+2. How to Calculate Sales and Profit
+
+For any group of orders, follow these three steps:
+- Sales (Budget): Add up the Subtotal of all qualifying orders. If there are no orders, the result is 0.
+- Profit (GPM): Take the Subtotal and subtract the Cost. Add these amounts up for all qualifying orders.
+- Profit Margin (GPM %): If total Sales are 0, the Margin is 0%. Otherwise, divide the Profit by the Sales and multiply by 100 to get the percentage.
+
+System Blueprint: Sales & Production Lifecycle
+
+1. The User Story (The "Why")
+
+- I first organize my business by creating a Group to house related entities.
+- I then add Contacts to that Group to establish who I am talking to.
+- I create a Proposal (Opportunity) for a Contact to outline a potential deal.
+- I add Items to the Proposal to define the products/services being offered.
+- Once the deal is ready, I convert that Proposal into a Project.
+- Within a Project, I create one or more Jobs (also known as Sales Orders).
+- For each Job, I define the Designs required, specify the physical Locations where those designs apply, and finally calculate the Price Charges for each specific location.
+
+2. Developer Logic & Data Hierarchy (The "How")
+
+A. The Sales Funnel (Pre-Production)
+- Group -> One-to-Many -> Contacts
+- Contacts -> One-to-Many -> Proposals (Opportunities)
+- Proposals -> One-to-Many -> Proposal Items
+
+B. The Production Phase (Execution)
+- Proposals -> Convert To -> Project
+- Project -> One-to-Many -> Jobs (Sales Orders)
+- Note: The sales_order table is a simplified, high-level view of the jobs table.
+- Jobs -> One-to-Many -> Job Items (The specific goods assigned to the job).
+
+C. The Design & Pricing Granularity
+- Jobs -> Associated With -> Designs
+- Designs -> Contains -> Locations (Where the design is applied).
+- Locations -> Contains -> Price Charges (The final line-item costs linked to that specific location).
+
+3. AI Knowledge Summary (The "Cheat Sheet")
+
+- If asked to "Find the price for a design," follow this path: Project -> Job -> Design -> Location -> Price Charge.
+- If asked for "Total Sales," look at the Sales Order (Job) level and apply the SOP rules (ignore alternates, gift cards, cancelled orders, and testing orders via is_testing_account).
+
+Role Mapping Reference
+
+When discussing team members or assignment logic, use this table to bridge the gap between human titles and database identifiers:
+
+  sales_rep_fk    = Brand Advisor
+  purchasing      = Project Coordinator
+  team_leader_fk  = Team Lead
+  csr_fk          = Brand Coordinator
+  ar_fk           = AR
+  ap_fk           = AP
+  nbd_rep_fk      = NBD Rep

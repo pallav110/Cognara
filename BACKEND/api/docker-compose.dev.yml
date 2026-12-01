@@ -1,0 +1,394 @@
+name: spxbiai-api-proactive
+
+x-app-image: &app-image
+  image: "${PROACTIVE_API_IMAGE:-docker.clientwork.xyz/spxbi-ai/spx-bi-api:proactive}"
+  restart: always
+  working_dir: /app
+  env_file:
+    - "${PROACTIVE_ENV_FILE:-/home/sparx/yml/proactive-api/.env}"
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - huggingface_cache:/var/cache/huggingface
+  networks:
+    - sparx-network
+
+x-rabbitmq-client: &rabbitmq-client
+  JOB_EXECUTION_BACKEND: "celery"
+  JOB_QUEUE_BROKER: "rabbitmq"
+  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_PORT: "5672"
+  RABBITMQ_USER: "${RABBITMQ_USER:-spxbiai}"
+  RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:-spxbiai_password}"
+  RABBITMQ_VHOST: "${RABBITMQ_VHOST:-/}"
+  APP_TIMEZONE: "${APP_TIMEZONE:-Etc/UTC}"
+  TZ: "${TZ:-Etc/UTC}"
+  HF_HOME: "/var/cache/huggingface"
+  HF_HUB_CACHE: "/var/cache/huggingface/hub"
+  OMP_NUM_THREADS: "${MODEL_CPU_THREADS:-1}"
+  OPENBLAS_NUM_THREADS: "${MODEL_CPU_THREADS:-1}"
+  MKL_NUM_THREADS: "${MODEL_CPU_THREADS:-1}"
+  NUMEXPR_NUM_THREADS: "${MODEL_CPU_THREADS:-1}"
+  TOKENIZERS_PARALLELISM: "false"
+  MALLOC_ARENA_MAX: "${MALLOC_ARENA_MAX:-2}"
+  EXT_DB_POOL_SIZE: "${EXT_DB_POOL_SIZE:-1}"
+  EXT_DB_MAX_OVERFLOW: "${EXT_DB_MAX_OVERFLOW:-0}"
+  EXT_DB_POOL_TIMEOUT_SECONDS: "${EXT_DB_POOL_TIMEOUT_SECONDS:-10}"
+
+# Spice federation (multi-database questions via connection groups).
+# SPICE_ENABLED=false keeps the keyed multi-hop path; the engine also falls
+# back to it per request when Spice is unhealthy.
+x-spice-client: &spice-client
+  SPICE_ENABLED: "${SPICE_ENABLED:-true}"
+  SPICE_URL: "${SPICE_URL:-http://spice:8090}"
+  SPICE_CONNECTOR_HOST_MAP: "${SPICE_CONNECTOR_HOST_MAP:-127.0.0.1:host.docker.internal,localhost:host.docker.internal}"
+
+x-worker-healthcheck: &worker-healthcheck
+  test:
+    - CMD-SHELL
+    - python -c "from services.job_queue import celery_app; print(celery_app.main or 'ok')"
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 40s
+
+x-doc-intel-healthcheck: &doc-intel-healthcheck
+  test:
+    - CMD-SHELL
+    - python -c "import docling; from services.job_queue import celery_app; print(celery_app.main or 'ok')"
+  interval: 30s
+  timeout: 20s
+  retries: 3
+  start_period: 120s
+
+x-default-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "${DOCKER_LOG_MAX_SIZE:-20m}"
+    max-file: "${DOCKER_LOG_MAX_FILES:-5}"
+
+services:
+  spxbiai-api-proactive:
+    <<: *app-image
+    container_name: spxbiai-api-proactive
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8088:8000"
+    environment:
+      <<: [*rabbitmq-client, *spice-client]
+      APP_RUNTIME_ROLE: "api"
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: "${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}"
+      NODE_ENV: "prod"
+      DOC_INTEL_DATA_DIR: "/data/doc_intel"
+      # API writes spicepod.yaml + .env here; the spice service reloads on change.
+      SPICE_SPICEPOD_DIR: "/spicepod"
+    volumes:
+      - huggingface_cache:/var/cache/huggingface
+      - doc_intel_data:/data/doc_intel
+      - spicepod_data:/spicepod
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready').read()"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      spice:
+        condition: service_started
+    cpus: "${API_CPU_LIMIT:-0.50}"
+    mem_limit: "${API_MEMORY_LIMIT:-1g}"
+    memswap_limit: "${API_MEMORY_LIMIT:-1g}"
+    mem_reservation: "${API_MEMORY_RESERVATION:-512m}"
+    pids_limit: ${API_PIDS_LIMIT:-256}
+    logging: *default-logging
+
+  spxbiai-worker-proactive:
+    <<: *app-image
+    container_name: spxbiai-worker-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: [*rabbitmq-client, *spice-client]
+      # document_summary also runs background.doc_intel_enrich (document semantic profiles).
+      CELERY_WORKER_QUEUES: "general,schema_refresh,feedback_regen,feedback_graph,document_summary,company_onboarding,agent_plan,agent_execute,agent_validate,agent_repair,agent_memory,agent_notify"
+      CELERY_WORKER_HOSTNAME: "spxbiai-general-worker@%h"
+      CELERY_WORKER_CONCURRENCY: "${GENERAL_WORKER_CONCURRENCY:-1}"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "${GENERAL_WORKER_MAX_TASKS_PER_CHILD:-25}"
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB: "${GENERAL_WORKER_MAX_MEMORY_PER_CHILD_KB:-550000}"
+    healthcheck: *worker-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    cpus: "${GENERAL_WORKER_CPU_LIMIT:-0.50}"
+    mem_limit: "${GENERAL_WORKER_MEMORY_LIMIT:-900m}"
+    memswap_limit: "${GENERAL_WORKER_MEMORY_LIMIT:-900m}"
+    mem_reservation: "${GENERAL_WORKER_MEMORY_RESERVATION:-450m}"
+    pids_limit: ${GENERAL_WORKER_PIDS_LIMIT:-192}
+    logging: *default-logging
+
+  spxbiai-doc-intel-worker-proactive:
+    <<: *app-image
+    container_name: spxbiai-doc-intel-worker-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: *rabbitmq-client
+      CELERY_WORKER_QUEUES: "doc_intel_ingest"
+      CELERY_WORKER_HOSTNAME: "spxbiai-doc-intel-worker@%h"
+      CELERY_WORKER_CONCURRENCY: "${DOC_INTEL_WORKER_CONCURRENCY:-1}"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "${DOC_INTEL_WORKER_MAX_TASKS_PER_CHILD:-5}"
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB: "${DOC_INTEL_WORKER_MAX_MEMORY_PER_CHILD_KB:-3500000}"
+      DOC_INTEL_DATA_DIR: "/data/doc_intel"
+      DOC_INTEL_PARSE_TIMEOUT_S: "${DOC_INTEL_PARSE_TIMEOUT_S:-7200}"
+      DOC_INTEL_PARSE_MEMORY_MB: "${DOC_INTEL_PARSE_MEMORY_MB:-0}"
+      DOC_INTEL_PARSE_CPU_SECONDS: "${DOC_INTEL_PARSE_CPU_SECONDS:-0}"
+    volumes:
+      - huggingface_cache:/var/cache/huggingface
+      - doc_intel_data:/data/doc_intel
+    healthcheck: *doc-intel-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 60s
+    cpus: "${DOC_INTEL_WORKER_CPU_LIMIT:-1.0}"
+    mem_limit: "${DOC_INTEL_WORKER_MEMORY_LIMIT:-8g}"
+    memswap_limit: "${DOC_INTEL_WORKER_MEMORY_LIMIT:-8g}"
+    mem_reservation: "${DOC_INTEL_WORKER_MEMORY_RESERVATION:-4g}"
+    pids_limit: ${DOC_INTEL_WORKER_PIDS_LIMIT:-256}
+    logging: *default-logging
+
+  spxbiai-report-email-proactive:
+    <<: *app-image
+    container_name: spxbiai-report-email-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: *rabbitmq-client
+      CELERY_WORKER_QUEUES: "report_email"
+      CELERY_WORKER_HOSTNAME: "spxbiai-report-email@%h"
+      CELERY_WORKER_CONCURRENCY: "1"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "${REPORT_EMAIL_WORKER_MAX_TASKS_PER_CHILD:-10}"
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB: "${REPORT_EMAIL_WORKER_MAX_MEMORY_PER_CHILD_KB:-300000}"
+      REPORT_EMAIL_TASK_TIME_LIMIT_SECONDS: "${REPORT_EMAIL_TASK_TIME_LIMIT_SECONDS:-900}"
+      REPORT_EMAIL_TASK_SOFT_TIME_LIMIT_SECONDS: "${REPORT_EMAIL_TASK_SOFT_TIME_LIMIT_SECONDS:-840}"
+    healthcheck: *worker-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    cpus: "${REPORT_EMAIL_WORKER_CPU_LIMIT:-0.20}"
+    mem_limit: "${REPORT_EMAIL_WORKER_MEMORY_LIMIT:-384m}"
+    memswap_limit: "${REPORT_EMAIL_WORKER_MEMORY_LIMIT:-384m}"
+    mem_reservation: "${REPORT_EMAIL_WORKER_MEMORY_RESERVATION:-192m}"
+    pids_limit: ${REPORT_EMAIL_WORKER_PIDS_LIMIT:-128}
+    logging: *default-logging
+
+  spxbiai-kb-worker-proactive:
+    <<: *app-image
+    container_name: spxbiai-kb-worker-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: *rabbitmq-client
+      CELERY_WORKER_QUEUES: "kb_build"
+      CELERY_WORKER_HOSTNAME: "spxbiai-kb-worker@%h"
+      CELERY_WORKER_CONCURRENCY: "${KB_WORKER_CONCURRENCY:-1}"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "${KB_WORKER_MAX_TASKS_PER_CHILD:-5}"
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB: "${KB_WORKER_MAX_MEMORY_PER_CHILD_KB:-1000000}"
+    healthcheck: *worker-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    cpus: "${KB_WORKER_CPU_LIMIT:-0.75}"
+    mem_limit: "${KB_WORKER_MEMORY_LIMIT:-1400m}"
+    memswap_limit: "${KB_WORKER_MEMORY_LIMIT:-1400m}"
+    mem_reservation: "${KB_WORKER_MEMORY_RESERVATION:-512m}"
+    pids_limit: ${KB_WORKER_PIDS_LIMIT:-160}
+    logging: *default-logging
+
+  spxbiai-metakb-worker-proactive:
+    <<: *app-image
+    container_name: spxbiai-metakb-worker-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: *rabbitmq-client
+      CELERY_WORKER_QUEUES: "metakb_sync"
+      CELERY_WORKER_HOSTNAME: "spxbiai-metakb-worker@%h"
+      CELERY_WORKER_CONCURRENCY: "${METAKB_WORKER_CONCURRENCY:-1}"
+    healthcheck: *worker-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    cpus: "${METAKB_WORKER_CPU_LIMIT:-0.30}"
+    mem_limit: "${METAKB_WORKER_MEMORY_LIMIT:-512m}"
+    memswap_limit: "${METAKB_WORKER_MEMORY_LIMIT:-512m}"
+    mem_reservation: "${METAKB_WORKER_MEMORY_RESERVATION:-256m}"
+    pids_limit: ${METAKB_WORKER_PIDS_LIMIT:-128}
+    logging: *default-logging
+
+  spxbiai-chart-refresh-proactive:
+    <<: *app-image
+    container_name: spxbiai-chart-refresh-proactive
+    command: python scripts/run_celery_worker.py
+    environment:
+      <<: *rabbitmq-client
+      CELERY_WORKER_QUEUES: "chart_refresh"
+      CELERY_WORKER_HOSTNAME: "spxbiai-chart-refresh@%h"
+      CELERY_WORKER_CONCURRENCY: "${CHART_REFRESH_WORKER_CONCURRENCY:-1}"
+      CELERY_WORKER_MAX_TASKS_PER_CHILD: "${CHART_REFRESH_WORKER_MAX_TASKS_PER_CHILD:-100}"
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD_KB: "${CHART_REFRESH_WORKER_MAX_MEMORY_PER_CHILD_KB:-350000}"
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: "${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}"
+    healthcheck: *worker-healthcheck
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    stop_grace_period: 30s
+    cpus: "${CHART_REFRESH_WORKER_CPU_LIMIT:-0.40}"
+    mem_limit: "${CHART_REFRESH_WORKER_MEMORY_LIMIT:-640m}"
+    memswap_limit: "${CHART_REFRESH_WORKER_MEMORY_LIMIT:-640m}"
+    mem_reservation: "${CHART_REFRESH_WORKER_MEMORY_RESERVATION:-320m}"
+    pids_limit: ${CHART_REFRESH_WORKER_PIDS_LIMIT:-128}
+    logging: *default-logging
+
+  spxbiai-scheduler-proactive:
+    <<: *app-image
+    container_name: spxbiai-scheduler-proactive
+    command: python scripts/run_background_runtime.py
+    environment:
+      <<: *rabbitmq-client
+      APP_RUNTIME_ROLE: "scheduler"
+      CHART_REFRESH_SCHEDULER_ENABLED: "${CHART_REFRESH_SCHEDULER_ENABLED:-true}"
+      CHART_REFRESH_SCHEDULER_SECONDS: "${CHART_REFRESH_SCHEDULER_SECONDS:-60}"
+      CHART_REFRESH_MISFIRE_GRACE_SECONDS: "${CHART_REFRESH_MISFIRE_GRACE_SECONDS:-30}"
+      CHART_REFRESH_DISPATCH_LOCK_SECONDS: "${CHART_REFRESH_DISPATCH_LOCK_SECONDS:-3900}"
+      CHART_REFRESH_FAST_LANE_INTERVAL_SECONDS: "${CHART_REFRESH_FAST_LANE_INTERVAL_SECONDS:-60}"
+      CHART_REFRESH_PROBE_MAX_PER_TICK: "${CHART_REFRESH_PROBE_MAX_PER_TICK:-2}"
+      CHART_REFRESH_PROBE_CONCURRENCY: "${CHART_REFRESH_PROBE_CONCURRENCY:-1}"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      spxbiai-worker-proactive:
+        condition: service_started
+      spxbiai-kb-worker-proactive:
+        condition: service_started
+      spxbiai-metakb-worker-proactive:
+        condition: service_started
+      spxbiai-chart-refresh-proactive:
+        condition: service_started
+      spxbiai-report-email-proactive:
+        condition: service_started
+    cpus: "${SCHEDULER_CPU_LIMIT:-0.15}"
+    mem_limit: "${SCHEDULER_MEMORY_LIMIT:-256m}"
+    memswap_limit: "${SCHEDULER_MEMORY_LIMIT:-256m}"
+    mem_reservation: "${SCHEDULER_MEMORY_RESERVATION:-128m}"
+    pids_limit: ${SCHEDULER_PIDS_LIMIT:-128}
+    logging: *default-logging
+
+  spxbiai-flower-proactive:
+    <<: *app-image
+    container_name: spxbiai-flower-proactive
+    command: celery -A services.job_queue:celery_app flower --port=5555 --enable_events
+    environment:
+      <<: *rabbitmq-client
+      FLOWER_BASIC_AUTH: "${FLOWER_BASIC_AUTH:?Set FLOWER_BASIC_AUTH in the Compose .env file}"
+    ports:
+      - "${FLOWER_BIND_ADDRESS:-127.0.0.1}:5555:5555"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      spxbiai-worker-proactive:
+        condition: service_started
+      spxbiai-kb-worker-proactive:
+        condition: service_started
+      spxbiai-metakb-worker-proactive:
+        condition: service_started
+      spxbiai-chart-refresh-proactive:
+        condition: service_started
+      spxbiai-report-email-proactive:
+        condition: service_started
+    cpus: "${FLOWER_CPU_LIMIT:-0.05}"
+    mem_limit: "${FLOWER_MEMORY_LIMIT:-192m}"
+    memswap_limit: "${FLOWER_MEMORY_LIMIT:-192m}"
+    mem_reservation: "${FLOWER_MEMORY_RESERVATION:-96m}"
+    pids_limit: ${FLOWER_PIDS_LIMIT:-96}
+    logging: *default-logging
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    container_name: spxbiai-rabbitmq-proactive
+    restart: always
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RABBITMQ_USER:-spxbiai}"
+      RABBITMQ_DEFAULT_PASS: "${RABBITMQ_PASSWORD:-spxbiai_password}"
+      RABBITMQ_DEFAULT_VHOST: "${RABBITMQ_VHOST:-/}"
+      RABBITMQ_NODENAME: "rabbit@rabbitmq"
+      RABBITMQ_ERLANG_COOKIE: "${RABBITMQ_ERLANG_COOKIE:-supersecretcookie1234567890}"
+    ports:
+      - "${RABBITMQ_PORT_EXTERNAL:-5673}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT_EXTERNAL:-15673}:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+      - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/conf.d/20-resource-limits.conf:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - rabbitmq-diagnostics -q ping
+      interval: 10s
+      timeout: 15s
+      retries: 12
+      start_period: 150s
+    networks:
+      - sparx-network
+    cpus: "${RABBITMQ_CPU_LIMIT:-0.35}"
+    mem_limit: "${RABBITMQ_MEMORY_LIMIT:-512m}"
+    memswap_limit: "${RABBITMQ_MEMORY_LIMIT:-512m}"
+    mem_reservation: "${RABBITMQ_MEMORY_RESERVATION:-256m}"
+    pids_limit: ${RABBITMQ_PIDS_LIMIT:-256}
+    logging: *default-logging
+
+  # Federation SQL runtime; datasets come from spicepod_data (written by the API).
+  spice:
+    build:
+      context: ./deploy/spice
+      dockerfile: Dockerfile
+      args:
+        SPICE_IMAGE: "${SPICE_IMAGE:-docker.clientwork.xyz/spxbi-ai/spx-bi-api:proactive}"
+    image: "${SPICE_RUNTIME_IMAGE:-docker.clientwork.xyz/spxbi-ai/spx-bi-api:proactive}"
+    container_name: spxbiai-spice-proactive
+    restart: always
+    working_dir: /app
+    volumes:
+      - spicepod_data:/app
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://127.0.0.1:8090/health
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - sparx-network
+    cpus: "${SPICE_CPU_LIMIT:-1.00}"
+    mem_limit: "${SPICE_MEMORY_LIMIT:-2g}"
+    memswap_limit: "${SPICE_MEMORY_LIMIT:-2g}"
+    mem_reservation: "${SPICE_MEMORY_RESERVATION:-512m}"
+    logging: *default-logging
+
+volumes:
+  rabbitmq_data:
+  huggingface_cache:
+  doc_intel_data:
+  spicepod_data:
+
+networks:
+  sparx-network:
+    external: true

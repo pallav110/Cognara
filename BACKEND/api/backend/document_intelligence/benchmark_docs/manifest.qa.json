@@ -1,0 +1,74 @@
+[
+  {
+    "id": "tiny_tables",
+    "path": "tiny_tables.pdf",
+    "type": "pdf",
+    "tags": ["synthetic", "table_probe"],
+    "gold": {
+      "expected_pages": 1,
+      "must_find_text": ["Revenue"],
+      "must_find_tables": 1,
+      "notes": "The visual table may be emitted as paragraphs; table count is the probe."
+    }
+  },
+  {
+    "id": "docling_sample",
+    "path": "docling_sample.pdf",
+    "type": "pdf",
+    "tags": ["sample", "longer_pdf"],
+    "gold": {
+      "expected_pages": 9
+    }
+  },
+  {
+    "id": "raven_poe",
+    "path": "The Project Gutenberg eBook of The Raven, by Edgar Allan Poe.pdf",
+    "type": "pdf",
+    "tags": ["public", "literature"],
+    "gold": {
+      "expected_pages": 10,
+      "must_find_text": ["The Raven", "Edgar Allan Poe"],
+      "notes": "Place PDF under benchmark_docs/ (or pass absolute path). Missing → missing_input."
+    }
+  },
+  {
+    "id": "galaxy_1962",
+    "path": "Galaxy_v21n01_1962-10.pdf",
+    "type": "pdf",
+    "tags": ["public", "long", "magazine", "multi_column"],
+    "gold": {
+      "expected_pages": 99,
+      "must_find_text": ["Galaxy"],
+      "notes": "Stress only — not retrieval gold. Expect long CPU parse; timeout/OOM must fail cleanly."
+    }
+  },
+  {
+    "id": "attention_is_all_you_need",
+    "path": "attention_is_all_you_need.pdf",
+    "type": "pdf",
+    "tags": ["public", "research", "tables", "figures"],
+    "gold": {
+      "expected_pages": 15,
+      "must_find_text": ["Attention Is All You Need"]
+    }
+  },
+  {
+    "id": "research_ppr",
+    "path": "research_ppr.pdf",
+    "type": "pdf",
+    "tags": ["adhoc", "long", "research"],
+    "gold": {
+      "notes": "Extended stress doc; timeout/OOM records containment. Path relative to benchmark_docs/."
+    }
+  },
+  {
+    "id": "bert_pretraining",
+    "path": "bert_pretraining.pdf",
+    "type": "pdf",
+    "tags": ["public", "research", "tables", "figures"],
+    "gold": {
+      "expected_pages": 16,
+      "must_find_text": ["BERT: Pre-training of Deep Bidirectional Transformers"]
+    }
+  }
+]

@@ -1,0 +1,8 @@
+# Local secrets / overrides
+.env
+*.local
+__pycache__/
+*.pyc
+
+# Large generated outputs (keep committed snapshots in data/ and results/)
+**/mavenerp_joins_agent_proto.txt

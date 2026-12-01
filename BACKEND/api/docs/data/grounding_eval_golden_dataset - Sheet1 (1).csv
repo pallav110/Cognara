@@ -1,0 +1,386 @@
+user query,correct SQL,generated SQL,grounded tables,join conditions
+Give me total jobs,"SELECT COUNT(*) AS total_jobs
+FROM oim_jobs J
+JOIN status S ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT COUNT(*) AS total_jobs FROM oim_jobs LIMIT 1000;
+
+","oim_job_items, oim_jobs, oim_jobs_others_view, scheduled_jobs_details, oim_blank_job_items, scheduled_jobs
+
+","""join_conditions"":[{""from_table"":""oim_job_items"",""from_col"":""job_item_id"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""oim_blank_job_items"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""scheduled_jobs"",""to_col"":""job_fk""},{""from_table"":""scheduled_jobs"",""from_col"":""scheduled_job_id"",""to_table"":""scheduled_jobs_details"",""to_col"":""scheduled_job_fk""}],"
+Give me total revenue.,"SELECT SUM(J.subtotal) AS total_revenue
+FROM oim_jobs J
+JOIN status S
+  ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT SUM(total) AS total_revenue FROM invoices LIMIT 1000;
+
+","tbl_ar_aging_payment_applications, tbl_ar_aging_payments, po_closing_summary, terms, invoice_items, oim_projects_view, sales_rep_grind_plans, invoices, purchase_orders, groups
+
+
+
+","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payments"",""to_col"":""invoice_fk""},{""from_table"":""invoice_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""artworks"",""from_col"":""id"",""to_table"":""invoices"",""to_col"":""artwork_total""},{""from_table"":""artworks"",""from_col"":""id"",""to_table"":""oim_projects_view"",""to_col"":""artwork_cost""},{""from_table"":""artworks"",""from_col"":""id"",""to_table"":""purchase_orders"",""to_col"":""artwork_price""},{""from_table"":""po_closing_summary"",""from_col"":""po_fk"",""to_table"":""purchase_orders"",""to_col"":""id""},{""from_table"":""purchase_orders"",""from_col"":""terms_fk"",""to_table"":""terms"",""to_col"":""term_id""},{""from_table"":""groups"",""from_col"":""group_id"",""to_table"":""po_closing_summary"",""to_col"":""vendor_invoice_total""},{""from_table"":""groups"",""from_col"":""group_id"",""to_table"":""sales_rep_grind_plans"",""to_col"":""group_fk""}]"
+Give me total gross profit.,"SELECT SUM(J.actual_gp) AS total_gross_profit
+FROM oim_jobs J
+JOIN status S
+  ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT SUM(project_gross_profit) AS total_gross_profit FROM proposal_stats LIMIT 1000;
+
+","invoices, invoice_items, purchase_orders, proposal_stats, sales_rep_monthly_targets, oim_projects_view, budget_details, oim_jobs, proposal_price_tiers, artworks, oim_projects, contacts, proposals, groups","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoice_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""oim_jobs"",""from_col"":""po_adjustments"",""to_table"":""purchase_orders"",""to_col"":""id""},{""from_table"":""artworks"",""from_col"":""id"",""to_table"":""invoices"",""to_col"":""artwork_total""},{""from_table"":""artworks"",""from_col"":""id"",""to_table"":""oim_projects_view"",""to_col"":""artwork_cost""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""oim_projects_view"",""to_col"":""project_fk""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""proposal_stats"",""to_col"":""project_fk""},{""from_table"":""contacts"",""from_col"":""contact_id"",""to_table"":""oim_jobs"",""to_col"":""customer_id""},{""from_table"":""budget_details"",""from_col"":""contact_fk"",""to_table"":""contacts"",""to_col"":""contact_id""},{""from_table"":""oim_jobs"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""proposal_price_tiers"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""groups"",""from_col"":""group_id"",""to_table"":""oim_projects"",""to_col"":""group_fk""},{""from_table"":""groups"",""from_col"":""group_id"",""to_table"":""sales_rep_monthly_targets"",""to_col"":""group_fk""}]"
+How many jobs are ready for invoicing?,"SELECT COUNT(j.job_id) AS ready_for_invoicing_jobs
+FROM oim_jobs j
+JOIN status s
+  ON j.status_fk = s.status_id
+WHERE j.invoice_queue = 1
+  AND j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","
+SELECT COUNT(*) AS ready_for_invoicing_job_count
+FROM oim_jobs
+WHERE job_status = 'ready for invoicing'
+LIMIT 1000;
+
+","oim_job_items, oim_jobs, invoice_queues, oim_jobs_others_view, vendor_invoice_intact_activities, scheduled_jobs_details, scheduled_jobs","""join_conditions"":[{""from_table"":""oim_job_items"",""from_col"":""job_item_id"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""vendor_invoice_intact_activities"",""to_col"":""job_fk""},{""from_table"":""invoice_queues"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""scheduled_jobs"",""to_col"":""job_fk""},{""from_table"":""scheduled_jobs"",""from_col"":""scheduled_job_id"",""to_table"":""scheduled_jobs_details"",""to_col"":""scheduled_job_fk""}]"
+How many jobs have proforma invoices?,"SELECT COUNT(j.job_id) AS jobs_with_proforma_invoices
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_proforma_invoice = 1
+  AND j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","
+SELECT COUNT(DISTINCT i.job_fk) AS unique_jobs_with_proforma_invoice
+FROM invoices i
+WHERE LOWER(i.invoice_type) = 'proforma'
+LIMIT 1000
+
+","invoices, invoice_queues, vendor_invoice_intact_activities, oim_jobs_others_view, oim_jobs_others_view, po_cost_intact_activities, oim_jobs
+
+
+","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""po_cost_intact_activities"",""to_col"":""invoice_fk""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""vendor_invoice_intact_activities"",""to_col"":""job_fk""},{""from_table"":""invoice_queues"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+Give me total shipping and handling revenue.,"SELECT SUM(j.snh) AS total_shipping_and_handling_revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT COALESCE(SUM(invoices.snh), 0) AS total_shipping_and_handling_revenue FROM invoices LIMIT 1000;
+
+","invoices, invoice_items, po_shipping_cost_logs, po_estimated_shipping_costs, po_slips, group_snh_details, sales_order, po_cost_intact_activities, vendor_invoice_items, oim_jobs, purchase_orders","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""po_cost_intact_activities"",""to_col"":""invoice_fk""},{""from_table"":""invoice_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""group_snh_details"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""sales_order"",""to_col"":""job_fk""},{""from_table"":""po_cost_intact_activities"",""from_col"":""po_fk"",""to_table"":""purchase_orders"",""to_col"":""id""},{""from_table"":""po_slips"",""from_col"":""po_fk"",""to_table"":""purchase_orders"",""to_col"":""id""},{""from_table"":""purchase_orders"",""from_col"":""id"",""to_table"":""vendor_invoice_items"",""to_col"":""po_fk""},{""from_table"":""delivery_services"",""from_col"":""delivery_service_id"",""to_table"":""oim_jobs"",""to_col"":""delivery_service_fk""},{""from_table"":""delivery_services"",""from_col"":""delivery_service_id"",""to_table"":""po_shipping_cost_logs"",""to_col"":""delivery_service_fk""}]"
+Give me the top 10 highest revenue jobs.,"SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.subtotal AS revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.subtotal DESC
+LIMIT 10;","SELECT
+oim_jobs.job_id,
+oim_jobs.job_number,
+oim_jobs.job_name,
+SUM(invoices.total) AS revenue
+FROM invoices
+INNER JOIN oim_jobs
+ON invoices.job_fk = oim_jobs.job_id
+GROUP BY
+oim_jobs.job_id,
+oim_jobs.job_number,
+oim_jobs.job_name
+ORDER BY revenue DESC
+LIMIT 10;","invoices, oim_job_items, used_addresses, oim_jobs_others_view, oim_jobs, messages, states, oim_projects_view, job_item_variations, purchase_order_price_charges, group_snh_details, oim_projects, contacts","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""oim_job_items"",""to_col"":""invoice_queue""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""group_snh_details"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""job_item_variations"",""from_col"":""job_item_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""purchase_order_price_charges"",""to_col"":""job_price_charge_fk""},{""from_table"":""oim_jobs"",""from_col"":""project_fk"",""to_table"":""oim_projects"",""to_col"":""project_id""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""oim_projects_view"",""to_col"":""project_fk""},{""from_table"":""messages"",""from_col"":""project_module_id"",""to_table"":""oim_projects"",""to_col"":""project_id""},{""from_table"":""contacts"",""from_col"":""contact_id"",""to_table"":""oim_jobs"",""to_col"":""customer_id""},{""from_table"":""contacts"",""from_col"":""contact_id"",""to_table"":""used_addresses"",""to_col"":""contact_fk""},{""from_table"":""contacts"",""from_col"":""state_fk"",""to_table"":""states"",""to_col"":""state_id""}]"
+Give me the average revenue per job.,"SELECT AVG(j.subtotal) AS average_revenue_per_job
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT AVG(job_revenue) AS average_revenue_per_job
+FROM (
+SELECT j.job_id, COALESCE(SUM(i.total), 0) AS job_revenue
+FROM oim_jobs j
+LEFT JOIN invoices i
+ON i.job_fk = j.job_id
+GROUP BY j.job_id
+) AS job_revenue_by_job
+LIMIT 1000","invoices, oim_job_items, oim_jobs, oim_jobs_others_view, oim_projects, oim_projects_view, oim_blank_job_items, purchase_order_price_charges","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""oim_job_items"",""to_col"":""invoice_queue""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""oim_jobs"",""from_col"":""project_fk"",""to_table"":""oim_projects"",""to_col"":""project_id""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""oim_projects_view"",""to_col"":""project_fk""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""purchase_order_price_charges"",""to_col"":""job_price_charge_fk""},{""from_table"":""oim_blank_job_items"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+Which 10 jobs generated the highest revenue?,"SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.subtotal AS revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.subtotal DESC
+LIMIT 10;","SELECT
+oim_jobs.job_id,
+oim_jobs.job_number,
+oim_jobs.job_name,
+SUM(invoices.total) AS revenue
+FROM oim_jobs
+INNER JOIN invoices
+ON invoices.job_fk = oim_jobs.job_id
+GROUP BY
+oim_jobs.job_id,
+oim_jobs.job_number,
+oim_jobs.job_name
+ORDER BY revenue DESC
+LIMIT 10;","invoices, oim_jobs, oim_job_items, oim_jobs_others_view, design_specification_locations_cost_logs, oim_projects_view, oim_projects","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""oim_job_items"",""to_col"":""invoice_queue""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""oim_jobs"",""from_col"":""project_fk"",""to_table"":""oim_projects"",""to_col"":""project_id""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""oim_projects_view"",""to_col"":""project_fk""},{""from_table"":""design_specification_locations_cost_logs"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+Give me the top 10 jobs by gross profit,"SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.actual_gp AS gross_profit
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.actual_gp DESC
+LIMIT 10;","SELECT
+j.job_id,
+j.job_number,
+j.job_name,
+j.project_fk,
+COALESCE(MAX(j.actual_gp), MAX(j.adj_profit), MAX(j.gross_estimated_profit)) AS gross_profit
+FROM oim_jobs j
+GROUP BY
+j.job_id,
+j.job_number,
+j.job_name,
+j.project_fk
+ORDER BY gross_profit DESC
+LIMIT 10;","proposal_stats, invoices, oim_jobs, oim_projects_view, oim_job_items, oim_jobs_others_view, oim_projects","""join_conditions"":[{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""proposal_stats"",""to_col"":""project_fk""},{""from_table"":""oim_projects"",""from_col"":""project_id"",""to_table"":""oim_projects_view"",""to_col"":""project_fk""},{""from_table"":""oim_jobs"",""from_col"":""project_fk"",""to_table"":""oim_projects"",""to_col"":""project_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_job_items"",""from_col"":""job_item_id"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+Give me the total number of proposals.,"SELECT COUNT(p.proposal_id) AS total_proposals
+FROM proposals p
+JOIN groups g
+    ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+  AND p.type = 'trade'
+  AND g.is_testing_account = 0;","SELECT COUNT(DISTINCT proposal_id) AS total_number_of_proposals FROM proposals LIMIT 1000;
+
+","proposals, proposal_items, proposals_other_view","""join_conditions"":[{""from_table"":""proposal_items"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+Give me the expected revenue from all proposals.,"SELECT SUM(
+    CASE
+        WHEN LOWER(p.status) = 'dead' THEN 0
+        ELSE p.budget * (p.close_probability / 100)
+    END
+) AS expected_revenue
+FROM proposals p
+JOIN groups g
+    ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+  AND p.type = 'trade'
+  AND g.is_testing_account = 0
+  AND LOWER(p.is_quoted) = 'yes';","
+SELECT SUM(proposal_stats.expected_revenue) AS expected_revenue
+FROM proposals
+INNER JOIN proposal_stats
+ON proposal_stats.proposal_fk = proposals.proposal_id
+LIMIT 1000;
+
+","proposals, proposal_items, proposals_other_view, proposal_stats","""join_conditions"":[{""from_table"":""proposal_items"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+Give me the actual revenue from all proposals.,"SELECT SUM(J.subtotal) AS actual_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+JOIN oim_projects PR
+    ON PR.proposal_fk = P.proposal_id
+JOIN oim_jobs J
+    ON J.project_fk = PR.project_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes'
+  AND LOWER(P.status) <> 'dead';","SELECT
+SUM(j.total) AS actual_revenue
+FROM proposals p
+INNER JOIN proposal_stats ps
+ON ps.proposal_fk = p.proposal_id
+INNER JOIN oim_jobs j
+ON j.proposal_fk = p.proposal_id
+WHERE j.deleted_at IS NULL
+AND (p.deleted_at IS NULL)","proposals, proposal_stats, invoices, oim_jobs","""join_conditions"":[{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""oim_jobs"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+How many open proposals do we have?,"SELECT COUNT(P.proposal_id) AS open_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.status) = 'open';","SELECT COUNT(*) AS open_proposals_count FROM proposals WHERE status = 'open' LIMIT 1000;
+
+",proposals,0
+How many won proposals do we have?,"SELECT COUNT(P.proposal_id) AS won_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.status = 'won';","SELECT COUNT(*) AS proposal_count FROM proposals WHERE status = 'won' LIMIT 1000;
+
+","proposals, proposal_stats
+
+","""join_conditions"":[{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+How many lost proposals do we have?,"SELECT COUNT(P.proposal_id) AS lost_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.status = 'dead';","SELECT COUNT(*) AS proposal_count FROM proposals WHERE status = 'lost' LIMIT 1000;
+
+","proposals, proposal_stats
+
+","""join_conditions"":[{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+How many proposals have been quoted?,"SELECT COUNT(P.proposal_id) AS quoted_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes';","SELECT COUNT(*) AS proposal_count FROM proposals WHERE status = 'quoted' LIMIT 1000;
+
+","proposals, proposal_stats
+
+",0
+Show the top 10 proposals by expected revenue.,"SELECT
+    P.proposal_id,
+    P.title,
+    CASE
+        WHEN LOWER(P.status) = 'dead' THEN 0
+        ELSE P.budget * (P.close_probability / 100)
+    END AS expected_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes'
+ORDER BY expected_revenue DESC
+LIMIT 10;","SELECT
+proposals.proposal_id,
+proposals.title,
+MAX(proposal_stats.expected_revenue) AS expected_revenue
+FROM proposals
+INNER JOIN proposal_stats
+ON proposal_stats.proposal_fk = proposals.proposal_id
+GROUP BY
+proposals.proposal_id,
+proposals.title
+ORDER BY expected_revenue DESC
+LIMIT 10;
+
+","proposals, proposal_stats
+
+","""join_conditions"":[{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+Show the top 10 proposals by actual revenue.,"SELECT
+    P.proposal_id,
+    P.title,
+    SUM(J.subtotal) AS actual_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+JOIN oim_projects PR
+    ON PR.proposal_fk = P.proposal_id
+JOIN oim_jobs J
+    ON J.project_fk = PR.project_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.is_quoted = 'yes'
+  AND P.status <> 'dead'
+GROUP BY P.proposal_id, P.title
+ORDER BY actual_revenue DESC
+LIMIT 10;","SELECT
+p.proposal_id,
+p.title,
+SUM(j.subtotal) AS actual_revenue
+FROM proposals AS p
+INNER JOIN oim_jobs AS j
+ON j.proposal_fk = p.proposal_id
+GROUP BY
+p.proposal_id,
+p.title
+ORDER BY actual_revenue DESC
+LIMIT 10;","proposals, proposal_stats, oim_jobs","""join_conditions"":[{""from_table"":""proposal_stats"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""},{""from_table"":""oim_jobs"",""from_col"":""proposal_fk"",""to_table"":""proposals"",""to_col"":""proposal_id""}]"
+Give me the total number of invoices.,"SELECT COUNT(i.invoice_id) AS total_invoices
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT COUNT(*) AS total_number_of_invoices FROM invoices LIMIT 1000;
+
+","invoices, tbl_ar_aging_payment_applications, invoice_items, oim_jobs_others_view, oim_jobs","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""},{""from_table"":""invoice_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""job_id"",""to_table"":""oim_jobs_others_view"",""to_col"":""job_fk""}]"
+Give me the total invoiced amount.,"SELECT SUM(i.total) AS total_invoiced_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT SUM(total) AS total_invoiced_amount FROM invoices LIMIT 1000;
+
+","invoices, invoice_items, invoice_queues, tbl_ar_aging_payment_applications, vendor_invoice_items, po_shipping_cost_ups_logs, invoice_queue_items, oim_jobs","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""po_shipping_cost_ups_logs"",""to_col"":""invoice_amount""},{""from_table"":""invoice_queue_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""invoice_items"",""from_col"":""invoice_item_id"",""to_table"":""invoices"",""to_col"":""invoice_id""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoice_queues"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""oim_jobs"",""from_col"":""po_adjustments"",""to_table"":""purchase_orders"",""to_col"":""id""},{""from_table"":""purchase_orders"",""from_col"":""id"",""to_table"":""vendor_invoice_items"",""to_col"":""po_fk""}]"
+Give me the total outstanding amount.,"SELECT SUM(i.balance_due) AS total_outstanding_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT SUM(balance_due) AS total_outstanding_amount FROM invoices WHERE deleted_at IS NULL LIMIT 1000;
+
+","invoices, tbl_ar_aging_payment_applications, tbl_ar_aging_payments, deposit_payments, contacts","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payments"",""to_col"":""invoice_fk""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""},{""from_table"":""contacts"",""from_col"":""contact_id"",""to_table"":""tbl_ar_aging_payments"",""to_col"":""contact_fk""},{""from_table"":""contacts"",""from_col"":""contact_id"",""to_table"":""deposit_payments"",""to_col"":""contact_fk""}]"
+How much overdue amount do we currently have?,"SELECT SUM(
+    CASE
+        WHEN i.due_date < CURRENT_DATE
+             AND i.payment_status <> 'paid'
+        THEN i.balance_due
+        ELSE 0
+    END
+) AS overdue_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT SUM(invoices.balance_due) AS overdue_amount
+FROM invoices
+WHERE invoices.deleted_at IS NULL
+AND invoices.balance_due > 0
+AND invoices.due_date < CURDATE()
+LIMIT 1000;","invoices, tbl_ar_aging_payment_applications, tbl_ar_aging_payments, deposit_payments, contacts","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payments"",""to_col"":""invoice_fk""},{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""}]"
+Show the top 10 invoices by total invoiced amount.,"SELECT
+    i.invoice_id,
+    i.invoice_number,
+    i.total AS total_invoiced_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice'
+ORDER BY i.total DESC
+LIMIT 10;","SELECT
+i.invoice_id,
+i.invoice_number,
+i.document_date,
+i.due_date,
+i.total AS original_invoiced_amount
+FROM invoices i
+WHERE i.total IS NOT NULL
+ORDER BY i.total DESC
+LIMIT 10;","invoices, tbl_ar_aging_payment_applications, invoice_queues, oim_jobs","""join_conditions"":[{""from_table"":""invoices"",""from_col"":""invoice_id"",""to_table"":""tbl_ar_aging_payment_applications"",""to_col"":""invoice_id_settled_from""},{""from_table"":""invoices"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""},{""from_table"":""invoice_queues"",""from_col"":""job_fk"",""to_table"":""oim_jobs"",""to_col"":""job_id""}]"
+Give me the total number of products.,SELECT COUNT(`p`.`product_id`) AS `total_products` FROM `products` AS `p` LIMIT 1000;,"SELECT COUNT(*) AS total_number_of_products FROM products LIMIT 1000;
+
+","products, inventory_items, product_sizes, machines, product_price_tiers","""join_conditions"":[{""from_table"":""product_price_tiers"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""inventory_items"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""product_sizes"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""design_specification_configs"",""from_col"":""product_decoration"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""decoration_methods"",""from_col"":""method_id"",""to_table"":""design_specification_configs"",""to_col"":""decoration_method_fk""},{""from_table"":""decoration_methods"",""from_col"":""method_id"",""to_table"":""machines"",""to_col"":""decoration_method_fk""}]"
+How many active products are there?,"SELECT COUNT(p.product_id) AS active_products
+FROM mavenerp.products AS p
+WHERE p.is_active = 1;","SELECT COUNT(*) AS total_number_of_products FROM products WHERE deleted_at IS NULL LIMIT 1000;
+
+","products, inventory_items, product_sizes, product_variants","""join_conditions"":[{""from_table"":""inventory_items"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""product_variants"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""product_sizes"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""}]"
+How many discontinued products are there?,"SELECT COUNT(p.product_id) AS discontinued_products
+FROM mavenerp.products AS p
+WHERE p.deleted_at IS NOT NULL;","SELECT COUNT(DISTINCT p.product_id) AS total_number_of_products
+FROM products p
+INNER JOIN inventory_items ii
+ON ii.product_fk = p.product_id
+WHERE ii.is_discontinued = 1
+LIMIT 1000;","products, inventory_items, product_sizes, oim_magento_servers","""join_conditions"":[{""from_table"":""inventory_items"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""},{""from_table"":""product_sizes"",""from_col"":""product_fk"",""to_table"":""products"",""to_col"":""product_id""}]"

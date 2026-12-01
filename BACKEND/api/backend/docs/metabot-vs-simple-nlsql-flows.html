@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MetaBot vs simple-nlsql — fact-checked flows</title>
+  <style>
+    :root {
+      --bg: #141414;
+      --panel: #1c1c1c;
+      --line: #2a2a2a;
+      --text: #e8e8e8;
+      --muted: #9a9a9a;
+      --accent: #3b82f6;
+      --ok: #3d9a6a;
+      --warn: #c4a035;
+      --bad: #c45c5c;
+      --partial: #d4893a;
+      --mb: #4a8fd4;
+      --sn: #8b6cc4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 28px 32px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0 0 8px; font-size: 22px; font-weight: 650; }
+    header p { margin: 0; color: var(--muted); max-width: 920px; }
+    nav {
+      display: flex;
+      gap: 8px;
+      padding: 12px 32px;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    nav button {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 6px 12px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    nav button.active { color: var(--text); border-color: var(--accent); }
+    main { padding: 24px 32px 64px; max-width: 1280px; }
+    .hidden { display: none; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 960px) { .grid2 { grid-template-columns: 1fr; } }
+    h2 { font-size: 16px; margin: 0 0 12px; }
+    h3 { font-size: 13px; margin: 16px 0 8px; color: var(--muted); font-weight: 600; }
+    .flow {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 16px;
+    }
+    .node {
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      font-size: 12px;
+      margin: 0 auto;
+      max-width: 280px;
+      text-align: center;
+    }
+    .node.mb { border-color: var(--mb); }
+    .node.sn { border-color: var(--sn); }
+    .node.term { border-color: var(--ok); }
+    .node.halt { border-color: var(--bad); }
+    .node.gap { border-style: dashed; }
+    .arrow {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 6px 0;
+    }
+    .loop {
+      border: 1px dashed var(--mb);
+      padding: 10px;
+      margin: 8px 0;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .tag {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .tag.ok { color: var(--ok); border-color: var(--ok); }
+    .tag.partial { color: var(--partial); border-color: var(--partial); }
+    .tag.over { color: var(--warn); border-color: var(--warn); }
+    .tag.wrong { color: var(--bad); border-color: var(--bad); }
+    .tag.unk { color: var(--muted); }
+    .prio {
+      border: 1px solid var(--line);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: var(--panel);
+    }
+    .prio h3 { margin: 0 0 6px; color: var(--text); font-size: 14px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .legend { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    code { font-size: 12px; }
+    .stats { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0 20px; }
+    .stat { background: var(--panel); border: 1px solid var(--line); padding: 12px 16px; min-width: 140px; }
+    .stat b { display: block; font-size: 20px; }
+    .stat span { color: var(--muted); font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MetaBot vs simple-nlsql — fact-checked flows</h1>
+    <p>
+      Interactive companion to the written fact-check. MetaBot <code>:sql</code> is one ReAct loop that
+      writes SQL in-tool. simple-nlsql splits exploration from SQL generation. Several original claims
+      about latency causes, FK coverage, and field samples are corrected below.
+    </p>
+  </header>
+  <nav>
+    <button class="active" data-tab="flows">Flows</button>
+    <button data-tab="verdicts">Fact-check table</button>
+    <button data-tab="bench">Smoke numbers</button>
+    <button data-tab="fix">What to change</button>
+  </nav>
+  <main>
+    <section id="flows">
+      <p class="legend">Solid border = verified node. Dashed = the air-gap. Green = terminal success. Red = empty-SQL halt.</p>
+      <div class="grid2">
+        <div class="flow">
+          <h2>Metabase MetaBot <code>:sql</code></h2>
+          <div class="node mb">User request + SQL editor context</div>
+          <div class="arrow">↓</div>
+          <div class="node mb">Resolve profile: required tools, max 20 iters, dialect skill</div>
+          <div class="arrow">↓</div>
+          <div class="loop">
+            <div class="node mb">Same LLM context</div>
+            <div class="arrow">tool_choice required · parallel virtual threads</div>
+            <div class="node mb">search (DB-scoped tables/models)</div>
+            <div class="arrow">↓</div>
+            <div class="node mb">read_resource URIs<br /><span class="muted">fields · outgoing FKs (capped) · field_id samples</span></div>
+            <div class="arrow">↓</div>
+            <div class="node mb">create / edit / replace_sql_query</div>
+            <div class="arrow">sqlglot transpile</div>
+            <div class="node term">Valid → end turn (SQL in editor, not executed)</div>
+            <div class="arrow">invalid → error in tool result → loop</div>
+            <div class="node halt">ask_for_sql_clarification → end (structural only)</div>
+          </div>
+          <h3>Not in this loop</h3>
+          <p class="muted">No warehouse execution, no reflector, no answer synthesis. Prompt forbids claiming result numbers.</p>
+        </div>
+        <div class="flow">
+          <h2>simple-nlsql (data query)</h2>
+          <div class="node sn">User query</div>
+          <div class="arrow">↓</div>
+          <div class="node sn">phase1_breakdown (intent, no schema)</div>
+          <div class="arrow">↓</div>
+          <div class="node sn">mini_explainer (route / social / clarify)</div>
+          <div class="arrow">↓ subgraph</div>
+          <div class="node sn">snapshot_pin (DDL or MetaKB)</div>
+          <div class="arrow">↓ ReAct, SQL forbidden</div>
+          <div class="node sn">explorer: search_schema · read_schema · emit_grounded_evidence</div>
+          <div class="arrow">7 middlewares · default 10 model calls</div>
+          <div class="node halt">ask_clarification → empty SQL in autonomous smoke</div>
+          <div class="arrow">↓ serialize mini_ddl</div>
+          <div class="node gap">AIR-GAP — new LLM, no tools</div>
+          <div class="arrow">↓</div>
+          <div class="node sn">sql_from_evidence (MeasureHypothesis + SQL)</div>
+          <div class="arrow">↓</div>
+          <div class="node sn">validator (plan match + sqlglot + joins)</div>
+          <div class="arrow">sql_only smoke → END here</div>
+          <div class="node sn">executer → reflector → synthesiser → explainer<br /><span class="muted">product path only; skipped on these benches</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="verdicts" class="hidden">
+      <h2>Original analysis vs code</h2>
+      <table>
+        <thead>
+          <tr><th>Claim</th><th>Verdict</th><th>What is actually true</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Unified ReAct vs waterfall</td>
+            <td><span class="tag ok">Confirmed</span></td>
+            <td>Outer graph is a waterfall. Explorer inside it is still a ReAct loop that cannot write SQL.</td>
+          </tr>
+          <tr>
+            <td>URI drill-down vs regex DDL</td>
+            <td><span class="tag partial">Partial</span></td>
+            <td>True on schema_only/DDL. MetaKB read already returns outgoing FKs and safe_value_hints; SQL pack ignores hints.</td>
+          </tr>
+          <tr>
+            <td>SQL in-loop vs isolated node</td>
+            <td><span class="tag ok">Confirmed</span></td>
+            <td>Explorer rule 6 forbids SQL. sql_from_evidence has no tools.</td>
+          </tr>
+          <tr>
+            <td>Inline sqlglot vs multi-stage self-correct</td>
+            <td><span class="tag partial">Partial</span></td>
+            <td>MetaBot only parse/transpile. Product path has validator+reflector. Smokes used sql_only and skipped execute/reflect.</td>
+          </tr>
+          <tr>
+            <td>Dialect markdown vs protocol prompts</td>
+            <td><span class="tag ok">Confirmed</span></td>
+            <td>MetaBot loads dialects/*.md. simple-nlsql injects “Dialect: mysql” plus Trace &amp; Gap / hypothesis lecture.</td>
+          </tr>
+          <tr>
+            <td>MetaBot 5–15 seconds</td>
+            <td><span class="tag unk">Unverified</span></td>
+            <td>Not measured in this workspace. max-iterations is 20; typical iteration count is unknown.</td>
+          </tr>
+          <tr>
+            <td>simple-nlsql 50–500+ seconds</td>
+            <td><span class="tag ok">Confirmed</span></td>
+            <td>BIRD p95 73.7s; Beaver p95 492–516s on 3-question smokes.</td>
+          </tr>
+          <tr>
+            <td>All related tables on table read</td>
+            <td><span class="tag over">Overstated</span></td>
+            <td>Outgoing FKs from the source table only, capped. No inbound FKs.</td>
+          </tr>
+          <tr>
+            <td>Live sample values on schema read</td>
+            <td><span class="tag over">Overstated</span></td>
+            <td>Extra URI fields/{id}. Cached Metabase field_values, not a live warehouse sample every turn.</td>
+          </tr>
+          <tr>
+            <td>7 middlewares, 12–15 explorer calls</td>
+            <td><span class="tag partial">Partial</span></td>
+            <td>Seven middleware objects. Default max_model_calls is 10 (env 1–20).</td>
+          </tr>
+          <tr>
+            <td>8 min Beaver from reflector/re-explore</td>
+            <td><span class="tag wrong">Wrong</span></td>
+            <td>Harness sql_only:true. After a passing validator the subgraph ends. Time is pin + explorer + SQL gen.</td>
+          </tr>
+          <tr>
+            <td>AND 1=0 / grain mismatch causes 0% Beaver</td>
+            <td><span class="tag partial">Partial</span></td>
+            <td>dw_2471 first run really used AND 1=0. Other questions completed with wrong-but-nonempty SQL. EX=0 on all three.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="bench" class="hidden">
+      <h2>Smoke harness (git 013d076, schema_only, autonomous, sql_only)</h2>
+      <div class="stats">
+        <div class="stat"><b>33%</b><span>BIRD EX (1/3)</span></div>
+        <div class="stat"><b>0%</b><span>Beaver EX (0/3, two runs)</span></div>
+        <div class="stat"><b>2/3</b><span>BIRD empty SQL via clarification</span></div>
+        <div class="stat"><b>492s</b><span>Beaver p95 first run</span></div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Q</th><th>Status</th><th>Grounded</th><th>Gold needs</th><th>SQL</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>BIRD 39 schools</td>
+            <td>clarification_required</td>
+            <td>schools, frpm</td>
+            <td>satscores ⋈ schools</td>
+            <td>empty</td>
+          </tr>
+          <tr>
+            <td>BIRD 149 financial</td>
+            <td>clarification_required</td>
+            <td>income, member</td>
+            <td>district ⋈ account ⋈ disp</td>
+            <td>empty</td>
+          </tr>
+          <tr>
+            <td>BIRD 228 toxicology</td>
+            <td>complete EX=1</td>
+            <td>molecule</td>
+            <td>atom</td>
+            <td>correct-enough on atom</td>
+          </tr>
+          <tr>
+            <td>Beaver dw_2471</td>
+            <td>complete EX=0</td>
+            <td>CIS_COURSE_CATALOG … (no TIP_SUBJECT_OFFERED)</td>
+            <td>TIP_SUBJECT_OFFERED + CIS_COURSE_CATALOG CTEs</td>
+            <td>CAST(NULL) + AND 1=0</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="margin-top:16px">
+        MetaBot cannot be scored from these files. Its :sql agent does not execute SQL. A fair bake-off is
+        predicted SQL vs gold on the same questions, not “answers like them.”
+      </p>
+    </section>
+
+    <section id="fix" class="hidden">
+      <h2>Priority changes to simple-nlsql</h2>
+      <div class="prio">
+        <h3>P0 — Same mind writes SQL</h3>
+        <p>Add terminal <code>create_sql_query</code> inside the explorer loop. Feed sqlglot errors back as tool output. Keep snapshot pin, RBAC, and read-only SELECT. Keep sql_from_evidence only as a cap fallback.</p>
+      </div>
+      <div class="prio">
+        <h3>P0 — No empty SQL in autonomous / sql_only</h3>
+        <p>Disable or ignore <code>ask_clarification</code> in benchmark mode. Force best-effort SQL with listed assumptions (MetaBot judgment-call rule).</p>
+      </div>
+      <div class="prio">
+        <h3>P1 — Related tables on every read</h3>
+        <p>Return outgoing <em>and</em> inbound FKs in <code>read_schema</code> JSON. Use MetaKB relationships when catalog is pinned. Do not require declared_fk-only joins on schema_only warehouses.</p>
+      </div>
+      <div class="prio">
+        <h3>P1 — Categorical values in the authoring context</h3>
+        <p>Pass existing <code>safe_value_hints</code> into the SQL pack. Optional capped <code>read_field_values</code> with sensitivity gates.</p>
+      </div>
+      <div class="prio">
+        <h3>P2 — Multi-measure hypothesis</h3>
+        <p>Stop gating on a single fact_table/metric_column. Prompt rule 16 already describes mixed-grain CTEs; the Pydantic + plan checker fights it.</p>
+      </div>
+      <div class="prio">
+        <h3>P2 — Dialect skill</h3>
+        <p>Inline MetaBot-style mysql/postgres quoting, concat, and date rules into the SQL tool prompt.</p>
+      </div>
+      <div class="prio">
+        <h3>P3 — Latency</h3>
+        <p>Parallel reads. Fewer sequential reasoning calls. Do not blame reflector for the 8-minute sql_only smokes.</p>
+      </div>
+    </section>
+  </main>
+  <script>
+    const buttons = document.querySelectorAll("nav button");
+    const sections = {
+      flows: document.getElementById("flows"),
+      verdicts: document.getElementById("verdicts"),
+      bench: document.getElementById("bench"),
+      fix: document.getElementById("fix"),
+    };
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        buttons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        Object.entries(sections).forEach(([id, el]) => {
+          el.classList.toggle("hidden", id !== btn.dataset.tab);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

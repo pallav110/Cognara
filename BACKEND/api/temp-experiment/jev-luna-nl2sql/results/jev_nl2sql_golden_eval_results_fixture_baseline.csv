@@ -1,0 +1,1968 @@
+query_id,user_query,informed_query,correct_sql,generated_sql,gt_tables,gt_table_count,jev_grounded_tables,jev_top1_table,jev_top1_score,top1_match,grounding_recall,grounding_precision,grounding_f1,recall_at_top5,perfect_grounding_match,selected_joins,bridge_tables,gen_sql_tables,sql_table_recall,sql_table_precision,sql_table_f1,sql_perfect_table_match,sql_syntactically_valid,exact_ast_match,where_clause_match,group_by_match,order_by_match,limit_match,error_category,t_inform_ms,t_table_grounding_ms,t_join_grounding_ms,t_sql_synth_ms,total_latency_ms
+1,Give me total jobs,"Calculate the total count of job records or job-related transactions, with no additional grouping, date restriction, or sorting specified.","SELECT COUNT(*) AS total_jobs
+FROM oim_jobs J
+JOIN status S ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT COUNT(*) AS total_jobs
+FROM oim_jobs
+WHERE deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""contacts"", ""invoices"", ""job_tracking_logs"", ""oim_jobs"", ""purchase_orders"", ""sales_order"", ""scheduled_jobs""]",oim_jobs,0.91,1,0.5,0.1429,0.2222,0.5,0,"[""job_tracking_logs.job_fk = oim_jobs.job_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""scheduled_jobs.job_fk = oim_jobs.job_id"", ""invoices.job_fk = oim_jobs.job_id""]","[""purchase_orders"", ""contacts""]","[""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Implicit Status Table Omitted (Domain Filter Table),2257.4,2377.5,598.4,1155.3,6388.5
+2,Give me total revenue.,Calculate the total revenue by summing the monetary value of all completed sales transactions within the applicable dataset and time period. No grouping or additional dimensions are requested.,"SELECT SUM(J.subtotal) AS total_revenue
+FROM oim_jobs J
+JOIN status S
+  ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT COALESCE(SUM(so.total), 0) AS total_revenue
+FROM sales_order AS so
+WHERE so.status_fk IS NOT NULL;","[""oim_jobs"", ""status""]",2,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""shopify_cached_orders""]",sales_order,0.92,0,0.5,0.2,0.2857,0.5,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""invoices.job_fk = oim_jobs.job_id""]",[],"[""sales_order""]",0.0,0.0,0.0,0,1,0,1,1,1,1,Grounding Missed Required Table (status),2489.9,2507.9,541.8,1727.3,7266.9
+3,Give me total gross profit.,"Calculate the total gross profit across all relevant sales transactions by summing revenue minus associated cost of goods sold, with no grouping or additional dimensions unless otherwise specified.","SELECT SUM(J.actual_gp) AS total_gross_profit
+FROM oim_jobs J
+JOIN status S
+  ON S.status_id = J.status_fk
+WHERE J.is_cancelled = 0
+  AND J.gift_card = 0
+  AND S.status_name <> 'Alternate';","SELECT
+    COALESCE(SUM(ii.total - (ii.cost * ii.qty_ordered)), 0) AS total_gross_profit
+FROM invoice_items AS ii
+INNER JOIN invoices AS i
+    ON i.invoice_id = ii.invoice_fk
+WHERE ii.deleted_at IS NULL
+  AND i.deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs"", ""price_charges"", ""product_categories"", ""sales_order"", ""sales_order_items""]",invoice_items,0.92,0,0.5,0.125,0.2,0.0,0,"[""invoice_items.invoice_fk = invoices.invoice_id"", ""sales_order_items.sales_order_fk = sales_order.id"", ""invoice_items.job_item_fk = oim_job_items.job_item_id"", ""sales_order_items.price_charge_fk = price_charges.price_charge_id"", ""price_charges.job_item_fk = oim_job_items.job_item_id""]","[""product_categories"", ""price_charges"", ""oim_jobs""]","[""invoice_items"", ""invoices""]",0.0,0.0,0.0,0,1,0,1,1,1,1,Grounding Missed Required Table (status),2913.8,2376.3,523.9,2228.1,8042.1
+4,How many jobs are ready for invoicing?,"Calculate the count of job records whose status indicates they are ready for invoicing, with no additional grouping or time-period filter specified.","SELECT COUNT(j.job_id) AS ready_for_invoicing_jobs
+FROM oim_jobs j
+JOIN status s
+  ON j.status_fk = s.status_id
+WHERE j.invoice_queue = 1
+  AND j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT COUNT(*) AS ready_for_invoicing_count
+FROM oim_jobs AS j
+JOIN status AS s
+  ON j.status_fk = s.status_id
+WHERE j.deleted_at IS NULL
+  AND s.deleted_at IS NULL
+  AND s.status_name = 'Ready for Invoicing';","[""oim_jobs"", ""status""]",2,"[""invoice_activity"", ""invoice_queues"", ""job_status_summary"", ""oim_jobs"", ""purchase_orders"", ""status""]",oim_jobs,0.96,1,1.0,0.3333,0.5,1.0,0,"[""oim_jobs.status_fk = status.status_id""]","[""purchase_orders""]","[""oim_jobs"", ""status""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Domain Business Filter Omitted (is_cancelled / status),2070.1,1231.1,489.1,2448.3,6238.7
+5,How many jobs have proforma invoices?,"Count the number of distinct jobs that have at least one associated proforma invoice. Return the total count, with no additional grouping or time-period filter unless specified.","SELECT COUNT(j.job_id) AS jobs_with_proforma_invoices
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_proforma_invoice = 1
+  AND j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT COUNT(DISTINCT j.job_id) AS total_jobs_with_proforma_invoices
+FROM oim_jobs AS j
+INNER JOIN invoices AS i
+    ON i.job_fk = j.job_id
+WHERE j.deleted_at IS NULL
+  AND i.deleted_at IS NULL
+  AND i.invoice_type = 'proforma';","[""oim_jobs"", ""status""]",2,"[""invoices"", ""oim_jobs"", ""ravi_testing""]",invoices,0.97,0,0.5,0.3333,0.4,0.5,0,"[""invoices.job_fk = oim_jobs.job_id""]",[],"[""invoices"", ""oim_jobs""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (status),1686.8,1280.4,604.1,3235.0,6806.3
+6,Give me total shipping and handling revenue.,"Calculate the total revenue generated from shipping and handling charges across all applicable sales transactions, with no grouping or additional dimensions unless specified.","SELECT SUM(j.snh) AS total_shipping_and_handling_revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT COALESCE(SUM(oim_jobs.snh), 0) AS total_shipping_and_handling_revenue
+FROM oim_jobs
+WHERE oim_jobs.deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""group_snh_details"", ""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""so_tracking""]",invoices,0.96,0,0.5,0.1667,0.25,0.0,0,"[""group_snh_details.job_fk = oim_jobs.job_id"", ""sales_order.job_fk = oim_jobs.job_id""]","[""oim_jobs""]","[""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Implicit Status Table Omitted (Domain Filter Table),2361.9,4606.2,2616.1,3431.6,13015.9
+7,Give me the top 10 highest revenue jobs.,"Calculate total revenue for each job by summing the amounts from its associated sales transactions, rank jobs from highest to lowest total revenue, and return the top 10 jobs with their identifying job information and revenue totals.","SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.subtotal AS revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.subtotal DESC
+LIMIT 10;","SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    SUM(soi.total) AS total_revenue
+FROM oim_jobs AS j
+JOIN sales_order AS so
+    ON so.job_fk = j.job_id
+JOIN sales_order_items AS soi
+    ON soi.sales_order_fk = so.id
+   AND soi.job_fk = j.job_id
+WHERE j.deleted_at IS NULL
+  AND so.deleted_at IS NULL
+  AND soi.deleted_at IS NULL
+GROUP BY
+    j.job_id,
+    j.job_number,
+    j.job_name
+ORDER BY total_revenue DESC
+LIMIT 10;","[""oim_jobs"", ""status""]",2,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""sales_order_items""]",invoices,0.93,0,0.5,0.2,0.2857,0.5,0,"[""sales_order_items.sales_order_fk = sales_order.id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order_items.job_fk = oim_jobs.job_id""]",[],"[""oim_jobs"", ""sales_order"", ""sales_order_items""]",0.5,0.3333,0.4,0,1,0,1,0,1,1,Grounding Missed Required Table (status),3774.7,6162.6,752.5,2088.9,12778.7
+8,Give me the average revenue per job.,"Calculate the average revenue generated per job by summing the revenue associated with each job and dividing the total by the number of jobs with recorded revenue. Consider the relevant job date range, if specified, and exclude jobs without valid revenue values.","SELECT AVG(j.subtotal) AS average_revenue_per_job
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate';","SELECT
+    SUM(i.total) / COUNT(DISTINCT i.job_fk) AS average_revenue_per_job
+FROM invoices AS i
+INNER JOIN oim_jobs AS j
+    ON i.job_fk = j.job_id
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND i.job_fk IS NOT NULL
+  AND i.total IS NOT NULL;","[""oim_jobs"", ""status""]",2,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order""]",invoices,0.91,0,0.5,0.25,0.3333,0.5,0,"[""invoices.job_fk = oim_jobs.job_id""]",[],"[""invoices"", ""oim_jobs""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (status),3392.9,6348.0,496.4,2899.6,13136.9
+9,Which 10 jobs generated the highest revenue?,"Identify the 10 job records associated with the greatest total revenue, calculated by summing the monetary amounts from their related sales transactions or billable line items. Display each job’s identifying name or reference and rank the results in descending order of total revenue.","SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.subtotal AS revenue
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.subtotal DESC
+LIMIT 10;","SELECT
+    j.job_id,
+    COALESCE(j.job_name, j.job_number, j.display_name_bill_to) AS job_reference,
+    SUM(i.total) AS total_revenue
+FROM oim_jobs AS j
+JOIN invoices AS i
+    ON i.job_fk = j.job_id
+WHERE j.deleted_at IS NULL
+  AND i.deleted_at IS NULL
+GROUP BY
+    j.job_id,
+    j.job_name,
+    j.job_number,
+    j.display_name_bill_to
+ORDER BY total_revenue DESC
+LIMIT 10;","[""oim_jobs"", ""status""]",2,"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs"", ""product_categories"", ""sales_order"", ""sales_order_items""]",invoices,0.92,0,0.5,0.1429,0.2222,0.5,0,"[""sales_order_items.sales_order_fk = sales_order.id"", ""sales_order.job_fk = oim_jobs.job_id"", ""invoice_items.invoice_fk = invoices.invoice_id"", ""invoices.job_fk = oim_jobs.job_id"", ""oim_job_items.job_fk = oim_jobs.job_id"", ""invoice_items.job_item_fk = oim_job_items.job_item_id"", ""sales_order_items.job_fk = oim_jobs.job_id""]","[""oim_job_items"", ""product_categories""]","[""invoices"", ""oim_jobs""]",0.5,0.5,0.5,0,1,0,1,0,1,1,Grounding Missed Required Table (status),1931.1,1471.1,507.7,2770.9,6680.9
+10,Give me the top 10 jobs by gross profit,"Calculate gross profit for each job by subtracting associated costs from revenue, rank the jobs in descending order of gross profit, and return the top 10 jobs. Display each job’s identifying information and gross profit amount.","SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.actual_gp AS gross_profit
+FROM oim_jobs j
+JOIN status s
+    ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+  AND j.gift_card = 0
+  AND s.status_name <> 'Alternate'
+ORDER BY j.actual_gp DESC
+LIMIT 10;","SELECT
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    COALESCE(SUM(ii.total), 0) - COALESCE(SUM(ji.cost), 0) AS gross_profit
+FROM oim_jobs AS j
+LEFT JOIN invoices AS i
+    ON i.job_fk = j.job_id
+    AND i.deleted_at IS NULL
+LEFT JOIN invoice_items AS ii
+    ON ii.invoice_fk = i.invoice_id
+    AND ii.deleted_at IS NULL
+LEFT JOIN oim_job_items AS ji
+    ON ji.job_fk = j.job_id
+    AND ji.deleted_at IS NULL
+WHERE j.deleted_at IS NULL
+GROUP BY
+    j.job_id,
+    j.job_number,
+    j.job_name
+ORDER BY gross_profit DESC
+LIMIT 10;","[""oim_jobs"", ""status""]",2,"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs"", ""sales_order""]",oim_jobs,0.94,1,0.5,0.2,0.2857,0.5,0,"[""invoices.job_fk = oim_jobs.job_id"", ""invoice_items.invoice_fk = invoices.invoice_id"", ""oim_job_items.job_fk = oim_jobs.job_id"", ""invoice_items.job_item_fk = oim_job_items.job_item_id"", ""sales_order.job_fk = oim_jobs.job_id""]",[],"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs""]",0.5,0.25,0.3333,0,1,0,1,0,1,1,Grounding Missed Required Table (status),1775.0,1297.9,627.4,2095.7,5796.1
+11,Give me the total number of proposals.,"Calculate the total count of proposal/quote records, with no additional grouping, date filter, or sorting specified.","SELECT COUNT(p.proposal_id) AS total_proposals
+FROM proposals p
+JOIN groups g
+    ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+  AND p.type = 'trade'
+  AND g.is_testing_account = 0;","SELECT COUNT(*) AS total_proposals
+FROM proposals
+WHERE proposals.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""proposals"", ""quote_requests""]",proposals,0.91,1,0.5,0.5,0.5,0.5,0,"[""quote_requests.proposal_fk = proposals.proposal_id""]",[],"[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1576.7,1347.3,479.2,2153.2,5556.4
+12,Give me the expected revenue from all proposals.,"Calculate the total expected revenue represented by all proposals, including the monetary value of each proposal, without restricting the results to a specific date range or grouping dimension.","SELECT SUM(
+    CASE
+        WHEN LOWER(p.status) = 'dead' THEN 0
+        ELSE p.budget * (p.close_probability / 100)
+    END
+) AS expected_revenue
+FROM proposals p
+JOIN groups g
+    ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+  AND p.type = 'trade'
+  AND g.is_testing_account = 0
+  AND LOWER(p.is_quoted) = 'yes';","SELECT COALESCE(SUM(ps.expected_revenue), 0) AS expected_revenue
+FROM proposal_stats AS ps
+INNER JOIN proposals AS p
+    ON ps.proposal_fk = p.proposal_id
+WHERE p.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""blank_po_items"", ""products"", ""proposal_price_tiers"", ""proposal_stats"", ""proposals"", ""tiers_charges""]",proposal_stats,0.82,0,0.5,0.1667,0.25,0.5,0,"[""proposal_price_tiers.proposal_fk = proposals.proposal_id"", ""tiers_charges.proposal_fk = proposals.proposal_id"", ""proposal_stats.proposal_fk = proposals.proposal_id""]","[""products""]","[""proposal_stats"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2119.7,1237.2,538.0,1665.9,5560.8
+13,Give me the actual revenue from all proposals.,"Calculate the total realized revenue from all proposals, based on the value of the resulting sales transactions rather than quoted or proposed amounts. Include proposals regardless of date unless another time period is specified.","SELECT SUM(J.subtotal) AS actual_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+JOIN oim_projects PR
+    ON PR.proposal_fk = P.proposal_id
+JOIN oim_jobs J
+    ON J.project_fk = PR.project_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes'
+  AND LOWER(P.status) <> 'dead';","SELECT COALESCE(SUM(so.total), 0) AS actual_revenue
+FROM proposals AS p
+JOIN oim_jobs AS oj
+  ON oj.proposal_fk = p.proposal_id
+ AND oj.deleted_at IS NULL
+JOIN sales_order AS so
+  ON so.job_fk = oj.job_id
+JOIN oim_projects AS op
+  ON op.project_id = p.project_fk
+ AND op.proposal_fk = p.proposal_id
+ AND op.deleted_at IS NULL
+WHERE p.deleted_at IS NULL;","[""groups"", ""oim_jobs"", ""oim_projects"", ""proposals""]",4,"[""contacts"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""sales_order"", ""sales_order_items""]",sales_order,0.9,0,0.75,0.4286,0.5455,0.5,0,"[""sales_order_items.sales_order_fk = sales_order.id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order_items.job_fk = oim_jobs.job_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""sales_order.project_fk = oim_projects.project_id""]","[""oim_projects"", ""contacts""]","[""oim_jobs"", ""oim_projects"", ""proposals"", ""sales_order""]",0.75,0.75,0.75,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1724.3,1519.2,573.7,1963.4,5780.6
+14,How many open proposals do we have?,"Calculate the count of proposal/quote records whose current status is open, representing proposals that have not been closed, won, lost, or otherwise finalized. Return the total count without additional grouping or time filtering.","SELECT COUNT(P.proposal_id) AS open_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.status) = 'open';","SELECT COUNT(*) AS open_proposal_count
+FROM proposals
+WHERE proposals.status = 'open'
+  AND proposals.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.97,1,0.5,0.25,0.3333,0.5,0,"[""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id""]","[""oim_projects"", ""oim_jobs""]","[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2210.3,1250.0,490.9,1659.9,5611.1
+15,How many won proposals do we have?,"Calculate the count of proposal/quote transactions whose status indicates they were won, with no additional grouping or time-period restriction specified.","SELECT COUNT(P.proposal_id) AS won_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.status = 'won';","SELECT COUNT(*) AS won_proposals
+FROM proposals
+JOIN status
+  ON proposals.status = status.status_id
+WHERE proposals.deleted_at IS NULL
+  AND status.deleted_at IS NULL
+  AND LOWER(status.status_name) = 'won';","[""groups"", ""proposals""]",2,"[""module_status_logs"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.93,1,0.5,0.2,0.2857,0.5,0,"[""proposals.project_fk = oim_projects.project_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""oim_jobs.status_fk = status.status_id""]","[""oim_projects"", ""oim_jobs""]","[""proposals"", ""status""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2535.6,2308.5,500.2,2185.9,7530.2
+16,How many lost proposals do we have?,"Calculate the count of proposals/quotes whose outcome or status is classified as lost. Return the total number of such lost proposals, without additional grouping unless specified.","SELECT COUNT(P.proposal_id) AS lost_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.status = 'dead';","SELECT COUNT(*) AS lost_proposals
+FROM proposals AS p
+JOIN status AS s
+  ON s.status_id = p.status
+WHERE p.deleted_at IS NULL
+  AND s.deleted_at IS NULL
+  AND LOWER(s.status_name) = 'lost';","[""groups"", ""proposals""]",2,"[""module_status_logs"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.97,1,0.5,0.2,0.2857,0.5,0,"[""oim_projects.proposal_fk = proposals.proposal_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_projects.status_fk = status.status_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_jobs.status_fk = status.status_id""]","[""oim_projects"", ""oim_jobs""]","[""proposals"", ""status""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1857.6,1394.0,479.8,1986.8,5718.2
+17,How many proposals have been quoted?,"Count the number of proposal/quote records that have been issued or quoted. Return the total count, with no additional grouping or time filter unless specified.","SELECT COUNT(P.proposal_id) AS quoted_proposals
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes';","SELECT COUNT(*) AS total_quoted_proposals
+FROM proposals
+WHERE proposals.is_quoted = 1
+  AND proposals.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""proposals"", ""quote_requests""]",proposals,0.9,1,0.5,0.5,0.5,0.5,0,"[""quote_requests.proposal_fk = proposals.proposal_id""]",[],"[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1516.6,1314.3,476.7,1742.3,5049.9
+18,Show the top 10 proposals by expected revenue.,"Identify the 10 proposal/quote records with the highest expected revenue, displaying each proposal and its expected revenue amount. Sort the results in descending order of expected revenue, with no date restriction unless otherwise specified.","SELECT
+    P.proposal_id,
+    P.title,
+    CASE
+        WHEN LOWER(P.status) = 'dead' THEN 0
+        ELSE P.budget * (P.close_probability / 100)
+    END AS expected_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND LOWER(P.is_quoted) = 'yes'
+ORDER BY expected_revenue DESC
+LIMIT 10;","SELECT
+    p.proposal_id,
+    p.title,
+    ps.expected_revenue
+FROM proposal_stats AS ps
+JOIN proposals AS p
+    ON ps.proposal_fk = p.proposal_id
+WHERE p.deleted_at IS NULL
+ORDER BY ps.expected_revenue DESC
+LIMIT 10;","[""groups"", ""proposals""]",2,"[""proposal_stats"", ""proposals"", ""tiers_charges""]",proposal_stats,0.97,0,0.5,0.3333,0.4,0.5,0,"[""proposal_stats.proposal_fk = proposals.proposal_id""]",[],"[""proposal_stats"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1819.2,1367.7,486.4,2566.6,6239.9
+19,Show the top 10 proposals by actual revenue.,"Identify the 10 proposal records generating the highest actual revenue, calculated as the sum of realized revenue from their associated sales transactions or line items. Display each proposal and its actual revenue, ranked in descending order of revenue.","SELECT
+    P.proposal_id,
+    P.title,
+    SUM(J.subtotal) AS actual_revenue
+FROM proposals P
+JOIN groups G
+    ON P.group_fk = G.group_id
+JOIN oim_projects PR
+    ON PR.proposal_fk = P.proposal_id
+JOIN oim_jobs J
+    ON J.project_fk = PR.project_id
+WHERE P.parent_id IS NULL
+  AND P.type = 'trade'
+  AND G.is_testing_account = 0
+  AND P.is_quoted = 'yes'
+  AND P.status <> 'dead'
+GROUP BY P.proposal_id, P.title
+ORDER BY actual_revenue DESC
+LIMIT 10;","SELECT
+    p.proposal_id,
+    p.title,
+    SUM(oi.total) AS actual_revenue
+FROM proposals AS p
+JOIN oim_jobs AS j
+    ON j.proposal_fk = p.proposal_id
+JOIN sales_order_items AS oi
+    ON oi.job_fk = j.job_id
+JOIN sales_order AS so
+    ON so.id = oi.sales_order_fk
+WHERE p.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND oi.deleted_at IS NULL
+GROUP BY
+    p.proposal_id,
+    p.title
+ORDER BY actual_revenue DESC
+LIMIT 10;","[""groups"", ""oim_jobs"", ""oim_projects"", ""proposals""]",4,"[""contacts"", ""invoice_items"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""product_categories"", ""proposals"", ""sales_order"", ""sales_order_items""]",proposals,0.95,1,0.75,0.3333,0.4615,0.25,0,"[""sales_order_items.sales_order_fk = sales_order.id"", ""sales_order_items.job_fk = oim_jobs.job_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""invoices.job_fk = oim_jobs.job_id"", ""sales_order.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""invoice_items.invoice_fk = invoices.invoice_id"", ""proposals.project_fk = oim_projects.project_id""]","[""product_categories"", ""oim_projects"", ""contacts"", ""oim_jobs""]","[""oim_jobs"", ""proposals"", ""sales_order"", ""sales_order_items""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2308.9,1511.5,596.5,3301.1,7718.1
+20,Give me the total number of invoices.,"Calculate the total count of invoice records, representing issued billing transactions, across all available dates and entities.","SELECT COUNT(i.invoice_id) AS total_invoices
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT COUNT(*) AS total_invoices
+FROM invoices
+WHERE invoices.deleted_at IS NULL;","[""invoices""]",1,"[""invoices"", ""oim_jobs"", ""ravi_testing""]",invoices,0.98,1,1.0,0.3333,0.5,1.0,0,"[""invoices.job_fk = oim_jobs.job_id""]","[""oim_jobs""]","[""invoices""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),1641.1,1446.9,555.4,1229.6,4873.1
+21,Give me the total invoiced amount.,"Calculate the sum of monetary amounts across all invoiced sales transactions, representing the total value billed. Apply no additional grouping, date filter, or ranking unless otherwise specified.","SELECT SUM(i.total) AS total_invoiced_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT COALESCE(SUM(total), 0) AS total_invoiced_amount
+FROM invoices
+WHERE deleted_at IS NULL;","[""invoices""]",1,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""sales_order_items""]",invoices,0.95,1,1.0,0.2,0.3333,1.0,0,"[""sales_order_items.sales_order_fk = sales_order.id""]","[""oim_jobs""]","[""invoices""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),2183.4,1333.5,525.9,1370.0,5412.9
+22,Give me the total outstanding amount.,"Calculate the sum of all currently outstanding monetary amounts across relevant business transactions, including only amounts that remain unpaid or unresolved. Return a single total, with no grouping or additional dimensions.","SELECT SUM(i.balance_due) AS total_outstanding_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT COALESCE(SUM(i.balance_due), 0) AS total_outstanding_amount
+FROM invoices AS i
+WHERE i.deleted_at IS NULL
+  AND i.balance_due > 0;","[""invoices""]",1,"[""contacts"", ""deposit_payments"", ""invoices"", ""oim_jobs"", ""sales_order"", ""status"", ""tbl_ar_aging_payments""]",invoices,0.94,1,1.0,0.1429,0.25,1.0,0,"[""invoices.job_fk = oim_jobs.job_id"", ""tbl_ar_aging_payments.invoice_fk = invoices.invoice_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order.status_fk = status.status_id"", ""oim_jobs.status_fk = status.status_id"", ""tbl_ar_aging_payments.job_fk = oim_jobs.job_id"", ""deposit_payments.status_fk = status.status_id""]","[""contacts"", ""status""]","[""invoices""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),2146.1,1712.8,492.6,1721.4,6072.9
+23,How much overdue amount do we currently have?,"Calculate the total outstanding monetary amount from currently overdue business transactions, considering only amounts whose due dates have passed and that remain unpaid or partially unpaid as of today. Present the aggregate overdue amount for the current date, with no additional grouping unless required.","SELECT SUM(
+    CASE
+        WHEN i.due_date < CURRENT_DATE
+             AND i.payment_status <> 'paid'
+        THEN i.balance_due
+        ELSE 0
+    END
+) AS overdue_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice';","SELECT COALESCE(SUM(i.balance_due), 0) AS total_overdue_amount
+FROM invoices AS i
+JOIN oim_jobs AS j
+  ON i.job_fk = j.job_id
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND i.due_date < CURRENT_DATE()
+  AND COALESCE(i.balance_due, 0) > 0
+  AND (i.payment_status IS NULL OR i.payment_status NOT IN ('paid', 'settled'));","[""invoices""]",1,"[""contacts"", ""invoices"", ""oim_jobs"", ""tbl_ar_aging_payment_applications"", ""tbl_ar_aging_payments"", ""terms""]",invoices,0.82,1,1.0,0.1667,0.2857,1.0,0,"[""tbl_ar_aging_payments.invoice_fk = invoices.invoice_id"", ""oim_jobs.terms_fk = terms.term_id"", ""invoices.job_fk = oim_jobs.job_id"", ""tbl_ar_aging_payments.job_fk = oim_jobs.job_id""]","[""contacts"", ""oim_jobs""]","[""invoices"", ""oim_jobs""]",1.0,0.5,0.6667,0,1,0,1,1,1,1,Extra Join Added in SQL (oim_jobs),2043.3,1646.9,551.5,2677.2,6918.9
+24,Show the top 10 invoices by total invoiced amount.,"Identify invoice transactions and calculate each invoice’s total invoiced amount by summing its associated line-item amounts. Return the 10 invoices with the highest totals, displaying each invoice’s identifying reference and total invoiced amount in descending order.","SELECT
+    i.invoice_id,
+    i.invoice_number,
+    i.total AS total_invoiced_amount
+FROM invoices i
+WHERE i.invoice_type = 'invoice'
+ORDER BY i.total DESC
+LIMIT 10;","SELECT
+    i.invoice_number,
+    SUM(ii.total) AS total_invoiced_amount
+FROM invoices AS i
+JOIN invoice_items AS ii
+    ON ii.invoice_fk = i.invoice_id
+WHERE i.deleted_at IS NULL
+  AND ii.deleted_at IS NULL
+GROUP BY i.invoice_id, i.invoice_number
+ORDER BY total_invoiced_amount DESC
+LIMIT 10;","[""invoices""]",1,"[""invoice_items"", ""invoices"", ""oim_jobs"", ""product_categories"", ""sales_order_items"", ""vendor_invoice_items""]",invoice_items,0.95,0,1.0,0.1667,0.2857,1.0,0,"[""invoice_items.invoice_fk = invoices.invoice_id""]","[""product_categories"", ""oim_jobs""]","[""invoice_items"", ""invoices""]",1.0,0.5,0.6667,0,1,0,1,0,1,1,Extra Join Added in SQL (invoice_items),1674.2,1296.5,582.4,2265.8,5819.0
+25,Give me the total number of products.,"Calculate the total count of distinct product records in the product catalog, without applying any date or other filters.",SELECT COUNT(`p`.`product_id`) AS `total_products` FROM `products` AS `p` LIMIT 1000;,"SELECT COUNT(DISTINCT product_id) AS total_products
+FROM products
+WHERE deleted_at IS NULL;","[""products""]",1,"[""cron_asi_products"", ""products""]",products,0.98,1,1.0,0.5,0.6667,1.0,0,[],[],"[""products""]",1.0,1.0,1.0,1,1,0,0,1,1,0,Accurate (Exact Table & Structural Match),2208.1,1603.4,6.7,1422.7,5240.9
+26,How many active products are there?,"Count the number of currently active product records, using each product’s active/inactive status as the inclusion criterion. Return the total count of distinct active products.","SELECT COUNT(p.product_id) AS active_products
+FROM mavenerp.products AS p
+WHERE p.is_active = 1;","SELECT COUNT(*) AS active_product_count
+FROM products
+WHERE deleted_at IS NULL;","[""products""]",1,"[""asi_product_responses"", ""group_logos"", ""inventory_items"", ""products"", ""purchase_order_items"", ""purchase_orders"", ""vendor_master""]",products,0.63,1,1.0,0.1429,0.25,1.0,0,"[""inventory_items.product_fk = products.product_id""]","[""purchase_order_items"", ""purchase_orders""]","[""products""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),2211.6,1335.7,604.8,1827.7,5979.8
+27,How many discontinued products are there?,"Count the number of distinct product records whose business status is discontinued. Return the total count, with no additional grouping or time filter.","SELECT COUNT(p.product_id) AS discontinued_products
+FROM mavenerp.products AS p
+WHERE p.deleted_at IS NOT NULL;","SELECT COUNT(DISTINCT p.product_id) AS discontinued_product_count
+FROM products AS p
+JOIN inventory_items AS ii
+  ON ii.product_fk = p.product_id
+WHERE p.deleted_at IS NULL
+  AND ii.deleted_at IS NULL
+  AND ii.is_discontinued = 1;","[""products""]",1,"[""asi_issues_product"", ""inventory_items"", ""products"", ""purchase_order_items"", ""purchase_orders"", ""status"", ""vendor_master""]",products,0.46,1,1.0,0.1429,0.25,1.0,0,"[""inventory_items.product_fk = products.product_id""]","[""purchase_order_items"", ""purchase_orders""]","[""inventory_items"", ""products""]",1.0,0.5,0.6667,0,1,0,1,1,1,1,Extra Join Added in SQL (inventory_items),1686.7,2435.5,546.8,1420.6,6089.7
+28,How many employee-type organizations do we have?,"Count the number of distinct organization entities classified as employee-type organizations, displaying the total count. No date filter, grouping, or ranking is specified.","SELECT COUNT(*) AS employee_type_organization_count
+FROM groups AS g
+WHERE g.is_testing_account = false
+AND LOWER(g.group_name) LIKE '%employee%'
+LIMIT 1000","SELECT COUNT(DISTINCT g.group_id) AS employee_organization_count
+FROM `groups` AS g
+JOIN group_types AS gt
+  ON g.group_type_fk = gt.group_type_id
+WHERE g.deleted_at IS NULL
+  AND gt.deleted_at IS NULL
+  AND g.is_testing_account = 0
+  AND LOWER(gt.group_type_name) = 'employee';","[""groups""]",1,"[""contact_type_relations"", ""contact_types"", ""contacts"", ""group_subtypes"", ""group_types"", ""groups"", ""subgroup_types"", ""subgroups""]",groups,0.71,1,1.0,0.125,0.2222,1.0,0,"[""groups.group_subtype_fk = group_subtypes.group_subtype_id"", ""groups.group_type_fk = group_types.group_type_id"", ""group_subtypes.group_type_fk = group_types.group_type_id""]","[""subgroups"", ""contacts"", ""contact_type_relations""]","[""group_types"", ""groups""]",1.0,0.5,0.6667,0,1,0,1,1,1,0,Extra Join Added in SQL (group_types),1830.0,1530.4,514.4,2056.9,5931.7
+29,Who is the top client in the database?,"Identify the client organization with the highest total value of completed sales transactions, and display its business/company name. Rank client organizations by aggregated transaction value in descending order and return the top one.","SELECT g.group_name AS client, SUM(i.total) AS revenue
+FROM mavenerp.invoices AS i
+INNER JOIN mavenerp.oim_jobs AS j ON i.job_fk = j.job_id
+INNER JOIN mavenerp.contacts AS c ON j.bill_to_contact_fk = c.contact_id
+INNER JOIN mavenerp.groups AS g ON c.group_fk = g.group_id
+WHERE i.invoice_type = 'invoice'
+AND i.deleted_at IS NULL
+AND g.is_testing_account = 0
+GROUP BY g.group_id, g.group_name
+ORDER BY revenue DESC
+LIMIT 1","SELECT
+    COALESCE(isl.organization, oj.firm, oj.display_name_bill_to) AS client_name
+FROM import_so_logs AS isl
+LEFT JOIN oim_jobs AS oj
+    ON oj.job_id = isl.job_id
+LEFT JOIN invoices AS i
+    ON i.job_fk = oj.job_id
+WHERE isl.deleted_at IS NULL
+  AND oj.deleted_at IS NULL
+  AND i.deleted_at IS NULL
+  AND i.payment_status = 'completed'
+GROUP BY COALESCE(isl.organization, oj.firm, oj.display_name_bill_to)
+ORDER BY SUM(i.total) DESC
+LIMIT 1;","[""contacts"", ""groups"", ""invoices"", ""oim_jobs""]",4,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""sales_order""]",invoices,0.9,1,0.5,0.4,0.4444,0.5,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""oim_jobs.project_fk = oim_projects.project_id"", ""sales_order.project_fk = oim_projects.project_id"", ""invoices.job_fk = oim_jobs.job_id""]",[],"[""import_so_logs"", ""invoices"", ""oim_jobs""]",0.5,0.6667,0.5714,0,1,0,1,1,1,1,"Grounding Missed Required Table (contacts, groups)",2264.4,1292.8,492.5,2485.4,6535.0
+30,What is the name of the top client?,"Identify the client organization with the highest total value of completed sales transactions, and display its business/company name. Rank client organizations by descending aggregate sales value and return the top one.","SELECT g.group_name AS client, SUM(i.total) AS revenue
+FROM mavenerp.invoices AS i
+INNER JOIN mavenerp.oim_jobs AS j ON i.job_fk = j.job_id
+INNER JOIN mavenerp.contacts AS c ON j.bill_to_contact_fk = c.contact_id
+INNER JOIN mavenerp.groups AS g ON c.group_fk = g.group_id
+WHERE i.invoice_type = 'invoice'
+AND i.deleted_at IS NULL
+AND g.is_testing_account = 0
+GROUP BY g.group_id, g.group_name
+ORDER BY revenue DESC
+LIMIT 1","SELECT
+    oj.sold_to AS client_name
+FROM oim_jobs AS oj
+JOIN invoices AS i
+    ON i.job_fk = oj.job_id
+WHERE oj.deleted_at IS NULL
+  AND i.deleted_at IS NULL
+  AND i.payment_status = 'completed'
+GROUP BY oj.sold_to
+ORDER BY SUM(i.total) DESC
+LIMIT 1;","[""contacts"", ""groups"", ""invoices"", ""oim_jobs""]",4,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""sales_order""]",invoices,0.91,1,0.5,0.4,0.4444,0.5,0,"[""oim_jobs.project_fk = oim_projects.project_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order.project_fk = oim_projects.project_id"", ""invoices.job_fk = oim_jobs.job_id""]",[],"[""invoices"", ""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,"Grounding Missed Required Table (contacts, groups)",1588.2,1271.6,549.0,2964.7,6373.5
+31,Provide a table of top sales along with names.,"Calculate and rank the highest-value sales transactions, displaying each sale’s amount along with the associated salesperson’s human name and the client organization’s business name. Sort the results by sale amount in descending order; no specific time period is provided.","SELECT
+so.id AS order_id,
+COALESCE(so.job_name, j.job_name) AS order_name,
+SUM(COALESCE(j.subtotal, 0)) AS revenue
+FROM mavenerp.sales_order AS so
+INNER JOIN mavenerp.oim_jobs AS j
+ON j.job_id = so.job_fk
+WHERE j.deleted_at IS NULL
+AND j.is_cancelled = 0
+AND j.gift_card = 0
+GROUP BY
+so.id,
+COALESCE(so.job_name, j.job_name)
+ORDER BY revenue DESC, so.id ASC
+LIMIT 10","SELECT
+    so.id AS sale_id,
+    so.total AS sale_amount,
+    CONCAT_WS(' ', c.first_name, c.last_name) AS salesperson_name,
+    c.display_name AS client_organization_name
+FROM sales_order AS so
+JOIN oim_jobs AS j
+    ON so.job_fk = j.job_id
+JOIN contacts AS c
+    ON j.sales_rep_fk = c.contact_id
+WHERE c.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+ORDER BY so.total DESC;","[""oim_jobs"", ""sales_order""]",2,"[""ar_tracking_logs"", ""contacts"", ""invoices"", ""oauth_users"", ""oim_jobs"", ""oim_projects"", ""sales_order"", ""tbl_ar_aging_payments""]",sales_order,0.86,1,1.0,0.25,0.4,0.5,0,"[""sales_order.project_fk = oim_projects.project_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""oim_jobs.project_fk = oim_projects.project_id"", ""sales_order.contact_fk = contacts.contact_id"", ""oim_jobs.bill_to_contact_fk = contacts.contact_id"", ""oim_jobs.sales_rep_fk = contacts.contact_id"", ""invoices.job_fk = oim_jobs.job_id"", ""oauth_users.contact_fk = contacts.contact_id""]","[""ar_tracking_logs"", ""tbl_ar_aging_payments"", ""oim_jobs""]","[""contacts"", ""oim_jobs"", ""sales_order""]",1.0,0.6667,0.8,0,1,0,1,0,1,0,Extra Join Added in SQL (contacts),2360.2,1574.1,485.2,2562.9,6982.4
+32,What is the name of the top order?,"Identify the order with the highest total order value and display its order identifier and associated customer or organization name. Return only the top-ranked order, sorted by total value in descending order.","SELECT
+COALESCE(so.job_name, j.job_name) AS order_name
+FROM mavenerp.sales_order AS so
+INNER JOIN mavenerp.oim_jobs AS j
+ON j.job_id = so.job_fk
+WHERE j.deleted_at IS NULL
+AND j.is_cancelled = 0
+AND j.gift_card = 0
+GROUP BY
+so.id,
+COALESCE(so.job_name, j.job_name)
+ORDER BY SUM(COALESCE(j.subtotal, 0)) DESC, so.id ASC
+LIMIT 1","SELECT
+    so.id AS order_id,
+    COALESCE(c.display_name, oj.display_name_bill_to, oj.bill_to) AS customer_or_organization_name,
+    so.total AS total_order_value
+FROM sales_order AS so
+JOIN oim_jobs AS oj
+    ON so.job_fk = oj.job_id
+LEFT JOIN contacts AS c
+    ON so.contact_fk = c.contact_id
+   AND c.deleted_at IS NULL
+WHERE so.total IS NOT NULL
+ORDER BY so.total DESC, so.id ASC
+LIMIT 1;","[""oim_jobs"", ""sales_order""]",2,"[""ar_tracking_logs"", ""contacts"", ""invoices"", ""oim_jobs"", ""sales_order"", ""shopify_cached_orders"", ""tbl_ar_aging_payments""]",sales_order,0.88,1,1.0,0.2857,0.4444,1.0,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id"", ""invoices.job_fk = oim_jobs.job_id"", ""oim_jobs.bill_to_contact_fk = contacts.contact_id""]","[""ar_tracking_logs"", ""tbl_ar_aging_payments""]","[""contacts"", ""oim_jobs"", ""sales_order""]",1.0,0.6667,0.8,0,1,0,1,0,1,1,Extra Join Added in SQL (contacts),1513.3,1311.0,559.0,1946.4,5329.6
+33,Which order has the lowest value?,"Identify the purchase/order transaction with the lowest total monetary value, and display its order identifier and corresponding value. Consider all orders unless a specific date range or other filter is provided.","SELECT `so`.`id` AS `order_id`,
+SUM(`j`.`subtotal`) AS `order_value`
+FROM `mavenerp`.`sales_order` AS `so`
+INNER JOIN `mavenerp`.`oim_jobs` AS `j`
+  ON `j`.`job_id` = `so`.`job_fk`
+LEFT JOIN `mavenerp`.`status` AS `s`
+  ON `j`.`status_fk` = `s`.`status_id`
+WHERE `j`.`deleted_at` IS NULL AND `j`.`is_cancelled` = 0 AND `j`.`gift_card` = 0 AND (`s`.`status_id` IS NULL OR LOWER(`s`.`status_name`) <> LOWER('Alternate'))
+GROUP BY `so`.`id`
+ORDER BY `order_value` ASC,
+`so`.`id` ASC
+LIMIT 1","SELECT
+    id AS order_id,
+    total_cost AS order_value
+FROM purchase_orders
+WHERE deleted_at IS NULL
+ORDER BY total_cost ASC
+LIMIT 1;","[""oim_jobs"", ""sales_order"", ""status""]",3,"[""purchase_order_items"", ""purchase_order_price_charges"", ""purchase_orders"", ""shopify_cached_orders"", ""vendor_invoice_items""]",purchase_orders,0.8,0,0.0,0.0,0.0,0.0,0,"[""purchase_order_price_charges.purchase_order_fk = purchase_orders.purchase_order_id"", ""purchase_order_price_charges.purchase_order_item_fk = purchase_order_items.id"", ""purchase_order_items.purchase_order_fk = purchase_orders.purchase_order_id""]",[],"[""purchase_orders""]",0.0,0.0,0.0,0,1,0,1,0,1,1,"Grounding Missed Required Table (sales_order, status, oim_jobs)",1597.0,2932.5,586.6,1883.2,6999.3
+34,Provide the count and total revenue for this month.,Calculate the number of relevant revenue-generating sales transactions and the sum of their revenue amounts for the current calendar month. Apply a date filter covering the current month and return both metrics.,"SELECT COUNT(*) AS order_count, SUM(j.subtotal) AS total_revenue FROM mavenerp.oim_jobs AS j WHERE j.deleted_at IS NULL AND j.is_cancelled = 0 AND j.gift_card = 0 AND (j.status_fk IS NULL OR j.status_fk <> 'Alternate') AND j.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+LIMIT 1000","SELECT
+    COUNT(*) AS transaction_count,
+    COALESCE(SUM(so.total), 0) AS total_revenue
+FROM sales_order AS so
+WHERE so.created_at >= DATE_FORMAT(CURRENT_DATE, '%Y-%m-01')
+  AND so.created_at < DATE_ADD(DATE_FORMAT(CURRENT_DATE, '%Y-%m-01'), INTERVAL 1 MONTH);","[""oim_jobs""]",1,"[""invoices"", ""oim_jobs"", ""sales_order"", ""sales_order_items"", ""shopify_cached_orders""]",sales_order,0.91,0,1.0,0.2,0.3333,1.0,0,"[""sales_order_items.sales_order_fk = sales_order.id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order_items.job_fk = oim_jobs.job_id""]",[],"[""sales_order""]",0.0,0.0,0.0,0,1,0,1,1,1,0,Synthesis Dropped Grounded Table (oim_jobs),1773.5,1360.7,602.3,2023.5,5760.0
+35,Provide total proposals with revenue for February 2025.,"Calculate the total revenue amount from proposal/quote transactions dated in February 2025, and report the result as the aggregate proposal revenue for that month.","WITH `job_revenue` AS
+(
+           SELECT     `pr`.`proposal_fk`        AS `proposal_id`,
+                      sum(`j`.`subtotal`)       AS `actual_revenue`
+           FROM       `mavenerp`.`oim_projects` AS `pr`
+           INNER JOIN `mavenerp`.`oim_jobs`     AS `j`
+           ON         `j`.`project_fk` = `pr`.`project_id`
+           LEFT JOIN  `mavenerp`.`status` AS `s`
+           ON         `j`.`status_fk` = `s`.`status_id`
+           WHERE      `j`.`is_cancelled` = 0
+           AND        `j`.`gift_card` = 0
+           AND        (
+                                 `s`.`status_id` IS NULL
+                      OR         lower(`s`.`status_name`) <> lower('Alternate'))
+           GROUP BY   `pr`.`proposal_fk`), `filtered_proposals` AS
+(
+           SELECT     `p`.`proposal_id`,
+                      `p`.`is_quoted`,
+                      `p`.`budget`,
+                      `p`.`close_probability`
+           FROM       `mavenerp`.`proposals` AS `p`
+           INNER JOIN `mavenerp`.`groups`    AS `g`
+           ON         `p`.`group_fk` = `g`.`group_id`
+           WHERE      `p`.`parent_id` IS NULL
+           AND        lower(`p`.`type`) = lower('trade')
+           AND        `g`.`is_testing_account` = 0
+           AND        lower(`p`.`status`) <> lower('dead')
+           AND        date_format(`p`.`created_at`, '%Y-%m') = '2025-02')
+SELECT    count(*) AS `total_proposals`,
+          COALESCE(sum(
+          CASE
+                    WHEN lower(`fp`.`is_quoted`) = lower('no') THEN COALESCE(`fp`.`budget`, 0) * (COALESCE(cast(`fp`.`close_probability` AS decimal(15,2)), 0) / 100)
+                    WHEN lower(`fp`.`is_quoted`) = lower('yes') THEN COALESCE(`jr`.`actual_revenue`, 0)
+                    ELSE 0
+          END), 0)             AS `total_revenue`
+FROM      `filtered_proposals` AS `fp`
+LEFT JOIN `job_revenue`        AS `jr`
+ON        `jr`.`proposal_id` = `fp`.`proposal_id`","SELECT
+    COALESCE(SUM(pp.final_price), 0) AS total_proposal_revenue
+FROM proposals AS p
+JOIN proposal_price_tiers AS pp
+    ON pp.proposal_fk = p.proposal_id
+WHERE p.deleted_at IS NULL
+  AND pp.deleted_at IS NULL
+  AND p.created_at >= '2025-02-01'
+  AND p.created_at < '2025-03-01';","[""filtered_proposals"", ""groups"", ""job_revenue"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",7,"[""product_price_tiers"", ""products"", ""proposal_items"", ""proposal_price_tiers"", ""proposals"", ""tiers_charges""]",proposals,0.69,1,0.1429,0.1667,0.1538,0.1429,0,"[""proposal_items.proposal_fk = proposals.proposal_id"", ""proposal_price_tiers.proposal_item_fk = proposal_items.item_id"", ""proposal_price_tiers.proposal_fk = proposals.proposal_id"", ""tiers_charges.proposal_fk = proposals.proposal_id"", ""product_price_tiers.proposal_item_fk = proposal_items.item_id"", ""proposal_price_tiers.product_fk = products.product_id"", ""proposal_items.product_fk = products.product_id"", ""tiers_charges.product_fk = products.product_id""]","[""products""]","[""proposal_price_tiers"", ""proposals""]",0.1429,0.5,0.2222,0,1,0,0,1,1,1,"Grounding Missed Required Table (status, oim_jobs, oim_projects, filtered_proposals, groups, job_revenue)",1764.7,1348.6,484.6,1978.1,5575.9
+36,How many jobs were created yesterday?,"Calculate the count of job records created during yesterday’s calendar date, using the job creation timestamp and excluding records created outside that date.","SELECT COUNT(j.job_id) AS total_jobs FROM mavenerp.oim_jobs AS j LEFT JOIN mavenerp.status AS s ON j.status_fk = s.status_id WHERE j.is_cancelled = 0 AND j.gift_card = 0 AND (s.status_id IS NULL OR LOWER(s.status_name) <> LOWER('Alternate')) AND DATE(j.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+LIMIT 1000","SELECT COUNT(*) AS job_count
+FROM oim_jobs
+WHERE created_at >= CURRENT_DATE - INTERVAL 1 DAY
+  AND created_at < CURRENT_DATE
+  AND deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""aaa_sjh"", ""oim_jobs"", ""oim_jobs_others_view"", ""scheduled_jobs"", ""scheduled_jobs_details""]",oim_jobs,0.56,1,0.5,0.2,0.2857,0.5,0,"[""oim_jobs_others_view.job_fk = oim_jobs.job_id""]",[],"[""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,1,0,Implicit Status Table Omitted (Domain Filter Table),1461.8,1390.3,532.7,1588.3,4973.2
+37,Provide details of jobs created yesterday.,"Identify all job records created on the calendar day immediately preceding today, and provide their relevant job details. Display each job’s identifying information and creation date/time, with results ordered from most recently created to earliest.","SELECT
+j.job_id,
+j.job_name,
+j.created_at
+FROM mavenerp.oim_jobs AS j
+LEFT JOIN mavenerp.status AS s
+ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+AND j.gift_card = 0
+AND (s.status_id IS NULL OR LOWER(s.status_name) <> LOWER('Alternate'))
+AND DATE(j.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+LIMIT 1000","SELECT
+    job_id,
+    job_number,
+    job_name,
+    job_date,
+    created_at,
+    status_fk,
+    customer_id,
+    project_fk,
+    description
+FROM oim_jobs
+WHERE deleted_at IS NULL
+  AND created_at >= CURDATE() - INTERVAL 1 DAY
+  AND created_at < CURDATE()
+ORDER BY created_at DESC;","[""oim_jobs"", ""status""]",2,"[""aaa_sjh"", ""oim_jobs"", ""scheduled_jobs"", ""scheduled_jobs_details"", ""tbl_calendar""]",oim_jobs,0.6,1,0.5,0.2,0.2857,0.5,0,"[""scheduled_jobs_details.scheduled_job_fk = scheduled_jobs.scheduled_job_id""]",[],"[""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,0,0,Implicit Status Table Omitted (Domain Filter Table),1708.9,2676.2,493.7,1861.7,6740.5
+38,How many jobs were created yesterday?,"Calculate the count of job records created during yesterday’s calendar date, based on each job’s creation timestamp.","SELECT COUNT(j.job_id) AS total_jobs FROM mavenerp.oim_jobs AS j LEFT JOIN mavenerp.status AS s ON j.status_fk = s.status_id WHERE j.is_cancelled = 0 AND j.gift_card = 0 AND (s.status_id IS NULL OR LOWER(s.status_name) <> LOWER('Alternate')) AND DATE(j.created_at) = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+LIMIT 1000","SELECT COUNT(*) AS job_count
+FROM oim_jobs
+WHERE created_at >= CURDATE() - INTERVAL 1 DAY
+  AND created_at < CURDATE()
+  AND deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""delivery_services"", ""oim_jobs"", ""oim_jobs_others_view"", ""project_services"", ""proposals"", ""sample_requests"", ""scheduled_jobs"", ""tbl_calendar""]",oim_jobs,0.48,1,0.5,0.125,0.2,0.5,0,"[""oim_jobs_others_view.job_fk = oim_jobs.job_id""]","[""delivery_services"", ""proposals"", ""project_services""]","[""oim_jobs""]",0.5,1.0,0.6667,0,1,0,1,1,1,0,Implicit Status Table Omitted (Domain Filter Table),1443.6,1341.1,568.2,1883.4,5236.3
+39,can you get me top month of sales this year,"Calculate total sales revenue for each month in the current calendar year from completed sales transactions, then identify and return the month with the highest total sales. Include the month and its corresponding sales amount, ranked in descending order by sales.","SELECT DATE_FORMAT(`j`.`created_at`, '%Y-%m') AS `month`,
+SUM(COALESCE(`j`.`subtotal`, 0) + COALESCE(`j`.`artwork_total`, 0) + COALESCE(`j`.`tax_total`, 0) + CASE WHEN COALESCE(`p`.`royalty_bearing`, 0) = 1 THEN COALESCE(`j`.`license_estimate`, 0) ELSE 0 END) AS `total_sales_revenue`
+FROM `mavenerp`.`oim_jobs` AS `j`
+LEFT JOIN `mavenerp`.`proposals` AS `p`
+  ON `j`.`proposal_fk` = `p`.`proposal_id`
+LEFT JOIN `mavenerp`.`status` AS `s`
+  ON `j`.`status_fk` = `s`.`status_id`
+WHERE `j`.`deleted_at` IS NULL AND `j`.`is_cancelled` = 0 AND `j`.`gift_card` = 0 AND (`s`.`status_id` IS NULL OR LOWER(`s`.`status_name`) <> LOWER('Alternate')) AND `j`.`created_at` >= DATE_FORMAT(CURDATE(), '%Y-01-01') AND `j`.`created_at` < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-01-01'), INTERVAL 1 YEAR)
+GROUP BY DATE_FORMAT(`j`.`created_at`, '%Y-%m')
+ORDER BY `total_sales_revenue` DESC","SELECT
+    MONTH(so.created_at) AS month,
+    DATE_FORMAT(so.created_at, '%M') AS month_name,
+    SUM(so.total) AS sales_amount
+FROM sales_order AS so
+JOIN oim_jobs AS oj
+    ON so.job_fk = oj.job_id
+WHERE YEAR(so.created_at) = YEAR(CURDATE())
+  AND so.status_fk IS NOT NULL
+  AND oj.deleted_at IS NULL
+GROUP BY
+    MONTH(so.created_at),
+    DATE_FORMAT(so.created_at, '%M')
+ORDER BY sales_amount DESC
+LIMIT 1;","[""oim_jobs"", ""proposals"", ""status""]",3,"[""invoices"", ""oim_jobs"", ""sales_order"", ""shopify_cached_orders"", ""tbl_calendar""]",sales_order,0.93,0,0.3333,0.2,0.25,0.3333,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""invoices.job_fk = oim_jobs.job_id""]",[],"[""oim_jobs"", ""sales_order""]",0.3333,0.5,0.4,0,1,0,1,1,1,0,"Grounding Missed Required Table (status, proposals)",1942.2,1266.9,496.0,2502.9,6208.0
+40,"tell me yesterday’s opportunities that are quoted and have pending job status, including brand advisor.","Identify opportunities created yesterday that have been quoted and currently have a pending job status, and display each opportunity along with the assigned brand advisor’s human identity/name.","SELECT `x`.`opportunity_id`,
+`x`.`opportunity_number`,
+`x`.`opportunity_title`,
+`x`.`opportunity_created_at`,
+`x`.`job_id`,
+`x`.`job_number`,
+`x`.`job_name`,
+`x`.`current_job_status`,
+`x`.`brand_advisor_id`,
+`x`.`brand_advisor_name`,
+`x`.`brand_advisor_first_name`,
+`x`.`brand_advisor_last_name`
+FROM (SELECT `p`.`proposal_id` AS `opportunity_id`, `p`.`opp_number` AS `opportunity_number`, `p`.`title` AS `opportunity_title`, `p`.`created_at` AS `opportunity_created_at`, `j`.`job_id`, `j`.`job_number`, `j`.`job_name`, `s`.`status_name` AS `current_job_status`, `j`.`sales_rep_fk` AS `brand_advisor_id`, `ba`.`display_name` AS `brand_advisor_name`, `ba`.`first_name` AS `brand_advisor_first_name`, `ba`.`last_name` AS `brand_advisor_last_name`
+FROM `mavenerp`.`proposals` AS `p`
+INNER JOIN `mavenerp`.`oim_jobs` AS `j`
+  ON `j`.`proposal_fk` = `p`.`proposal_id` AND `j`.`deleted_at` IS NULL
+LEFT JOIN `mavenerp`.`status` AS `s`
+  ON `j`.`status_fk` = `s`.`status_id`
+LEFT JOIN `mavenerp`.`contacts` AS `ba`
+  ON `ba`.`contact_id` = `j`.`sales_rep_fk` AND `ba`.`deleted_at` IS NULL
+WHERE `p`.`deleted_at` IS NULL AND `p`.`created_at` >= CURDATE() - INTERVAL 1 DAY AND `p`.`created_at` < CURDATE() AND `p`.`is_quoted` = 1) AS `x`
+WHERE LOWER(`x`.`current_job_status`) = LOWER('pending')
+ORDER BY `x`.`opportunity_created_at` DESC,
+`x`.`job_id` DESC
+LIMIT 1000","SELECT
+    p.opp_number,
+    p.title,
+    p.created_at,
+    p.is_quoted,
+    j.job_status,
+    CONCAT_WS(' ', COALESCE(c.first_name, ''), COALESCE(c.last_name, '')) AS brand_advisor
+FROM proposals AS p
+INNER JOIN oim_jobs AS j
+    ON j.proposal_fk = p.proposal_id
+LEFT JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+WHERE p.created_at >= CURDATE() - INTERVAL 1 DAY
+  AND p.created_at < CURDATE()
+  AND p.is_quoted = 1
+  AND j.job_status = 'pending'
+  AND p.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+ORDER BY p.created_at DESC;","[""contacts"", ""oim_jobs"", ""proposals"", ""status""]",4,"[""contacts"", ""oauth_users"", ""oim_jobs"", ""proposals"", ""quote_requests""]",proposals,0.94,1,0.75,0.6,0.6667,0.75,0,"[""quote_requests.proposal_fk = proposals.proposal_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_jobs.sales_rep_fk = contacts.contact_id"", ""proposals.sales_rep_fk = contacts.contact_id""]",[],"[""contacts"", ""oim_jobs"", ""proposals""]",0.75,1.0,0.8571,0,1,0,1,1,1,0,Implicit Status Table Omitted (Domain Filter Table),2007.9,1543.0,462.2,2745.2,6758.3
+41,Verify proposal_id = 25612 where job status is quoting but shown as pending.,Verify the proposal/quote identified by 25612 and retrieve its associated job/project status to determine whether it is currently “Quoting” while being displayed or recorded as “Pending.” Report the status discrepancy and the relevant proposal/job details.,"SELECT `p`.`proposal_id`,
+`p`.`status` AS `proposal_status`,
+`p`.`is_quoted`,
+`pr`.`project_id`,
+`j`.`job_id`,
+`s`.`status_id`,
+`s`.`status_name` AS `job_status_from_status_table`,
+`s`.`label` AS `job_status_label`,
+`s`.`stage` AS `job_status_stage`
+FROM `mavenerp`.`proposals` AS `p`
+LEFT JOIN `mavenerp`.`oim_projects` AS `pr`
+  ON `pr`.`proposal_fk` = `p`.`proposal_id`
+LEFT JOIN `mavenerp`.`oim_jobs` AS `j`
+  ON `j`.`project_fk` = `pr`.`project_id`
+LEFT JOIN `mavenerp`.`status` AS `s`
+  ON `j`.`status_fk` = `s`.`status_id`
+WHERE `p`.`proposal_id` = 25612
+ORDER BY `pr`.`project_id` ASC,
+`j`.`job_id` ASC","SELECT
+    p.proposal_id,
+    p.title AS proposal_title,
+    p.status AS proposal_status,
+    p.project_fk,
+    pr.project_id,
+    pr.title AS project_title,
+    pr.status_fk AS project_status_id,
+    ps.status_name AS project_status_name,
+    ps.label AS project_status_label,
+    j.job_id,
+    j.job_number,
+    j.job_name,
+    j.status_fk AS job_status_id,
+    js.status_name AS job_status_name,
+    js.label AS job_status_label,
+    j.job_status AS job_status_value,
+    j.created_at AS job_created_at,
+    j.updated_at AS job_updated_at
+FROM proposals AS p
+LEFT JOIN oim_projects AS pr
+    ON pr.project_id = p.project_fk
+   AND pr.deleted_at IS NULL
+LEFT JOIN status AS ps
+    ON ps.status_id = pr.status_fk
+LEFT JOIN oim_jobs AS j
+    ON j.proposal_fk = p.proposal_id
+   AND j.deleted_at IS NULL
+LEFT JOIN status AS js
+    ON js.status_id = j.status_fk
+WHERE p.proposal_id = 25612
+  AND p.deleted_at IS NULL
+ORDER BY j.created_at DESC, j.job_id DESC;","[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",4,"[""module_status_logs"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.96,1,1.0,0.8,0.8889,1.0,0,"[""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_jobs.project_fk = oim_projects.project_id"", ""oim_jobs.status_fk = status.status_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""oim_projects.status_fk = status.status_id"", ""module_status_logs.status_fk = status.status_id""]",[],"[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),4546.2,1495.1,569.3,2925.8,9536.4
+42,How many jobs created yesterday are in pending status?,"Count the job records created yesterday whose current status is “Pending.” Return the total count, with no additional grouping unless needed for context.","SELECT COUNT(j.job_id) AS pending_jobs_created_yesterday
+FROM mavenerp.oim_jobs AS j
+LEFT JOIN mavenerp.status AS s
+ON j.status_fk = s.status_id
+WHERE LOWER(s.status_name) = LOWER('pending')
+AND j.created_at >= CURDATE() - INTERVAL 1 DAY
+AND j.created_at < CURDATE()","SELECT COUNT(*) AS pending_job_count
+FROM oim_jobs AS j
+JOIN status AS s
+  ON j.status_fk = s.status_id
+WHERE j.created_at >= CURDATE() - INTERVAL 1 DAY
+  AND j.created_at < CURDATE()
+  AND s.status_name = 'Pending'
+  AND j.deleted_at IS NULL
+  AND s.deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""job_status_summary"", ""oim_jobs"", ""purchase_orders"", ""scheduled_jobs"", ""status""]",oim_jobs,0.9,1,1.0,0.4,0.5714,1.0,0,"[""oim_jobs.status_fk = status.status_id""]","[""purchase_orders""]","[""oim_jobs"", ""status""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),1659.5,2388.0,503.3,1683.9,6234.7
+43,Provide total sales of yesterday for quoting jobs.,"Calculate the total sales amount from yesterday’s sales transactions associated with quoting jobs, including only transactions dated on the previous calendar day.","SELECT COALESCE(SUM(`so`.`subtotal`), 0) AS `total_sales`
+FROM `mavenerp`.`sales_order` AS `so`
+INNER JOIN `mavenerp`.`oim_jobs` AS `j`
+  ON `j`.`job_id` = `so`.`job_fk`
+INNER JOIN (
+SELECT `x`.`module_id`, `x`.`status_fk`
+FROM `mavenerp`.`module_status_logs` AS `x`
+INNER JOIN (
+SELECT `module_id`, MAX(`created_at`) AS `max_created_at`
+FROM `mavenerp`.`module_status_logs`
+WHERE `created_at` < CURDATE()
+GROUP BY `module_id` ) AS `latest`
+  ON `latest`.`module_id` = `x`.`module_id` AND `latest`.`max_created_at` = `x`.`created_at`
+INNER JOIN `mavenerp`.`status` AS `s`
+  ON `s`.`status_id` = `x`.`status_fk`
+WHERE LOWER(`s`.`status_name`) = LOWER('Quoting') ) AS `q`
+  ON `q`.`module_id` = `j`.`job_id` AND `q`.`status_fk` = `j`.`status_fk`
+WHERE `j`.`is_cancelled` = 0 AND `j`.`gift_card` = 0 AND `so`.`created_at` >= CURDATE() - INTERVAL 1 DAY AND `so`.`created_at` < CURDATE()","SELECT COALESCE(SUM(so.total), 0) AS total_sales
+FROM sales_order AS so
+JOIN oim_jobs AS oj
+  ON so.job_fk = oj.job_id
+JOIN job_types AS jt
+  ON oj.job_type_fk = jt.job_type_id
+WHERE so.created_at >= CURRENT_DATE - INTERVAL 1 DAY
+  AND so.created_at < CURRENT_DATE
+  AND oj.deleted_at IS NULL
+  AND jt.deleted_at IS NULL
+  AND LOWER(jt.job_type) = 'quoting';","[""module_status_logs"", ""oim_jobs"", ""sales_order"", ""status""]",4,"[""contacts"", ""invoices"", ""job_types"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""sales_order""]",sales_order,0.89,1,0.5,0.2857,0.3636,0.5,0,"[""oim_jobs.proposal_fk = proposals.proposal_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""oim_jobs.job_type_fk = job_types.job_type_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""proposals.project_fk = oim_projects.project_id"", ""sales_order.project_fk = oim_projects.project_id""]","[""oim_projects"", ""contacts""]","[""job_types"", ""oim_jobs"", ""sales_order""]",0.5,0.6667,0.5714,0,1,0,1,1,1,1,"Grounding Missed Required Table (module_status_logs, status)",1808.0,1526.6,478.4,2332.1,6145.1
+44,How many jobs were invoiced yesterday and what is the total sales for those jobs?,"Count the jobs that received an invoice yesterday and calculate the total sales amount associated with those invoiced jobs. Return the job count and total sales for that date, with yesterday defined relative to the current business date.","SELECT COUNT(*) AS invoiced_job_count,
+SUM(t.subtotal) AS total_sales_for_invoiced_jobs
+FROM (SELECT j.job_id, j.subtotal
+FROM mavenerp.oim_jobs AS j
+LEFT JOIN mavenerp.status AS s
+  ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0 AND j.gift_card = 0 AND (s.status_id IS NULL OR LOWER(s.status_name) <> LOWER('Alternate')) AND EXISTS (SELECT 1
+FROM mavenerp.invoices AS i
+WHERE i.job_fk = j.job_id AND i.document_date >= CURDATE() - INTERVAL 1 DAY AND i.document_date < CURDATE() AND i.invoice_type = 'invoice')) AS t","SELECT
+    COUNT(DISTINCT i.job_fk) AS job_count,
+    COALESCE(SUM(i.total), 0) AS total_sales
+FROM invoices AS i
+INNER JOIN oim_jobs AS j
+    ON i.job_fk = j.job_id
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND i.document_date >= CURRENT_DATE - INTERVAL 1 DAY
+  AND i.document_date < CURRENT_DATE;","[""invoices"", ""oim_jobs"", ""status""]",3,"[""import_so_logs"", ""invoices"", ""oim_jobs"", ""ravi_testing"", ""sales_order""]",invoices,0.92,1,0.6667,0.4,0.5,0.6667,0,"[""invoices.job_fk = oim_jobs.job_id""]",[],"[""invoices"", ""oim_jobs""]",0.6667,1.0,0.8,0,1,0,0,1,1,1,Implicit Status Table Omitted (Domain Filter Table),2065.8,1559.4,566.8,1783.5,5975.5
+45,How many proposals were created today and how many were quoted?,"Count the proposals created on the current calendar date, and separately count how many of those proposals have been quoted. Report both counts for today, distinguishing total proposals created from proposals that reached quoted status.","SELECT COUNT(p.proposal_id) AS proposals_created_today, SUM(CASE WHEN LOWER(p.is_quoted) = LOWER('yes') THEN 1 ELSE 0 END) AS proposals_quoted_today
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND DATE(p.created_at) = CURRENT_DATE()
+LIMIT 1000;","SELECT
+    COUNT(*) AS total_proposals_created_today,
+    COUNT(CASE WHEN p.is_quoted = 1 THEN 1 END) AS quoted_proposals_today
+FROM proposals AS p
+WHERE p.created_at >= CURDATE()
+  AND p.created_at < CURDATE() + INTERVAL 1 DAY
+  AND p.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""module_status_logs"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""quote_requests"", ""status""]",quote_requests,0.92,0,0.5,0.1667,0.25,0.5,0,"[""quote_requests.proposal_fk = proposals.proposal_id""]","[""oim_projects"", ""oim_jobs""]","[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),1934.9,1380.6,462.7,2087.1,5865.4
+46,Provide the count of open opportunities.,"Count the number of currently open sales opportunities, excluding opportunities marked as closed, won, lost, or otherwise inactive.","SELECT COUNT(p.proposal_id) AS proposals_created_today, SUM(CASE WHEN LOWER(p.is_quoted) = LOWER('yes') THEN 1 ELSE 0 END) AS proposals_quoted_today
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND DATE(p.created_at) = CURRENT_DATE()
+LIMIT 1000;","SELECT COUNT(*) AS open_opportunity_count
+FROM proposals AS p
+LEFT JOIN oim_projects AS op
+  ON p.project_fk = op.project_id
+WHERE p.deleted_at IS NULL
+  AND (op.deleted_at IS NULL OR op.project_id IS NULL)
+  AND p.status IS NOT NULL
+  AND LOWER(p.status) NOT IN ('closed', 'won', 'lost', 'inactive');","[""groups"", ""proposals""]",2,"[""oim_projects"", ""proposals""]",proposals,0.88,1,0.5,0.5,0.5,0.5,0,"[""proposals.project_fk = oim_projects.project_id""]",[],"[""oim_projects"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),2316.1,1367.7,495.1,2393.7,6572.7
+47,What is the total number of team leads?,"Count the distinct team lead personnel records, with each team lead identified and represented by their human name. No date range, grouping, or sorting is specified.","SELECT COUNT(DISTINCT `c`.`contact_id`) AS `total_number_of_team_leads`
+FROM `mavenerp`.`coordinator_assignments` AS `ca`
+INNER JOIN `mavenerp`.`contacts` AS `c`
+  ON `ca`.`team_lead_fk` = `c`.`contact_id`
+WHERE `ca`.`deleted_at` IS NULL AND `ca`.`active_status` = 1 AND `c`.`deleted_at` IS NULL","SELECT COUNT(DISTINCT c.contact_id) AS total_team_leads
+FROM contacts AS c
+WHERE c.deleted_at IS NULL
+  AND EXISTS (
+    SELECT 1
+    FROM groups AS g
+    WHERE g.team_leader_fk = c.contact_id
+      AND g.deleted_at IS NULL
+      AND g.is_testing_account = 0
+  );","[""contacts"", ""coordinator_assignments""]",2,"[""contacts"", ""coordinator_assignments"", ""groups"", ""oim_jobs"", ""oim_jobs_others_view"", ""subgroups""]",coordinator_assignments,0.89,1,1.0,0.3333,0.5,1.0,0,"[""groups.team_leader_fk = contacts.contact_id"", ""subgroups.team_leader_fk = contacts.contact_id"", ""oim_jobs.team_leader_fk = contacts.contact_id"", ""subgroups.group_fk = groups.group_id""]","[""oim_jobs""]","[""contacts"", ""groups""]",0.5,0.5,0.5,0,1,0,1,1,1,1,Synthesis Dropped Grounded Table (coordinator_assignments),1894.6,1402.1,581.0,1941.1,5818.8
+48,How many opportunities are closed?,"Count the number of sales opportunities whose status is closed. Report the total count, with no additional grouping or time filter unless otherwise specified.","SELECT COUNT(`p`.`proposal_id`) AS `closed_opportunities`
+FROM `mavenerp`.`proposals` AS `p`
+INNER JOIN `mavenerp`.`groups` AS `g`
+  ON `g`.`group_id` = `p`.`group_fk`
+WHERE `p`.`parent_id` IS NULL AND LOWER(`p`.`type`) = LOWER('trade') AND `g`.`is_testing_account` = 0 AND LOWER(`p`.`status`) IN (LOWER('won'), LOWER('dead'))","SELECT COUNT(*) AS closed_opportunity_count
+FROM proposals
+WHERE proposals.status = 'closed'
+  AND proposals.deleted_at IS NULL;","[""groups"", ""proposals""]",2,"[""import_so_logs"", ""module_status_logs"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.87,1,0.5,0.1667,0.25,0.5,0,"[""oim_projects.status_fk = status.status_id""]","[""oim_jobs""]","[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),1539.2,1398.4,550.2,1705.4,5193.2
+49,. List all team leads with their names.,Identify all team lead personnel and display each person’s human name.,"SELECT DISTINCT
+c.contact_id AS team_lead_id,
+CONCAT_WS(' ', c.first_name, c.last_name) AS team_lead_name
+FROM mavenerp.coordinator_assignments AS ca
+INNER JOIN mavenerp.contacts AS c
+ON ca.team_lead_fk = c.contact_id
+WHERE ca.deleted_at IS NULL
+AND ca.active_status = 1
+AND c.deleted_at IS NULL
+ORDER BY team_lead_name ASC, team_lead_id ASC
+LIMIT 1000;","SELECT DISTINCT
+    c.contact_id,
+    COALESCE(NULLIF(c.display_name, ''), CONCAT_WS(' ', c.first_name, c.last_name)) AS team_lead_name
+FROM contacts AS c
+LEFT JOIN groups AS g
+    ON g.team_leader_fk = c.contact_id
+    AND g.deleted_at IS NULL
+    AND g.is_testing_account = 0
+LEFT JOIN divisions AS d
+    ON d.team_leader_fk = c.contact_id
+    AND d.deleted_at IS NULL
+LEFT JOIN subgroups AS sg
+    ON sg.team_leader_fk = c.contact_id
+    AND sg.deleted_at IS NULL
+WHERE c.deleted_at IS NULL
+  AND (
+      g.team_leader_fk IS NOT NULL
+      OR d.team_leader_fk IS NOT NULL
+      OR sg.team_leader_fk IS NOT NULL
+  )
+ORDER BY team_lead_name;","[""contacts"", ""coordinator_assignments""]",2,"[""contacts"", ""coordinator_assignments"", ""divisions"", ""groups"", ""subgroups""]",contacts,0.93,1,1.0,0.4,0.5714,1.0,0,"[""divisions.team_leader_fk = contacts.contact_id"", ""groups.team_leader_fk = contacts.contact_id"", ""subgroups.team_leader_fk = contacts.contact_id"", ""subgroups.group_fk = groups.group_id"", ""subgroups.division_fk = divisions.division_id"", ""divisions.group_fk = groups.group_id"", ""contacts.group_fk = groups.group_id""]",[],"[""contacts"", ""divisions"", ""groups"", ""subgroups""]",0.5,0.25,0.3333,0,1,0,1,1,1,0,Synthesis Dropped Grounded Table (coordinator_assignments),1532.2,1309.2,542.0,2717.7,6101.2
+50,List products along with their categories.,"Display each product record with its product name or description and the category assigned to it. Group or organize the results by product and category, without applying any date filter or ranking requirement.","SELECT p.product_id, p.name AS product_name, pc.category_name AS category_name
+FROM mavenerp.products AS p
+INNER JOIN mavenerp.product_categories AS pc
+ON pc.category_id = p.category_fk
+LIMIT 1000;","SELECT
+    p.product_id,
+    p.name AS product_name,
+    p.description,
+    pc.category_id,
+    pc.category_name
+FROM products AS p
+LEFT JOIN product_categories AS pc
+    ON p.category_fk = pc.category_id
+    AND pc.deleted_at IS NULL
+WHERE p.deleted_at IS NULL
+ORDER BY p.name, pc.category_name;","[""product_categories"", ""products""]",2,"[""product_categories"", ""products""]",products,0.98,1,1.0,1.0,1.0,1.0,1,"[""products.category_fk = product_categories.category_id""]",[],"[""product_categories"", ""products""]",1.0,1.0,1.0,1,1,0,0,1,0,0,Accurate (Exact Table & Structural Match),2022.7,1392.6,477.2,1874.4,5767.0
+51,Show the trend of total open opportunities today by day.,"Calculate the daily trend of the total monetary value of currently open sales opportunities as of today, using opportunity records and their associated amounts. Group results by calendar day, include each day through today, and display the values in chronological order.","WITH RECURSIVE hours AS (
+SELECT 0 AS hour_num
+UNION ALL
+SELECT hour_num + 1
+FROM hours
+WHERE hour_num < 23
+),
+open_opportunities AS (
+SELECT
+HOUR(CONVERT_TZ(p.created_at, 'UTC', 'America/Chicago')) AS hour_num,
+COUNT(*) AS open_opportunities
+FROM proposals p
+INNER JOIN groups g
+ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND LOWER(p.status) = LOWER('open')
+AND DATE(CONVERT_TZ(p.created_at, 'UTC', 'America/Chicago')) = DATE(CONVERT_TZ(UTC_TIMESTAMP(), 'UTC', 'America/Chicago'))
+GROUP BY HOUR(CONVERT_TZ(p.created_at, 'UTC', 'America/Chicago'))
+)
+SELECT
+hours.hour_num AS hour,
+COALESCE(open_opportunities.open_opportunities, 0) AS open_opportunities
+FROM hours
+LEFT JOIN open_opportunities
+ON hours.hour_num = open_opportunities.hour_num
+ORDER BY hours.hour_num
+LIMIT 1000;","SELECT
+    c.date,
+    COALESCE(SUM(ps.project_revenue), 0) AS total_open_opportunity_value
+FROM tbl_calendar AS c
+LEFT JOIN proposals AS p
+    ON p.deleted_at IS NULL
+LEFT JOIN proposal_stats AS ps
+    ON ps.proposal_fk = p.proposal_id
+   AND ps.created_at < c.date + INTERVAL 1 DAY
+WHERE c.date <= CURDATE()
+  AND p.status NOT IN ('Closed Won', 'Closed Lost')
+GROUP BY c.date
+ORDER BY c.date;","[""groups"", ""hours"", ""open_opportunities"", ""proposals""]",4,"[""proposal_stats"", ""proposals"", ""tbl_calendar""]",tbl_calendar,0.63,0,0.25,0.3333,0.2857,0.25,0,"[""proposal_stats.proposal_fk = proposals.proposal_id""]",[],"[""proposal_stats"", ""proposals"", ""tbl_calendar""]",0.25,0.3333,0.2857,0,1,0,0,0,1,0,"Grounding Missed Required Table (open_opportunities, hours, groups)",2156.3,1630.7,507.3,2397.4,6691.7
+52,Show open proposals today by sales representative or owner.,"Count and display all proposals that are currently open as of today, grouped by the responsible sales representative or owner, identifying each person by their name. Sort the results by proposal count, highest first.","SELECT
+COALESCE(CAST(p.sales_rep_fk AS CHAR), CAST(p.created_by AS CHAR), 'Unassigned') AS sales_representative_or_owner,
+COUNT(p.proposal_id) AS total_open_proposals
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND LOWER(p.status) = LOWER('open')
+AND DATE(p.created_at) = DATE(CURRENT_TIMESTAMP - INTERVAL 5 HOUR)
+GROUP BY COALESCE(CAST(p.sales_rep_fk AS CHAR), CAST(p.created_by AS CHAR), 'Unassigned')
+ORDER BY total_open_proposals DESC
+LIMIT 1000;","SELECT
+    c.display_name AS sales_representative,
+    COUNT(*) AS proposal_count
+FROM proposals AS p
+JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+WHERE p.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+  AND p.status = 'Open'
+  AND p.created_at >= CURDATE()
+  AND p.created_at < CURDATE() + INTERVAL 1 DAY
+GROUP BY c.contact_id, c.display_name
+ORDER BY proposal_count DESC;","[""groups"", ""proposals""]",2,"[""contacts"", ""deposit_payments"", ""messages"", ""oauth_users"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""purchase_orders"", ""sales_order"", ""status""]",proposals,0.98,1,0.5,0.1,0.1667,0.5,0,"[""proposals.sales_rep_fk = contacts.contact_id""]","[""oim_jobs"", ""oim_projects"", ""purchase_orders"", ""sales_order"", ""deposit_payments"", ""messages""]","[""contacts"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),1757.7,62717.6,607.1,2450.4,67532.7
+53,Break down open proposals today by owner name and compare with closed proposals.,"Calculate the count of proposals by owner, displaying each owner’s human name, for proposals that are open as of today and compare those results with proposals closed today. Group the results by owner and proposal status, with counts clearly separated for open versus closed proposals.","SELECT
+COALESCE(ooj.sales_rep_name, CONCAT('Owner #', p.sales_rep_fk)) AS owner_name,
+CASE
+WHEN LOWER(p.status) = LOWER('open') THEN 'open'
+WHEN LOWER(p.status) IN (LOWER('won'), LOWER('dead'), LOWER('closed')) THEN 'closed'
+END AS proposal_status,
+COUNT(p.proposal_id) AS proposal_count
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+LEFT JOIN mavenerp.oim_jobs AS oj
+ON oj.proposal_fk = p.proposal_id
+LEFT JOIN mavenerp.oim_jobs_others_view AS ooj
+ON ooj.job_fk = oj.job_id
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND DATE(p.created_at) = CURDATE()
+AND (
+LOWER(p.status) = LOWER('open')
+OR LOWER(p.status) IN (LOWER('won'), LOWER('dead'), LOWER('closed'))
+)
+GROUP BY
+COALESCE(ooj.sales_rep_name, CONCAT('Owner #', p.sales_rep_fk)),
+CASE
+WHEN LOWER(p.status) = LOWER('open') THEN 'open'
+WHEN LOWER(p.status) IN (LOWER('won'), LOWER('dead'), LOWER('closed')) THEN 'closed'
+END
+LIMIT 1000;","SELECT
+    COALESCE(NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), ''), c.display_name) AS owner_name,
+    CASE
+        WHEN p.status = 'open' THEN 'open'
+        WHEN p.status = 'closed' THEN 'closed'
+    END AS proposal_status,
+    COUNT(*) AS proposal_count
+FROM proposals AS p
+INNER JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+WHERE p.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+  AND (
+      (p.status = 'open' AND p.created_at >= CURDATE() AND p.created_at < CURDATE() + INTERVAL 1 DAY)
+      OR
+      (p.status = 'closed' AND p.updated_at >= CURDATE() AND p.updated_at < CURDATE() + INTERVAL 1 DAY)
+  )
+GROUP BY
+    owner_name,
+    proposal_status
+ORDER BY
+    owner_name,
+    proposal_status;","[""groups"", ""oim_jobs"", ""oim_jobs_others_view"", ""proposals""]",4,"[""contacts"", ""oauth_users"", ""proposals""]",proposals,0.95,1,0.25,0.3333,0.2857,0.25,0,"[""proposals.sales_rep_fk = contacts.contact_id"", ""proposals.contact_fk = contacts.contact_id""]",[],"[""contacts"", ""proposals""]",0.25,0.5,0.3333,0,1,0,1,1,0,0,"Grounding Missed Required Table (oim_jobs_others_view, groups, oim_jobs)",2173.4,1934.9,428.6,3279.9,7816.8
+54,Show open and closed proposals today by owner name for the top 5 owners.,"Count proposals created today, grouped by proposal owner and status (open versus closed), displaying each owner’s human name. Rank owners by their total proposal count for today and return the top five owners, with results organized by descending total count.","SELECT
+owner_name,
+SUM(open_count) AS open_proposals,
+SUM(closed_count) AS closed_proposals,
+SUM(open_count + closed_count) AS total_proposals
+FROM (
+SELECT
+c.display_name AS owner_name,
+CASE WHEN LOWER(p.status) = 'open' THEN COUNT() ELSE 0 END AS open_count,
+CASE WHEN LOWER(p.status) = 'closed' THEN COUNT() ELSE 0 END AS closed_count
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.contacts AS c
+ON p.sales_rep_fk = c.sales_rep_fk
+WHERE p.created_at >= CURDATE()
+AND p.created_at < CURDATE() + INTERVAL 1 DAY
+AND p.sales_rep_fk IS NOT NULL
+AND LOWER(p.status) IN ('open', 'closed')
+GROUP BY c.display_name, LOWER(p.status)
+) AS x
+GROUP BY owner_name
+ORDER BY total_proposals DESC, owner_name ASC
+LIMIT 5","SELECT
+    COALESCE(NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), ''), c.display_name) AS owner_name,
+    CASE
+        WHEN p.status IN ('open', 'closed') THEN p.status
+        ELSE 'open'
+    END AS proposal_status,
+    COUNT(*) AS proposal_count,
+    totals.total_count
+FROM proposals AS p
+JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+JOIN (
+    SELECT
+        p2.sales_rep_fk,
+        COUNT(*) AS total_count
+    FROM proposals AS p2
+    WHERE p2.created_at >= CURDATE()
+      AND p2.created_at < CURDATE() + INTERVAL 1 DAY
+      AND p2.deleted_at IS NULL
+    GROUP BY p2.sales_rep_fk
+    ORDER BY total_count DESC
+    LIMIT 5
+) AS totals
+    ON totals.sales_rep_fk = p.sales_rep_fk
+WHERE p.created_at >= CURDATE()
+  AND p.created_at < CURDATE() + INTERVAL 1 DAY
+  AND p.deleted_at IS NULL
+GROUP BY
+    p.sales_rep_fk,
+    owner_name,
+    proposal_status,
+    totals.total_count
+ORDER BY
+    totals.total_count DESC,
+    owner_name,
+    proposal_status;","[""contacts"", ""proposals""]",2,"[""contacts"", ""deposit_payments"", ""messages"", ""oauth_users"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""purchase_orders"", ""sales_order"", ""status""]",proposals,0.94,1,1.0,0.2,0.3333,1.0,0,"[""proposals.sales_rep_fk = contacts.contact_id"", ""proposals.contact_fk = contacts.contact_id""]","[""oim_jobs"", ""oim_projects"", ""purchase_orders"", ""sales_order"", ""deposit_payments"", ""messages""]","[""contacts"", ""proposals""]",1.0,1.0,1.0,1,1,0,0,1,1,0,Accurate (Exact Table & Structural Match),1790.7,4350.8,861.7,4256.5,11259.7
+55,Open opportunities for this month,"Identify and count opportunities that are currently open and have a relevant date within the current calendar month. Display the total count, optionally grouped by opportunity owner or organization, and sort by the count in descending order if rankings are requested.","SELECT COUNT(p.proposal_id) AS open_opportunities
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND LOWER(p.status) = LOWER('open')
+AND p.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+AND p.created_at < DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')
+LIMIT 1000","SELECT
+    COUNT(DISTINCT p.proposal_id) AS open_opportunity_count
+FROM proposals AS p
+LEFT JOIN oim_projects AS op
+    ON op.proposal_fk = p.proposal_id
+    AND op.deleted_at IS NULL
+WHERE p.deleted_at IS NULL
+  AND LOWER(p.status) IN ('open', 'opened')
+  AND COALESCE(op.event_date, p.event_date) >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+  AND COALESCE(op.event_date, p.event_date) < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH);","[""groups"", ""proposals""]",2,"[""contacts"", ""oim_projects"", ""proposals"", ""tbl_calendar""]",proposals,0.87,1,0.5,0.25,0.3333,0.5,0,"[""oim_projects.sales_rep_fk = contacts.contact_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""oim_projects.contact_fk = contacts.contact_id"", ""proposals.sales_rep_fk = contacts.contact_id"", ""proposals.contact_fk = contacts.contact_id""]",[],"[""oim_projects"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),1910.9,2613.0,550.3,2312.5,7386.7
+56,Break down total open opportunities by sales stage.,"Calculate the total count or value of currently open sales opportunities, grouped by sales stage, and display each stage with its corresponding total. Exclude closed or otherwise inactive opportunities.","SELECT COALESCE(NULLIF(TRIM(CAST(`j`.`status_fk` AS CHAR)), ''), 'Not quoted') AS `sales_stage`,
+COUNT(DISTINCT `p`.`proposal_id`) AS `open_opportunities`
+FROM `mavenerp`.`proposals` AS `p`
+INNER JOIN `mavenerp`.`groups` AS `g`
+  ON `p`.`group_fk` = `g`.`group_id`
+LEFT JOIN `mavenerp`.`oim_projects` AS `j`
+  ON `j`.`proposal_fk` = `p`.`proposal_id`
+WHERE `p`.`parent_id` IS NULL AND LOWER(`p`.`type`) = LOWER('trade') AND `g`.`is_testing_account` = 0 AND LOWER(`p`.`status`) = LOWER('open')
+GROUP BY COALESCE(NULLIF(TRIM(CAST(`j`.`status_fk` AS CHAR)), ''), 'Not quoted')
+ORDER BY `open_opportunities` DESC,
+`sales_stage` ASC","SELECT
+    s.stage AS sales_stage,
+    COUNT(DISTINCT p.proposal_id) AS total_open_opportunities
+FROM proposals AS p
+JOIN oim_projects AS op
+    ON op.proposal_fk = p.proposal_id
+JOIN status AS s
+    ON op.status_fk = s.status_id
+WHERE p.deleted_at IS NULL
+  AND op.deleted_at IS NULL
+  AND s.deleted_at IS NULL
+  AND COALESCE(s.disabled, 0) = 0
+  AND LOWER(COALESCE(s.stage, '')) NOT IN ('closed', 'won', 'lost')
+GROUP BY s.stage
+ORDER BY total_open_opportunities DESC, s.stage;","[""groups"", ""oim_projects"", ""proposals""]",3,"[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.6,1,0.6667,0.5,0.5714,0.6667,0,"[""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""oim_projects.status_fk = status.status_id"", ""oim_jobs.status_fk = status.status_id"", ""oim_jobs.proposal_fk = proposals.proposal_id""]","[""oim_projects"", ""oim_jobs""]","[""oim_projects"", ""proposals"", ""status""]",0.6667,0.6667,0.6667,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2693.5,1596.3,564.5,2846.6,7700.9
+57,Provide proposal status details.,"Provide details for each proposal/quote, including its identifying information, current status, and relevant proposal attributes. Include the proposal date and sort the results chronologically or by status as appropriate.","SELECT COALESCE(s.status_name, p.status) AS proposal_status,
+s.label AS status_label,
+s.stage AS status_stage,
+COUNT(*) AS proposal_volume
+FROM mavenerp.proposals AS p
+LEFT JOIN mavenerp.status AS s
+ON LOWER(p.status) = LOWER(s.status_name)
+GROUP BY COALESCE(s.status_name, p.status), s.label, s.stage
+ORDER BY proposal_volume DESC, proposal_status ASC
+LIMIT 1000;","SELECT
+    p.proposal_id,
+    p.opp_number,
+    p.title,
+    p.purpose,
+    p.proposal_type,
+    p.type,
+    p.status AS proposal_status_id,
+    s.status_name,
+    s.label AS status_label,
+    s.stage AS status_stage,
+    s.color AS status_color,
+    s.background_color AS status_background_color,
+    p.created_at AS proposal_date,
+    p.event_date,
+    p.budget,
+    p.product_type,
+    p.is_quoted,
+    p.is_locked,
+    p.opportunity_priority,
+    p.close_probability,
+    p.is_repeat_order,
+    p.repeat_order_number,
+    p.royalty_bearing,
+    p.royalty_bearing_type,
+    p.total_margin,
+    p.charge_type_value,
+    p.campaign_code,
+    p.project_fk,
+    op.project_id,
+    op.title AS project_title,
+    op.status_fk AS project_status_id,
+    COUNT(DISTINCT j.job_id) AS job_count
+FROM proposals AS p
+LEFT JOIN status AS s
+    ON s.status_id = p.status
+    AND s.deleted_at IS NULL
+LEFT JOIN oim_projects AS op
+    ON op.project_id = p.project_fk
+    AND op.proposal_fk = p.proposal_id
+    AND op.deleted_at IS NULL
+LEFT JOIN oim_jobs AS j
+    ON j.proposal_fk = p.proposal_id
+    AND j.deleted_at IS NULL
+WHERE p.deleted_at IS NULL
+GROUP BY
+    p.proposal_id,
+    p.opp_number,
+    p.title,
+    p.purpose,
+    p.proposal_type,
+    p.type,
+    p.status,
+    s.status_name,
+    s.label,
+    s.stage,
+    s.color,
+    s.background_color,
+    p.created_at,
+    p.event_date,
+    p.budget,
+    p.product_type,
+    p.is_quoted,
+    p.is_locked,
+    p.opportunity_priority,
+    p.close_probability,
+    p.is_repeat_order,
+    p.repeat_order_number,
+    p.royalty_bearing,
+    p.royalty_bearing_type,
+    p.total_margin,
+    p.charge_type_value,
+    p.campaign_code,
+    p.project_fk,
+    op.project_id,
+    op.title,
+    op.status_fk
+ORDER BY p.created_at ASC, s.order_by ASC, p.proposal_id ASC;","[""proposals"", ""status""]",2,"[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",proposals,0.95,1,1.0,0.5,0.6667,1.0,0,"[""oim_projects.proposal_fk = proposals.proposal_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_projects.status_fk = status.status_id""]","[""oim_projects"", ""oim_jobs""]","[""oim_jobs"", ""oim_projects"", ""proposals"", ""status""]",1.0,0.5,0.6667,0,1,0,0,1,1,0,"Extra Join Added in SQL (oim_projects, oim_jobs)",1581.4,1626.8,461.9,5015.4,8685.5
+58,Show monthly cancelled job trend for this year.,"Calculate the monthly count of cancelled job transactions during the current calendar year, grouped by cancellation month, and display the results chronologically to show the trend over time.","SELECT DATE_FORMAT(j.cancelled_date, '%Y-%m') AS month,
+COUNT(j.job_id) AS cancelled_job_count
+FROM mavenerp.oim_jobs AS j
+WHERE j.deleted_at IS NULL AND j.is_cancelled = TRUE AND j.cancelled_date IS NOT NULL AND YEAR(j.cancelled_date) = YEAR(CURDATE())
+GROUP BY DATE_FORMAT(j.cancelled_date, '%Y-%m')
+ORDER BY month ASC","SELECT
+    YEAR(cancelled_date) AS cancellation_year,
+    MONTH(cancelled_date) AS cancellation_month,
+    DATE_FORMAT(cancelled_date, '%Y-%m') AS cancellation_month_label,
+    COUNT(*) AS cancelled_job_count
+FROM oim_jobs
+WHERE is_cancelled = 1
+  AND cancelled_date >= MAKEDATE(YEAR(CURDATE()), 1)
+  AND cancelled_date < MAKEDATE(YEAR(CURDATE()) + 1, 1)
+  AND deleted_at IS NULL
+GROUP BY
+    YEAR(cancelled_date),
+    MONTH(cancelled_date),
+    DATE_FORMAT(cancelled_date, '%Y-%m')
+ORDER BY
+    cancellation_year,
+    cancellation_month;","[""oim_jobs""]",1,"[""job_status_summary"", ""module_status_logs"", ""oim_jobs"", ""status"", ""tbl_calendar""]",oim_jobs,0.83,1,1.0,0.2,0.3333,1.0,0,"[""oim_jobs.status_fk = status.status_id"", ""module_status_logs.status_fk = status.status_id"", ""job_status_summary.status_fk = status.status_id""]",[],"[""oim_jobs""]",1.0,1.0,1.0,1,1,0,1,1,1,1,Accurate (Exact Table & Structural Match),1668.9,1503.4,528.9,2639.4,6340.7
+59,Show month-wise revenue.,"Calculate total revenue from completed sales transactions, grouped by calendar month based on the transaction date, and display each month with its corresponding revenue. Sort the results chronologically by month.","SELECT
+DATE_FORMAT(j.created_at, '%Y-%m') AS month,
+SUM(j.subtotal) AS revenue
+FROM mavenerp.oim_jobs AS j
+LEFT JOIN mavenerp.status AS s
+ON j.status_fk = s.status_id
+WHERE j.is_cancelled = 0
+AND j.gift_card = 0
+AND (s.status_id IS NULL OR LOWER(s.status_name) <> LOWER('Alternate'))
+GROUP BY DATE_FORMAT(j.created_at, '%Y-%m')
+ORDER BY month ASC
+LIMIT 1000;","SELECT
+    DATE_FORMAT(so.created_at, '%Y-%m') AS month,
+    SUM(so.total) AS revenue
+FROM sales_order AS so
+JOIN oim_jobs AS oj
+    ON so.job_fk = oj.job_id
+WHERE oj.deleted_at IS NULL
+GROUP BY DATE_FORMAT(so.created_at, '%Y-%m')
+ORDER BY month;","[""oim_jobs"", ""status""]",2,"[""invoices"", ""oim_jobs"", ""sales_order"", ""shopify_cached_orders""]",sales_order,0.89,0,0.5,0.25,0.3333,0.5,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""invoices.job_fk = oim_jobs.job_id""]",[],"[""oim_jobs"", ""sales_order""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (status),1569.5,1847.5,491.4,1804.1,5712.5
+60,How many sales order we received in last one month?,"Calculate the total count of sales orders received during the one-month period immediately preceding today, using each order as a single transaction and excluding orders outside that date range.","SELECT COUNT(so.id) AS sales_orders_received_count
+FROM sales_order AS so
+WHERE so.created_at >= CURDATE() - INTERVAL 1 MONTH
+AND so.created_at < CURDATE()
+LIMIT 1000;","SELECT COUNT(*) AS sales_order_count
+FROM sales_order
+WHERE created_at >= DATE_SUB(CURDATE(), INTERVAL 1 MONTH)
+  AND created_at < CURDATE();","[""sales_order""]",1,"[""delivery_services"", ""oim_jobs"", ""project_services"", ""proposals"", ""sales_order"", ""sample_requests"", ""shopify_cached_orders""]",sales_order,0.98,1,1.0,0.1429,0.25,1.0,0,"[""sales_order.job_fk = oim_jobs.job_id""]","[""delivery_services"", ""proposals"", ""project_services""]","[""sales_order""]",1.0,1.0,1.0,1,1,0,1,1,1,0,Accurate (Exact Table & Structural Match),1793.0,1536.1,479.8,1673.1,5482.0
+61,how many open opportunities we have overall?,"Calculate the total count of currently open sales opportunities across the entire business, with no grouping by person, organization, product, or other dimension.","SELECT COUNT(p.proposal_id) AS open_opportunities
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND LOWER(p.status) = LOWER('open')
+LIMIT 1000","SELECT COUNT(*) AS open_opportunities
+FROM proposals
+WHERE proposals.deleted_at IS NULL
+  AND proposals.status = 'open';","[""groups"", ""proposals""]",2,"[""oim_projects"", ""proposals""]",proposals,0.89,1,0.5,0.5,0.5,0.5,0,"[""oim_projects.proposal_fk = proposals.proposal_id""]",[],"[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),2300.5,1319.8,518.9,1479.9,5619.1
+62,List all contact,"Identify and list all contact records, displaying each contact’s human identity/name and relevant contact details. Include all available contacts without date filtering or ranking unless otherwise specified.","SELECT c.contact_id, c.display_name, c.first_name, c.last_name, c.email, c.mobile, c.office_line, c.job_title, c.status, c.group_fk, c.created_at, c.updated_at
+FROM mavenerp.contacts AS c
+WHERE c.deleted_at IS NULL
+LIMIT 1000;","SELECT
+    c.contact_id,
+    COALESCE(NULLIF(c.display_name, ''), CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name,
+    c.salutation,
+    c.first_name,
+    c.last_name,
+    c.email,
+    c.job_title,
+    c.address1,
+    c.address2,
+    c.city,
+    c.state_fk,
+    c.country_fk,
+    c.zipcode,
+    c.office_line,
+    c.ext,
+    c.mobile,
+    c.fax,
+    c.status,
+    c.created_at,
+    c.updated_at
+FROM contacts AS c
+LEFT JOIN addresses AS a
+    ON a.contact_fk = c.contact_id
+   AND a.deleted_at IS NULL
+WHERE c.deleted_at IS NULL
+ORDER BY contact_name, c.contact_id;","[""contacts""]",1,"[""addresses"", ""contacts""]",contacts,0.98,1,1.0,0.5,0.6667,1.0,0,"[""addresses.contact_fk = contacts.contact_id""]",[],"[""addresses"", ""contacts""]",1.0,0.5,0.6667,0,1,0,1,1,0,0,Extra Join Added in SQL (addresses),2463.2,1488.9,536.2,2654.8,7143.1
+63,Can you tell the total count of open and quoted opportunity?,"Calculate the total number of opportunity records whose status is either open or quoted, without restricting the result to a specific time period.","SELECT COUNT(*) AS `open_and_quoted_opportunities_count`
+FROM (SELECT `p`.`proposal_id`
+FROM `mavenerp`.`proposals` AS `p`
+INNER JOIN `mavenerp`.`groups` AS `g`
+  ON `p`.`group_fk` = `g`.`group_id`
+WHERE `p`.`parent_id` IS NULL AND LOWER(`p`.`type`) = LOWER('trade') AND `g`.`is_testing_account` = 0 AND LOWER(`p`.`status`) = LOWER('open')
+UNION
+SELECT `p`.`proposal_id`
+FROM `mavenerp`.`proposals` AS `p`
+INNER JOIN `mavenerp`.`groups` AS `g`
+  ON `p`.`group_fk` = `g`.`group_id`
+WHERE `p`.`parent_id` IS NULL AND LOWER(`p`.`type`) = LOWER('trade') AND `g`.`is_testing_account` = 0 AND LOWER(`p`.`is_quoted`) = LOWER('yes')) AS `u`","SELECT COUNT(*) AS total_open_and_quoted_opportunities
+FROM proposals
+WHERE proposals.deleted_at IS NULL
+  AND proposals.status IN ('open', 'quoted');","[""groups"", ""proposals""]",2,"[""module_status_logs_summary"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""quote_requests"", ""status""]",proposals,0.79,1,0.5,0.1667,0.25,0.5,0,"[""oim_projects.status_fk = status.status_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_projects.proposal_fk = proposals.proposal_id""]","[""oim_jobs""]","[""proposals""]",0.5,1.0,0.6667,0,1,0,0,1,1,1,Grounding Missed Required Table (groups),1634.4,1253.4,574.8,1520.0,4982.7
+64,what's our YTD invoicing look like?,"Calculate the total invoiced amount from the start of the current calendar year through today, based on completed billing transactions. Present the result as a year-to-date summary, optionally including a time-based breakdown to show invoicing trends.","SELECT SUM(i.total) AS invoiced_amount
+FROM mavenerp.invoices AS i
+WHERE i.invoice_type = 'invoice'
+AND i.document_date >= DATE_FORMAT(CURRENT_DATE, '%Y-01-01')
+AND i.document_date <= CURRENT_DATE
+LIMIT 1000","SELECT
+    YEAR(CURDATE()) AS invoice_year,
+    COALESCE(SUM(i.total), 0) AS ytd_invoiced_amount,
+    COUNT(DISTINCT i.invoice_id) AS ytd_invoice_count
+FROM invoices AS i
+INNER JOIN oim_jobs AS j
+    ON i.job_fk = j.job_id
+WHERE i.document_date >= MAKEDATE(YEAR(CURDATE()), 1)
+  AND i.document_date <= CURDATE()
+  AND i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND COALESCE(j.is_cancelled, 0) = 0
+  AND COALESCE(i.payment_status, '') NOT IN ('void', 'cancelled');","[""invoices""]",1,"[""invoices"", ""oim_jobs"", ""sales_order"", ""tbl_calendar""]",invoices,0.93,1,1.0,0.25,0.4,1.0,0,"[""invoices.job_fk = oim_jobs.job_id""]","[""oim_jobs""]","[""invoices"", ""oim_jobs""]",1.0,0.5,0.6667,0,1,0,1,1,1,0,Extra Join Added in SQL (oim_jobs),1878.2,1276.2,499.6,2385.3,6039.4
+65,what are mtd sales for this month?,"Calculate the total sales amount from completed sales transactions dated from the first day of the current month through today, representing month-to-date (MTD) sales.","SELECT SUM(j.subtotal) AS total_revenue FROM mavenerp.oim_jobs AS j WHERE j.deleted_at IS NULL AND j.is_cancelled = 0 AND j.gift_card = 0 AND (SELECT s.status_name FROM mavenerp.status AS s WHERE s.status_id = j.status_fk) IS NULL OR LOWER((SELECT s.status_name FROM mavenerp.status AS s WHERE s.status_id = j.status_fk)) <> LOWER('Alternate') AND j.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01') AND j.created_at < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)
+LIMIT 1000","SELECT COALESCE(SUM(so.total), 0) AS mtd_sales
+FROM sales_order AS so
+JOIN oim_jobs AS oj
+  ON so.job_fk = oj.job_id
+WHERE so.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+  AND so.created_at < CURDATE() + INTERVAL 1 DAY
+  AND oj.deleted_at IS NULL;","[""oim_jobs"", ""status""]",2,"[""invoices"", ""oim_jobs"", ""sales_order"", ""shopify_cached_orders""]",sales_order,0.93,0,0.5,0.25,0.3333,0.5,0,"[""sales_order.job_fk = oim_jobs.job_id""]",[],"[""oim_jobs"", ""sales_order""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (status),1883.5,2372.7,582.3,2105.8,6944.2
+66,using invoiced sales less sales taxes please show me sales by brand advisor vs budget,"Calculate net invoiced sales, excluding sales taxes, and compare the result with budget. Group and display the comparison by each brand advisor, identifying each person by their human name, with the relevant time period and variance or performance against budget shown.","SELECT base.brand_advisor,
+SUM(base.sales_total) AS sales_total,
+SUM(base.budget_amount) AS budget_amount,
+SUM(base.sales_total) - SUM(base.budget_amount) AS variance_to_budget,
+CASE WHEN SUM(base.budget_amount) = 0 THEN NULL ELSE SUM(base.sales_total) / SUM(base.budget_amount) END AS attainment_ratio
+FROM (
+SELECT j.sales_rep_fk AS brand_advisor, SUM( COALESCE(i.sub_total, 0) + COALESCE(i.artwork_total, 0) + COALESCE(i.tax_total, 0) + CASE WHEN COALESCE(i.is_royalty_checked, 0) = 1 THEN COALESCE(i.license_estimate, 0) ELSE 0 END ) AS sales_total, 0 AS budget_amount
+FROM `mavenerp`.`invoices` AS i
+INNER JOIN `mavenerp`.`oim_jobs` AS j
+  ON i.job_fk = j.job_id
+WHERE i.deleted_at IS NULL AND i.invoice_type = 'invoice' AND j.deleted_at IS NULL AND j.is_cancelled = 0 AND j.gift_card = 0
+GROUP BY j.sales_rep_fk
+UNION ALL
+SELECT srm.sales_rep_fk AS brand_advisor, 0 AS sales_total, SUM(COALESCE(srm.target, 0)) AS budget_amount
+FROM `mavenerp`.`sales_rep_monthly_targets` AS srm
+INNER JOIN `mavenerp`.`groups` AS g
+  ON g.group_id = srm.group_fk
+WHERE srm.deleted_at IS NULL AND g.is_testing_account = 0
+GROUP BY srm.sales_rep_fk ) AS base
+GROUP BY base.brand_advisor
+ORDER BY base.brand_advisor","SELECT
+    c.contact_id AS brand_advisor_id,
+    COALESCE(
+        NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), ''),
+        c.display_name
+    ) AS brand_advisor_name,
+    YEAR(i.document_date) AS sales_year,
+    SUM(COALESCE(i.sub_total, 0) - COALESCE(i.tax_total, 0)) AS net_invoiced_sales,
+    SUM(COALESCE(b.budget_amount, 0)) AS budget,
+    SUM(COALESCE(i.sub_total, 0) - COALESCE(i.tax_total, 0))
+        - SUM(COALESCE(b.budget_amount, 0)) AS variance,
+    CASE
+        WHEN SUM(COALESCE(b.budget_amount, 0)) = 0 THEN NULL
+        ELSE
+            SUM(COALESCE(i.sub_total, 0) - COALESCE(i.tax_total, 0))
+            / SUM(COALESCE(b.budget_amount, 0)) * 100
+    END AS budget_attainment_percentage
+FROM invoices AS i
+INNER JOIN oim_jobs AS j
+    ON j.job_id = i.job_fk
+INNER JOIN contacts AS c
+    ON c.contact_id = j.sales_rep_fk
+LEFT JOIN (
+    SELECT
+        bd.sales_rep_fk,
+        bd.year,
+        SUM(
+            COALESCE(bd.january, 0) +
+            COALESCE(bd.february, 0) +
+            COALESCE(bd.march, 0) +
+            COALESCE(bd.april, 0) +
+            COALESCE(bd.may, 0) +
+            COALESCE(bd.june, 0) +
+            COALESCE(bd.july, 0) +
+            COALESCE(bd.august, 0) +
+            COALESCE(bd.september, 0) +
+            COALESCE(bd.october, 0) +
+            COALESCE(bd.november, 0) +
+            COALESCE(bd.december, 0)
+        ) AS budget_amount
+    FROM budget_details AS bd
+    WHERE bd.active = 1
+    GROUP BY bd.sales_rep_fk, bd.year
+) AS b
+    ON b.sales_rep_fk = c.contact_id
+   AND b.year = YEAR(i.document_date)
+WHERE i.deleted_at IS NULL
+  AND j.deleted_by IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY
+    c.contact_id,
+    COALESCE(
+        NULLIF(TRIM(CONCAT_WS(' ', c.first_name, c.last_name)), ''),
+        c.display_name
+    ),
+    YEAR(i.document_date)
+ORDER BY
+    sales_year,
+    brand_advisor_name;","[""groups"", ""invoices"", ""oim_jobs"", ""sales_rep_monthly_targets""]",4,"[""ar_tracking_logs"", ""budget_details"", ""contacts"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""sales_order"", ""subgroups"", ""tbl_ar_aging_payments""]",budget_details,0.92,0,0.5,0.2222,0.3077,0.25,0,"[""invoices.job_fk = oim_jobs.job_id"", ""budget_details.sales_rep_fk = contacts.contact_id"", ""oim_jobs.sales_rep_fk = contacts.contact_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""subgroups.sales_rep_fk = contacts.contact_id"", ""budget_details.contact_fk = contacts.contact_id"", ""sales_order.contact_fk = contacts.contact_id"", ""budget_details.subgroup_fk = subgroups.subgroup_id"", ""oim_projects.subgroup_fk = subgroups.subgroup_id"", ""contacts.subgroup_fk = subgroups.subgroup_id"", ""sales_order.project_fk = oim_projects.project_id""]","[""ar_tracking_logs"", ""oim_projects"", ""tbl_ar_aging_payments"", ""oim_jobs""]","[""budget_details"", ""contacts"", ""invoices"", ""oim_jobs""]",0.5,0.5,0.5,0,1,0,0,1,1,1,"Grounding Missed Required Table (sales_rep_monthly_targets, groups)",2057.0,1481.5,482.0,6641.5,10661.9
+67,Which product_name has the highest proposal_item_count among the top 3 products?,"Identify the three products with the highest count of proposal line items, displaying each product’s identifying name or description. From those top three products, determine which product has the greatest proposal line-item count and rank the results in descending order by that count.","WITH product_counts AS (
+SELECT
+p.name AS product_name,
+COUNT(pi.item_id) AS proposal_item_count
+FROM proposal_items AS pi
+INNER JOIN products AS p
+ON p.product_id = pi.product_fk
+WHERE p.deleted_at IS NULL
+AND pi.deleted_at IS NULL
+GROUP BY p.product_id, p.name
+),
+top_3_products AS (
+SELECT
+product_name,
+proposal_item_count
+FROM product_counts
+ORDER BY proposal_item_count DESC, product_name ASC
+LIMIT 3
+)
+SELECT
+product_name,
+proposal_item_count
+FROM top_3_products
+ORDER BY proposal_item_count DESC, product_name ASC
+LIMIT 1;","SELECT
+    p.name AS product_name,
+    COUNT(pi.item_id) AS proposal_item_count
+FROM products AS p
+JOIN proposal_items AS pi
+    ON pi.product_fk = p.product_id
+WHERE p.deleted_at IS NULL
+  AND pi.deleted_at IS NULL
+GROUP BY p.product_id, p.name
+ORDER BY proposal_item_count DESC
+LIMIT 3;","[""product_counts"", ""products"", ""proposal_items"", ""top_3_products""]",4,"[""blank_po_items"", ""product_logs"", ""products"", ""proposal_items"", ""proposals"", ""tiers_charges""]",proposal_items,0.97,1,0.5,0.3333,0.4,0.5,0,"[""proposal_items.product_fk = products.product_id"", ""product_logs.proposal_item_fk = proposal_items.item_id""]","[""proposals""]","[""products"", ""proposal_items""]",0.5,1.0,0.6667,0,1,0,0,0,1,1,"Grounding Missed Required Table (top_3_products, product_counts)",2301.8,1539.2,533.5,1879.9,6254.5
+68,please show me invoiced sales less sales taxes by brand advisor vs budget for March 2026,"Calculate invoiced sales revenue excluding sales taxes for March 2026, grouped by brand advisor, and display each advisor’s human identity/name alongside their budget and the variance between actual invoiced sales excluding tax and budget. Rank or sort the results by the variance unless another ordering is specified.","SELECT
+ba.contact_id AS brand_advisor_id,
+ba.display_name AS brand_advisor,
+COALESCE(inv.net_invoiced_sales, 0) AS net_invoiced_sales,
+COALESCE(bud.march_budget, 0) AS budget_amount,
+COALESCE(inv.net_invoiced_sales, 0) - COALESCE(bud.march_budget, 0) AS variance_amount,
+CASE
+WHEN COALESCE(bud.march_budget, 0) = 0 THEN NULL
+ELSE ((COALESCE(inv.net_invoiced_sales, 0) - COALESCE(bud.march_budget, 0)) / COALESCE(bud.march_budget, 0)) * 100
+END AS variance_pct
+FROM (
+SELECT
+j.sales_rep_fk AS brand_advisor_id,
+SUM(COALESCE(i.sub_total, 0) - COALESCE(i.tax_total, 0)) AS net_invoiced_sales
+FROM invoices AS i
+INNER JOIN oim_jobs AS j
+ON i.job_fk = j.job_id
+INNER JOIN contacts AS c_org
+ON j.sales_rep_fk = c_org.contact_id
+INNER JOIN groups AS g
+ON c_org.group_fk = g.group_id
+WHERE i.invoice_type = 'invoice'
+AND i.deleted_at IS NULL
+AND i.document_date >= '2026-03-01'
+AND i.document_date < '2026-04-01'
+AND g.is_testing_account = 0
+AND j.deleted_at IS NULL
+GROUP BY j.sales_rep_fk
+) AS inv
+LEFT JOIN contacts AS ba
+ON inv.brand_advisor_id = ba.contact_id
+LEFT JOIN (
+SELECT
+bd.sales_rep_fk AS brand_advisor_id,
+SUM(COALESCE(bd.march, 0)) AS march_budget
+FROM budget_details AS bd
+INNER JOIN groups AS g
+ON bd.group_fk = g.group_id
+WHERE bd.year = 2026
+AND bd.march IS NOT NULL
+AND g.is_testing_account = 0
+GROUP BY bd.sales_rep_fk
+) AS bud
+ON inv.brand_advisor_id = bud.brand_advisor_id
+ORDER BY net_invoiced_sales DESC, brand_advisor_id ASC
+LIMIT 1000;","SELECT
+    c.contact_id AS brand_advisor_id,
+    COALESCE(
+        NULLIF(c.display_name, ''),
+        NULLIF(CONCAT_WS(' ', c.first_name, c.last_name), ''),
+        CONCAT('Contact ', c.contact_id)
+    ) AS brand_advisor_name,
+    COALESCE(b.budget_amount, 0) AS budget,
+    COALESCE(i.invoiced_sales_ex_tax, 0) AS invoiced_sales_ex_tax,
+    COALESCE(i.invoiced_sales_ex_tax, 0) - COALESCE(b.budget_amount, 0) AS variance
+FROM contacts AS c
+LEFT JOIN (
+    SELECT
+        bd.sales_rep_fk AS contact_id,
+        SUM(bd.march) AS budget_amount
+    FROM budget_details AS bd
+    WHERE bd.year = 2026
+      AND bd.active = 1
+      AND bd.sales_rep_fk IS NOT NULL
+    GROUP BY bd.sales_rep_fk
+) AS b
+    ON b.contact_id = c.contact_id
+LEFT JOIN (
+    SELECT
+        oj.sales_rep_fk AS contact_id,
+        SUM(COALESCE(i.sub_total, i.total) - COALESCE(i.tax_total, 0)) AS invoiced_sales_ex_tax
+    FROM invoices AS i
+    INNER JOIN oim_jobs AS oj
+        ON oj.job_id = i.job_fk
+    WHERE i.document_date >= '2026-03-01'
+      AND i.document_date < '2026-04-01'
+      AND i.deleted_at IS NULL
+      AND oj.deleted_at IS NULL
+      AND oj.sales_rep_fk IS NOT NULL
+    GROUP BY oj.sales_rep_fk
+) AS i
+    ON i.contact_id = c.contact_id
+WHERE c.deleted_at IS NULL
+  AND (b.contact_id IS NOT NULL OR i.contact_id IS NOT NULL)
+ORDER BY variance DESC, brand_advisor_name;","[""budget_details"", ""contacts"", ""groups"", ""invoices"", ""oim_jobs""]",5,"[""ar_tracking_logs"", ""budget_details"", ""contacts"", ""groups"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""sales_order"", ""tbl_ar_aging_payments""]",budget_details,0.93,1,1.0,0.5,0.6667,0.6,0,"[""invoices.job_fk = oim_jobs.job_id"", ""budget_details.sales_rep_fk = contacts.contact_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_jobs.sales_rep_fk = contacts.contact_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""budget_details.contact_fk = contacts.contact_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""proposals.project_fk = oim_projects.project_id""]","[""ar_tracking_logs"", ""oim_jobs"", ""oim_projects"", ""tbl_ar_aging_payments"", ""groups""]","[""budget_details"", ""contacts"", ""invoices"", ""oim_jobs""]",0.8,1.0,0.8889,0,1,0,0,1,1,0,Synthesis Dropped Grounded Table (groups),2190.4,2566.6,645.4,4543.6,9946.0
+69,How many unique customers placed orders previous year?,"Count the distinct customer organizations that placed at least one order during the previous calendar year. Return the total unique-customer count, with no additional grouping or ranking.","SELECT COUNT(DISTINCT so.contact_fk) AS unique_customers_who_placed_orders
+FROM sales_order AS so
+INNER JOIN contacts AS c
+ON c.contact_id = so.contact_fk
+WHERE so.created_at >= MAKEDATE(YEAR(CURDATE()) - 1, 1)
+AND so.created_at < MAKEDATE(YEAR(CURDATE()), 1)
+LIMIT 1000","SELECT COUNT(DISTINCT customer_id) AS unique_customer_count
+FROM oim_jobs
+WHERE customer_id IS NOT NULL
+  AND job_date >= MAKEDATE(YEAR(CURDATE()) - 1, 1)
+  AND job_date < MAKEDATE(YEAR(CURDATE()), 1)
+  AND deleted_at IS NULL;","[""contacts"", ""sales_order""]",2,"[""contacts"", ""delivery_services"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""po_adjustment_cost_intact_activities"", ""po_cost_intact_activities"", ""project_services"", ""proposals"", ""purchase_orders"", ""sales_order"", ""sample_requests"", ""status"", ""vendor_master""]",oim_jobs,0.78,0,1.0,0.1429,0.25,0.5,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id"", ""purchase_orders.contact_fk = contacts.contact_id"", ""purchase_orders.job_fk = oim_jobs.job_id"", ""purchase_orders.vendor_fk = vendor_master.vendor_id""]","[""po_cost_intact_activities"", ""contacts"", ""delivery_services"", ""status"", ""proposals"", ""oim_projects"", ""vendor_master"", ""po_adjustment_cost_intact_activities"", ""project_services""]","[""oim_jobs""]",0.0,0.0,0.0,0,1,0,1,1,1,0,"Synthesis Dropped Grounded Table (sales_order, contacts)",1862.6,4060.3,1127.4,2806.5,9856.9
+70,please list the top 10 client organizations in the database.  include organization name and the invoice amount,"Identify the 10 client organizations with the highest total invoiced amount, displaying each organization’s business name and aggregated invoice amount. Include invoice transactions within the available data and rank organizations in descending order by total invoiced amount.","SELECT g.group_name AS organization_name, SUM(i.total) AS invoice_amount FROM mavenerp.invoices AS i INNER JOIN mavenerp.oim_jobs AS j ON i.job_fk = j.job_id INNER JOIN mavenerp.contacts AS c ON j.bill_to_contact_fk = c.contact_id INNER JOIN mavenerp.groups AS g ON c.group_fk = g.group_id WHERE i.invoice_type = 'invoice' AND i.deleted_at IS NULL AND g.is_testing_account = 0 GROUP BY g.group_id, g.group_name ORDER BY invoice_amount DESC LIMIT 10","SELECT
+    c.display_name AS organization_name,
+    SUM(i.total) AS invoice_amount
+FROM invoices AS i
+JOIN oim_jobs AS j
+    ON j.job_id = i.job_fk
+JOIN contacts AS c
+    ON c.contact_id = j.bill_to_contact_fk
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY c.contact_id, c.display_name
+ORDER BY invoice_amount DESC
+LIMIT 10;","[""contacts"", ""groups"", ""invoices"", ""oim_jobs""]",4,"[""ar_tracking_logs"", ""contacts"", ""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""sales_order_items"", ""tbl_ar_aging_payments""]",invoices,0.96,1,0.75,0.375,0.5,0.5,0,"[""invoices.job_fk = oim_jobs.job_id"", ""oim_jobs.bill_to_contact_fk = contacts.contact_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order_items.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id""]","[""ar_tracking_logs"", ""tbl_ar_aging_payments"", ""oim_jobs""]","[""contacts"", ""invoices"", ""oim_jobs""]",0.75,1.0,0.8571,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2059.0,4179.6,592.6,2376.5,9207.6
+71,can you create a chart of last 7 days for opportunities?,"Create a time-series chart showing the count of opportunity records created during each of the last seven calendar days, including days with zero opportunities. Display the dates chronologically from oldest to newest.","SELECT DATE(p.created_at) AS day, COUNT(p.proposal_id) AS opportunity_count
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.created_at >= CURDATE() - INTERVAL 6 DAY
+AND p.created_at < CURDATE() + INTERVAL 1 DAY
+AND p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+GROUP BY DATE(p.created_at)
+ORDER BY day ASC
+LIMIT 1000","SELECT
+    c.date,
+    COUNT(p.proposal_id) AS opportunity_count
+FROM tbl_calendar AS c
+LEFT JOIN proposals AS p
+    ON p.created_at >= c.date
+   AND p.created_at < c.date + INTERVAL 1 DAY
+   AND p.deleted_at IS NULL
+WHERE c.date BETWEEN CURDATE() - INTERVAL 6 DAY AND CURDATE()
+GROUP BY c.date
+ORDER BY c.date ASC;","[""groups"", ""proposals""]",2,"[""proposals"", ""tbl_calendar""]",tbl_calendar,0.62,0,0.5,0.5,0.5,0.5,0,[],[],"[""proposals"", ""tbl_calendar""]",0.5,0.5,0.5,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),1989.7,4606.1,13.4,2280.8,8890.1
+72,Who is the to sales person,"Identify the salesperson with the highest number or value of completed sales transactions, and display that person’s human identity/name. Rank salespeople in descending order by the selected sales performance metric.","SELECT
+ojov.sales_rep_id AS sales_person_id,
+ojov.sales_rep_name AS sales_person,
+SUM(so.total) AS total_sales
+FROM sales_order AS so
+INNER JOIN oim_jobs AS j
+ON j.job_id = so.job_fk
+INNER JOIN oim_jobs_others_view AS ojov
+ON j.job_id = ojov.job_fk
+GROUP BY
+ojov.sales_rep_id,
+ojov.sales_rep_name
+ORDER BY
+total_sales DESC,
+sales_person ASC
+LIMIT 1;","SELECT
+    c.contact_id,
+    COALESCE(NULLIF(c.display_name, ''), CONCAT_WS(' ', c.first_name, c.last_name)) AS salesperson_name,
+    COUNT(DISTINCT i.invoice_id) AS completed_sales_count,
+    SUM(COALESCE(i.total, 0)) AS completed_sales_value
+FROM invoices AS i
+JOIN oim_jobs AS j
+    ON i.job_fk = j.job_id
+JOIN contacts AS c
+    ON j.sales_rep_fk = c.contact_id
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+  AND i.payment_status IS NOT NULL
+GROUP BY
+    c.contact_id,
+    c.display_name,
+    c.first_name,
+    c.last_name
+ORDER BY
+    completed_sales_count DESC,
+    completed_sales_value DESC
+LIMIT 1;","[""oim_jobs"", ""oim_jobs_others_view"", ""sales_order""]",3,"[""ar_tracking_logs"", ""contacts"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""proposals"", ""sales_order"", ""tbl_ar_aging_payments""]",invoices,0.81,0,0.6667,0.25,0.3636,0.3333,0,"[""sales_order.project_fk = oim_projects.project_id"", ""oim_jobs.project_fk = oim_projects.project_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""oim_jobs.sales_rep_fk = contacts.contact_id"", ""invoices.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id"", ""oim_projects.sales_rep_fk = contacts.contact_id"", ""proposals.project_fk = oim_projects.project_id"", ""oim_jobs.proposal_fk = proposals.proposal_id"", ""oim_projects.proposal_fk = proposals.proposal_id"", ""ar_tracking_logs.invoice_fk = invoices.invoice_id""]","[""ar_tracking_logs"", ""tbl_ar_aging_payments"", ""oim_jobs""]","[""contacts"", ""invoices"", ""oim_jobs""]",0.3333,0.3333,0.3333,0,1,0,0,1,1,1,Grounding Missed Required Table (oim_jobs_others_view),2046.6,4627.0,1003.1,4596.9,12273.6
+73,How many unique customers placed orders previous year?,"Count the distinct customer organizations that placed at least one order during the previous calendar year. Return the unique customer count, with no additional grouping unless needed for display.","SELECT COUNT(DISTINCT c.contact_id) AS unique_customers_who_placed_orders_previous_year
+FROM mavenerp.sales_order AS so
+INNER JOIN mavenerp.oim_projects AS op
+  ON op.project_id = so.project_fk
+INNER JOIN mavenerp.contacts AS c
+  ON c.contact_id = op.contact_fk
+WHERE so.created_at >= DATE_FORMAT(CURDATE() - INTERVAL 1 YEAR, '%Y-01-01') AND so.created_at < DATE_FORMAT(CURDATE(), '%Y-01-01')","SELECT COUNT(DISTINCT oj.customer_id) AS unique_customer_count
+FROM oim_jobs AS oj
+WHERE oj.customer_id IS NOT NULL
+  AND oj.job_date >= MAKEDATE(YEAR(CURDATE()) - 1, 1)
+  AND oj.job_date < MAKEDATE(YEAR(CURDATE()), 1)
+  AND oj.deleted_at IS NULL;","[""contacts"", ""oim_projects"", ""sales_order""]",3,"[""contacts"", ""delivery_services"", ""invoices"", ""oim_jobs"", ""oim_projects"", ""po_adjustment_cost_intact_activities"", ""po_cost_intact_activities"", ""project_services"", ""proposals"", ""purchase_orders"", ""sales_order"", ""sample_requests"", ""status"", ""vendor_master""]",oim_jobs,0.76,0,1.0,0.2143,0.3529,0.3333,0,"[""sales_order.job_fk = oim_jobs.job_id"", ""purchase_orders.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id"", ""purchase_orders.contact_fk = contacts.contact_id""]","[""po_cost_intact_activities"", ""contacts"", ""delivery_services"", ""status"", ""proposals"", ""oim_projects"", ""vendor_master"", ""po_adjustment_cost_intact_activities"", ""project_services""]","[""oim_jobs""]",0.0,0.0,0.0,0,1,0,1,1,1,1,"Synthesis Dropped Grounded Table (sales_order, oim_projects, contacts)",1769.6,2930.3,1851.9,2450.3,9002.2
+74,please list the top 10 client organizations in the database.  include organization name and the invoice amount,"Identify the 10 client organizations with the highest total invoiced amount, displaying each organization’s business name and aggregated invoice amount. Include invoice transactions within the available data and rank organizations in descending order by total invoiced amount.","SELECT g.group_name AS organization_name, SUM(i.total) AS invoice_amount FROM mavenerp.invoices AS i INNER JOIN mavenerp.oim_jobs AS j ON i.job_fk = j.job_id INNER JOIN mavenerp.contacts AS c ON j.bill_to_contact_fk = c.contact_id INNER JOIN mavenerp.groups AS g ON c.group_fk = g.group_id WHERE i.invoice_type = 'invoice' AND i.deleted_at IS NULL AND g.is_testing_account = 0 GROUP BY g.group_id, g.group_name ORDER BY invoice_amount DESC LIMIT 10","SELECT
+    c.display_name AS organization_name,
+    SUM(i.total) AS invoice_amount
+FROM invoices AS i
+JOIN oim_jobs AS j
+    ON j.job_id = i.job_fk
+JOIN contacts AS c
+    ON c.contact_id = j.bill_to_contact_fk
+WHERE i.deleted_at IS NULL
+  AND j.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY c.contact_id, c.display_name
+ORDER BY invoice_amount DESC
+LIMIT 10;","[""contacts"", ""groups"", ""invoices"", ""oim_jobs""]",4,"[""ar_tracking_logs"", ""contacts"", ""import_so_logs"", ""invoices"", ""oim_jobs"", ""sales_order"", ""sales_order_items"", ""tbl_ar_aging_payments""]",invoices,0.96,1,0.75,0.375,0.5,0.5,0,"[""invoices.job_fk = oim_jobs.job_id"", ""oim_jobs.bill_to_contact_fk = contacts.contact_id"", ""sales_order.job_fk = oim_jobs.job_id"", ""sales_order.contact_fk = contacts.contact_id"", ""sales_order_items.job_fk = oim_jobs.job_id""]","[""ar_tracking_logs"", ""tbl_ar_aging_payments"", ""oim_jobs""]","[""contacts"", ""invoices"", ""oim_jobs""]",0.75,1.0,0.8571,0,1,0,1,1,1,1,Grounding Missed Required Table (groups),2078.6,3856.8,571.1,2613.0,9119.6
+75,Most opportunities created,"Identify the salesperson or representative who created the greatest number of opportunities, displaying their human identity/name and the corresponding opportunity count. Consider opportunities created within the relevant available time period and rank the results in descending order by count.","SELECT COUNT(p.proposal_id) AS opportunities_created_this_month
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON g.group_id = p.group_fk
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND p.created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+AND p.created_at < DATE_ADD(DATE_FORMAT(CURDATE(), '%Y-%m-01'), INTERVAL 1 MONTH)
+LIMIT 1000","SELECT
+    c.contact_id,
+    COALESCE(NULLIF(c.display_name, ''), CONCAT_WS(' ', c.first_name, c.last_name)) AS salesperson_name,
+    COUNT(DISTINCT p.proposal_id) AS opportunity_count
+FROM proposals AS p
+JOIN oim_projects AS op
+    ON p.project_fk = op.project_id
+JOIN contacts AS c
+    ON op.sales_rep_fk = c.contact_id
+WHERE p.deleted_at IS NULL
+  AND op.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY
+    c.contact_id,
+    c.display_name,
+    c.first_name,
+    c.last_name
+ORDER BY opportunity_count DESC
+LIMIT 1;","[""groups"", ""proposals""]",2,"[""activity_logs"", ""contacts"", ""dashboard_logs"", ""divisions"", ""groups"", ""oim_projects"", ""proposals""]",proposals,0.85,1,1.0,0.2857,0.4444,0.5,0,"[""oim_projects.sales_rep_fk = contacts.contact_id"", ""proposals.project_fk = oim_projects.project_id"", ""activity_logs.contact_fk = contacts.contact_id""]","[""groups"", ""divisions""]","[""contacts"", ""oim_projects"", ""proposals""]",0.5,0.3333,0.4,0,1,0,1,0,0,1,Synthesis Dropped Grounded Table (groups),2568.4,2599.0,1129.3,3275.5,9572.1
+76,Job numbers having more than $1M,"Identify job records whose total associated monetary value exceeds $1,000,000, aggregating all relevant transactions or line items for each job. Display the job identifier/number and total value, ranked from highest to lowest total.","SELECT COUNT(DISTINCT j.job_number) AS job_number_count
+FROM mavenerp.oim_jobs AS j
+WHERE j.deleted_at IS NULL
+AND j.subtotal > 1000000
+LIMIT 1000","SELECT
+    j.job_number,
+    SUM(ii.total) AS total_value
+FROM oim_jobs AS j
+JOIN invoices AS i
+    ON i.job_fk = j.job_id
+JOIN invoice_items AS ii
+    ON ii.invoice_fk = i.invoice_id
+WHERE j.deleted_at IS NULL
+  AND i.deleted_at IS NULL
+  AND ii.deleted_at IS NULL
+GROUP BY j.job_id, j.job_number
+HAVING SUM(ii.total) > 1000000
+ORDER BY total_value DESC;","[""oim_jobs""]",1,"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs"", ""purchase_order_price_charges"", ""sales_order""]",invoices,0.89,0,1.0,0.1667,0.2857,1.0,0,"[""invoices.job_fk = oim_jobs.job_id"", ""invoice_items.invoice_fk = invoices.invoice_id"", ""oim_job_items.job_fk = oim_jobs.job_id"", ""invoice_items.job_item_fk = oim_job_items.job_item_id"", ""purchase_order_price_charges.job_item_fk = oim_job_items.job_item_id"", ""purchase_order_price_charges.job_fk = oim_jobs.job_id"", ""sales_order.job_fk = oim_jobs.job_id""]","[""oim_job_items""]","[""invoice_items"", ""invoices"", ""oim_jobs""]",1.0,0.3333,0.5,0,1,0,1,0,0,0,"Extra Join Added in SQL (invoices, invoice_items)",2486.5,3535.4,554.8,2675.0,9251.7
+77,top 5 most sold products,"Calculate the total quantity sold for each product across sales transactions, identifying each product and displaying its name or description. Rank products by descending quantity sold and return the top five.","SELECT
+p.product_id,
+p.name,
+SUM(poi.qty) AS units_sold
+FROM mavenerp.purchase_order_items AS poi
+INNER JOIN mavenerp.products AS p
+ON p.product_id = poi.product_fk
+WHERE p.deleted_at IS NULL
+AND poi.deleted_at IS NULL
+GROUP BY
+p.product_id,
+p.name
+ORDER BY units_sold DESC
+LIMIT 5","SELECT
+    p.product_id,
+    COALESCE(p.name, p.description) AS product_name,
+    SUM(ii.qty_ordered) AS total_quantity_sold
+FROM invoice_items AS ii
+JOIN oim_job_items AS oji
+    ON ii.job_item_fk = oji.job_item_id
+JOIN products AS p
+    ON oji.product_fk = p.product_id
+WHERE ii.deleted_at IS NULL
+  AND oji.deleted_at IS NULL
+  AND p.deleted_at IS NULL
+GROUP BY
+    p.product_id,
+    COALESCE(p.name, p.description)
+ORDER BY total_quantity_sold DESC
+LIMIT 5;","[""products"", ""purchase_order_items""]",2,"[""invoice_items"", ""invoices"", ""oim_job_items"", ""oim_jobs"", ""product_categories"", ""products"", ""sales_order"", ""sales_order_items""]",products,0.9,1,0.5,0.125,0.2,0.5,0,"[""invoice_items.job_item_fk = oim_job_items.job_item_id"", ""oim_job_items.product_fk = products.product_id"", ""sales_order_items.sales_order_fk = sales_order.id"", ""invoice_items.invoice_fk = invoices.invoice_id""]","[""oim_job_items"", ""product_categories"", ""oim_jobs""]","[""invoice_items"", ""oim_job_items"", ""products""]",0.5,0.3333,0.4,0,1,0,1,1,1,1,Grounding Missed Required Table (purchase_order_items),2065.1,7236.3,800.5,2289.3,12391.1
+78,how many employee type organization we have ?,"Count the number of organization entities classified as “employee” type. Return the total count, with no additional grouping or time filter unless otherwise specified.","SELECT COUNT(DISTINCT `g`.`group_id`) AS `employee_type_organization_count`
+FROM `mavenerp`.`groups` AS `g`
+INNER JOIN `mavenerp`.`subgroup_types` AS `st`
+  ON `g`.`group_type_fk` = `st`.`group_type_id`
+WHERE LOWER(`st`.`group_type_name`) = 'employee' AND LOWER(`g`.`status`) = 'active' AND `g`.`is_testing_account` = FALSE","SELECT COUNT(*) AS employee_organization_count
+FROM contacts AS c
+INNER JOIN contact_types AS ct
+    ON c.contact_type_fk = ct.contact_type_id
+WHERE c.deleted_at IS NULL
+  AND ct.deleted_at IS NULL
+  AND LOWER(ct.title) = 'employee';","[""groups"", ""subgroup_types""]",2,"[""contact_types"", ""contacts""]",contacts,0.81,0,0.0,0.0,0.0,0.0,0,"[""contacts.contact_type_fk = contact_types.contact_type_id""]",[],"[""contact_types"", ""contacts""]",0.0,0.0,0.0,0,1,0,1,1,1,1,"Grounding Missed Required Table (subgroup_types, groups)",2159.2,4052.0,903.6,4003.8,11118.6
+79,how many proposals have been entered into the system today?,"Count the number of proposal/quote records entered into the system today, based on their entry or creation date. Return the total count for the current calendar day.","SELECT COUNT(p.proposal_id) AS proposals_entered_today
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND DATE(p.created_at) = CURDATE()
+LIMIT 1000;","SELECT COUNT(*) AS proposal_count
+FROM proposals
+WHERE deleted_at IS NULL
+  AND created_at >= CURDATE()
+  AND created_at < CURDATE() + INTERVAL 1 DAY;","[""groups"", ""proposals""]",2,"[""proposals"", ""quote_requests""]",proposals,0.53,1,0.5,0.5,0.5,0.5,0,"[""quote_requests.proposal_fk = proposals.proposal_id""]",[],"[""proposals""]",0.5,1.0,0.6667,0,1,0,1,1,1,0,Grounding Missed Required Table (groups),3478.0,10577.5,487.2,1772.3,16315.0
+80,I would like to know the top 5 product that was started this week last year,"Identify the five products with the highest number of newly initiated product-related records during the calendar week corresponding to the current week in the previous year, displaying each product’s name or description and its initiation count. Rank the products in descending order by count.","SELECT p.product_id,
+COALESCE(p.display_name, p.name) AS product_name,
+COUNT(DISTINCT pi.item_id) AS usage_count
+FROM `mavenerp`.`products` AS p
+INNER JOIN `mavenerp`.`proposal_items` AS pi
+  ON p.product_id = pi.product_fk
+INNER JOIN `mavenerp`.`oim_jobs` AS oj
+  ON oj.proposal_fk = pi.proposal_fk
+WHERE p.deleted_at IS NULL AND pi.deleted_at IS NULL AND oj.deleted_at IS NULL AND p.created_at >= DATE_SUB(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 1 YEAR) AND p.created_at < DATE_ADD(DATE_SUB(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 1 YEAR), INTERVAL 7 DAY)
+GROUP BY p.product_id,
+COALESCE(p.display_name, p.name)
+ORDER BY usage_count DESC,
+p.product_id ASC
+LIMIT 5","SELECT
+    p.name AS product_name,
+    COUNT(*) AS initiation_count
+FROM product_logs AS pl
+JOIN products AS p
+    ON p.product_id = pl.product_fk
+JOIN tbl_calendar AS c
+    ON c.date = DATE(pl.created_at)
+WHERE pl.deleted_at IS NULL
+  AND p.deleted_at IS NULL
+  AND c.year = YEAR(CURDATE()) - 1
+  AND c.week = WEEK(CURDATE(), 1)
+GROUP BY p.product_id, p.name
+ORDER BY initiation_count DESC, p.product_id
+LIMIT 5;","[""oim_jobs"", ""products"", ""proposal_items""]",3,"[""product_logs"", ""products"", ""promo_products"", ""proposal_items"", ""tbl_calendar""]",products,0.91,1,0.6667,0.4,0.5,0.6667,0,"[""product_logs.product_fk = products.product_id"", ""product_logs.proposal_item_fk = proposal_items.item_id"", ""proposal_items.product_fk = products.product_id""]",[],"[""product_logs"", ""products"", ""tbl_calendar""]",0.3333,0.3333,0.3333,0,1,0,1,1,1,1,Grounding Missed Required Table (oim_jobs),3496.1,2782.4,536.0,2455.9,9270.5
+81,What is the proposal_count_today trend compared with yesterday for the same business entity?,"Calculate the number of proposals created today and compare it with the number created yesterday for the same business entity, showing the change or trend between the two days.","SELECT
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) AS proposal_count_today,
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) AS proposal_count_yesterday,
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) - COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) AS day_over_day_change,
+CASE
+WHEN COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) = 0 AND COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) > 0 THEN 100.00
+WHEN COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) = 0 THEN 0.00
+ELSE ROUND(
+(
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) -
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END)
+) * 100.0 /
+COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END),
+2
+)
+END AS day_over_day_pct_change,
+CASE
+WHEN COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) > COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) THEN 'up'
+WHEN COUNT(CASE WHEN DATE(p.created_at) = CURDATE() THEN p.proposal_id END) < COUNT(CASE WHEN DATE(p.created_at) = CURDATE() - INTERVAL 1 DAY THEN p.proposal_id END) THEN 'down'
+ELSE 'flat'
+END AS trend_vs_yesterday
+FROM mavenerp.proposals AS p
+INNER JOIN mavenerp.groups AS g
+ON p.group_fk = g.group_id
+WHERE p.parent_id IS NULL
+AND LOWER(p.type) = LOWER('trade')
+AND g.is_testing_account = 0
+AND DATE(p.created_at) IN (CURDATE(), CURDATE() - INTERVAL 1 DAY)
+LIMIT 1000;","SELECT
+    p.contact_fk,
+    COUNT(CASE WHEN p.created_at >= CURDATE()
+                    AND p.created_at < CURDATE() + INTERVAL 1 DAY
+               THEN 1 END) AS proposal_count_today,
+    COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                    AND p.created_at < CURDATE()
+               THEN 1 END) AS proposal_count_yesterday,
+    COUNT(CASE WHEN p.created_at >= CURDATE()
+                    AND p.created_at < CURDATE() + INTERVAL 1 DAY
+               THEN 1 END)
+    - COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                      AND p.created_at < CURDATE()
+                 THEN 1 END) AS proposal_count_change,
+    CASE
+        WHEN COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                              AND p.created_at < CURDATE()
+                         THEN 1 END) = 0
+             AND COUNT(CASE WHEN p.created_at >= CURDATE()
+                                  AND p.created_at < CURDATE() + INTERVAL 1 DAY
+                             THEN 1 END) > 0
+            THEN NULL
+        ELSE ROUND(
+            100.0 * (
+                COUNT(CASE WHEN p.created_at >= CURDATE()
+                                AND p.created_at < CURDATE() + INTERVAL 1 DAY
+                           THEN 1 END)
+                - COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                                  AND p.created_at < CURDATE()
+                             THEN 1 END)
+            ) / NULLIF(
+                COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                                AND p.created_at < CURDATE()
+                           THEN 1 END), 0
+            ), 2
+        )
+    END AS proposal_count_change_percent,
+    CASE
+        WHEN COUNT(CASE WHEN p.created_at >= CURDATE()
+                              AND p.created_at < CURDATE() + INTERVAL 1 DAY
+                         THEN 1 END)
+             > COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                               AND p.created_at < CURDATE()
+                          THEN 1 END)
+            THEN 'up'
+        WHEN COUNT(CASE WHEN p.created_at >= CURDATE()
+                              AND p.created_at < CURDATE() + INTERVAL 1 DAY
+                         THEN 1 END)
+             < COUNT(CASE WHEN p.created_at >= CURDATE() - INTERVAL 1 DAY
+                               AND p.created_at < CURDATE()
+                          THEN 1 END)
+            THEN 'down'
+        ELSE 'unchanged'
+    END AS trend
+FROM proposals AS p
+JOIN contacts AS c
+    ON p.contact_fk = c.contact_id
+WHERE p.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY p.contact_fk;","[""groups"", ""proposals""]",2,"[""activity_logs"", ""contacts"", ""groups"", ""proposals""]",proposals,0.6,1,1.0,0.5,0.6667,0.5,0,"[""proposals.contact_fk = contacts.contact_id""]","[""contacts"", ""groups""]","[""contacts"", ""proposals""]",0.5,0.5,0.5,0,1,0,1,0,1,0,Synthesis Dropped Grounded Table (groups),1647.8,6257.7,494.2,5906.9,14306.6
+82,looking only at users who have budgets assigned what is the count of new proposals this week?,"Calculate the number of new proposals created during the current week, restricted to users who have an assigned budget. Report the total proposal count for that time period.","SELECT COUNT(*) AS count_of_new_proposals
+FROM mavenerp.proposals AS p
+WHERE p.created_at >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+AND p.created_at < DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY)
+AND p.sales_rep_fk IN (
+SELECT DISTINCT CASE
+WHEN bd.type = 'Client' THEN bd.sales_rep_fk
+WHEN bd.type IN ('Brand Advisor', 'Sample') THEN c.sales_rep_fk
+END AS budget_assigned_user
+FROM mavenerp.budget_details AS bd
+LEFT JOIN mavenerp.contacts AS c
+ON bd.contact_fk = c.contact_id
+WHERE bd.active = 1
+AND CASE
+WHEN bd.type = 'Client' THEN bd.sales_rep_fk
+WHEN bd.type IN ('Brand Advisor', 'Sample') THEN c.sales_rep_fk
+END IS NOT NULL
+)
+LIMIT 1000;","SELECT COUNT(DISTINCT p.proposal_id) AS new_proposal_count
+FROM proposals AS p
+INNER JOIN contacts AS c
+    ON p.contact_fk = c.contact_id
+INNER JOIN budget_details AS bd
+    ON bd.contact_fk = c.contact_id
+WHERE p.created_at >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+  AND p.created_at < DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY)
+  AND p.deleted_at IS NULL;","[""budget_details"", ""contacts"", ""proposals""]",3,"[""activity_logs"", ""budget_details"", ""contacts"", ""divisions"", ""groups"", ""proposals"", ""tbl_calendar""]",proposals,0.93,1,1.0,0.4286,0.6,1.0,0,"[""proposals.contact_fk = contacts.contact_id"", ""budget_details.contact_fk = contacts.contact_id"", ""proposals.sales_rep_fk = contacts.contact_id""]","[""groups"", ""divisions""]","[""budget_details"", ""contacts"", ""proposals""]",1.0,1.0,1.0,1,1,0,1,1,1,0,Accurate (Exact Table & Structural Match),1585.2,1570.8,525.5,2467.3,6148.8
+83,please give me a table that includes the brand advisor name and the number of proposals created this week.,Provide a table showing each brand advisor’s human name and the count of proposals created during the current calendar week. Sort the results by proposal count in descending order.,"SELECT
+p.sales_rep_fk AS brand_advisor_name,
+COUNT(*) AS proposals_created
+FROM proposals p
+WHERE p.created_at >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+AND p.created_at < DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY)
+GROUP BY p.sales_rep_fk
+LIMIT 1000;","SELECT
+    CONCAT_WS(' ', c.first_name, c.last_name) AS brand_advisor_name,
+    COUNT(p.proposal_id) AS proposal_count
+FROM proposals AS p
+JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+WHERE p.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+  AND p.created_at >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)
+  AND p.created_at < DATE_ADD(DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY), INTERVAL 7 DAY)
+GROUP BY c.contact_id, c.first_name, c.last_name
+ORDER BY proposal_count DESC;","[""proposals""]",1,"[""activity_logs"", ""contacts"", ""groups"", ""oauth_users"", ""proposals"", ""tbl_calendar""]",proposals,0.91,1,1.0,0.1667,0.2857,1.0,0,"[""proposals.sales_rep_fk = contacts.contact_id"", ""proposals.contact_fk = contacts.contact_id""]","[""groups""]","[""contacts"", ""proposals""]",1.0,0.5,0.6667,0,1,0,1,1,0,0,Extra Join Added in SQL (contacts),1851.8,1251.0,547.5,3403.8,7054.1
+84,count opportunities with create dates of 4/4/2026 or later,"Count all opportunity records created on or after April 4, 2026, with no additional grouping or dimensions required.","SELECT COUNT(*) AS opportunity_count
+FROM proposals
+WHERE created_at >= '2026-04-04'
+LIMIT 1000;","SELECT COUNT(*) AS opportunity_count
+FROM proposals
+WHERE created_at >= '2026-04-04'
+  AND deleted_at IS NULL;","[""proposals""]",1,"[""proposal_items"", ""proposal_stats"", ""proposals"", ""proposals_other_view"", ""quote_requests""]",proposals,0.37,1,1.0,0.2,0.3333,1.0,0,"[""proposal_stats.proposal_fk = proposals.proposal_id""]",[],"[""proposals""]",1.0,1.0,1.0,1,1,0,1,1,1,0,Accurate (Exact Table & Structural Match),1551.9,1221.2,574.9,1451.6,4799.6
+85,can you tell me the number of proposals that have been sent out since 4/4/2026 for each brand advisor?  present the results in a table format,"Count the proposals sent on or after April 4, 2026, grouped by each brand advisor, identifying each advisor and displaying their human name. Present the results in a table with one row per brand advisor and the proposal count, ordered by count descending.","SELECT
+proposals.sales_rep_fk AS brand_advisor,
+COUNT(DISTINCT proposals.proposal_id) AS proposals_sent_count
+FROM proposals
+WHERE proposals.deleted_at IS NULL
+AND proposals.send_count >= 1
+AND proposals.updated_at >= '2026-04-04'
+GROUP BY proposals.sales_rep_fk
+LIMIT 1000;","SELECT
+    CONCAT_WS(' ', ou.first_name, ou.last_name) AS brand_advisor,
+    COUNT(*) AS proposal_count
+FROM proposals AS p
+JOIN contacts AS c
+    ON p.sales_rep_fk = c.contact_id
+LEFT JOIN oauth_users AS ou
+    ON ou.contact_fk = c.contact_id
+    AND ou.deleted_at IS NULL
+WHERE p.created_at >= '2026-04-04'
+  AND p.deleted_at IS NULL
+  AND c.deleted_at IS NULL
+GROUP BY
+    c.contact_id,
+    ou.first_name,
+    ou.last_name
+ORDER BY proposal_count DESC, brand_advisor;","[""proposals""]",1,"[""activity_logs"", ""contacts"", ""dashboard_logs"", ""groups"", ""oauth_users"", ""proposals""]",proposals,0.84,1,1.0,0.1667,0.2857,1.0,0,"[""proposals.contact_fk = contacts.contact_id"", ""proposals.sales_rep_fk = contacts.contact_id""]","[""groups""]","[""contacts"", ""oauth_users"", ""proposals""]",1.0,0.3333,0.5,0,1,0,1,1,0,0,"Extra Join Added in SQL (oauth_users, contacts)",1943.8,1130.3,488.3,2381.9,5944.3
+86,what is the opportunity id for the proposal philip carlson created?,Identify the proposal created by the salesperson Philip Carlson and return the associated opportunity’s unique identifier.,"SELECT
+proposals.opp_number AS opportunity_id
+FROM proposals
+WHERE (
+proposals.created_by = 'Philip Carlson'
+OR proposals.updated_by = 'Philip Carlson'
+OR proposals.title = 'Philip Carlson'
+)
+ORDER BY proposals.created_at DESC
+LIMIT 1;","SELECT p.opp_number AS opportunity_id
+FROM proposals AS p
+JOIN contacts AS c
+  ON p.sales_rep_fk = c.contact_id
+WHERE c.first_name = 'Philip'
+  AND c.last_name = 'Carlson'
+  AND p.deleted_at IS NULL
+  AND c.deleted_at IS NULL;","[""proposals""]",1,"[""contacts"", ""oauth_users"", ""proposals""]",proposals,0.97,1,1.0,0.3333,0.5,1.0,0,"[""proposals.sales_rep_fk = contacts.contact_id""]",[],"[""contacts"", ""proposals""]",1.0,0.5,0.6667,0,1,0,1,1,0,0,Extra Join Added in SQL (contacts),2010.1,1604.0,494.1,1761.6,5869.8

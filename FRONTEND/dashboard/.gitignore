@@ -1,0 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+backend
+node_modules
+dist
+dist-ssr
+*.local
+*.md
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+venv
+.env
+backend/__pycache__/
+*.md
+package-lock.json
+
+# Transient test output
+test-results/
+playwright-report/
+
+# Local dev scratch
+repro.cjs
+
+# Vendored pdf.js worker. The app uses react-pdf, which ships its own
+# worker; this copy is not referenced by the source.
+public/pdf.worker.min.mjs

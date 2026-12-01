@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Proactive AI — System Architecture</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.6.1/dist/mermaid.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0d1117;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column}
+a{text-decoration:none;color:inherit}
+
+/* Header */
+header{background:#161b22;border-bottom:1px solid #21262d;padding:14px 24px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:300}
+.logo{width:34px;height:34px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+header h1{font-size:17px;font-weight:700;color:#f0f6fc}
+header p{font-size:12px;color:#8b949e;margin-top:1px}
+.hbadge{margin-left:auto;background:#21262d;border:1px solid #30363d;border-radius:6px;padding:4px 10px;font-size:11px;color:#8b949e;white-space:nowrap}
+
+/* Shell */
+.shell{display:flex;flex:1;overflow:hidden}
+
+/* Sidebar */
+nav{width:210px;min-width:210px;background:#0d1117;border-right:1px solid #21262d;padding:12px 0;position:sticky;top:57px;height:calc(100vh - 57px);overflow-y:auto;flex-shrink:0}
+.nsec{padding:10px 14px 3px;font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:#484f58}
+nav a{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12.5px;color:#8b949e;cursor:pointer;border-left:2px solid transparent;transition:all .12s;user-select:none}
+nav a:hover{color:#c9d1d9;background:#161b22}
+nav a.active{color:#a5b4fc;border-left-color:#6366f1;background:#161b22}
+.nd{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* Main */
+main{flex:1;overflow-y:auto;overflow-x:hidden}
+
+/* Page */
+.page{display:none}
+.page.active{display:block;padding:28px}
+
+/* Section spacing */
+.ph{margin-bottom:20px}
+.ph h2{font-size:21px;font-weight:700;color:#f0f6fc;margin-bottom:6px}
+.ph p{font-size:13px;color:#8b949e;line-height:1.6;max-width:740px}
+
+/* Split layout: diagram left, doc right */
+.split{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-bottom:20px;align-items:start}
+@media(max-width:960px){.split{grid-template-columns:1fr}}
+.split-full{margin-bottom:20px}
+
+/* Diagram card */
+.dc{background:#161b22;border:1px solid #21262d;border-radius:10px;overflow:hidden}
+.dc-h{padding:10px 16px;background:#13181f;border-bottom:1px solid #21262d;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dc-h span{font-size:13px;font-weight:600;color:#a5b4fc}
+.exbtn{background:#21262d;border:1px solid #30363d;border-radius:5px;padding:4px 10px;font-size:11px;color:#8b949e;cursor:pointer}
+.exbtn:hover{background:#30363d;color:#c9d1d9}
+.dc-b{padding:20px;overflow-x:auto;min-height:120px}
+.dc-b .mermaid{display:flex;justify-content:center}
+.dc-b svg{max-width:100%!important;height:auto!important}
+
+/* Doc panel */
+.doc{display:flex;flex-direction:column;gap:12px}
+.db{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:14px}
+.db h4{font-size:12px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.db p,.db li{font-size:12px;color:#8b949e;line-height:1.55}
+.db ul{list-style:none;display:flex;flex-direction:column;gap:5px}
+.db li{padding-left:12px;position:relative}
+.db li::before{content:"·";position:absolute;left:2px;color:#484f58}
+code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:11px;background:#0d1117;padding:1px 5px;border-radius:3px;color:#79c0ff}
+
+/* Tags */
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.tag{font-size:11px;padding:2px 7px;border-radius:4px;font-weight:500}
+.ts{background:#1c2d3e;color:#58a6ff}
+.tr{background:#3d1515;color:#f85149}
+.tg{background:#1a2e1a;color:#3fb950}
+.tp{background:#2d1a3d;color:#bc8cff}
+.ty{background:#2e2a1a;color:#e3b341}
+.tc{background:#1a2e2e;color:#39d0d8}
+
+/* Summary cards */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-bottom:20px}
+.sc{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:14px}
+.sc-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sn{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.sc h3{font-size:13px;font-weight:600;color:#e6edf3}
+.sc p{font-size:11px;color:#8b949e;margin-top:1px}
+
+/* Table */
+.t{width:100%;border-collapse:collapse;font-size:12px}
+.t th{text-align:left;padding:8px 12px;font-size:10px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:#484f58;border-bottom:1px solid #21262d}
+.t td{padding:8px 12px;border-bottom:1px solid #161b22;color:#8b949e;vertical-align:top}
+.t tr:last-child td{border-bottom:none}
+.t tr:hover td{background:#161b22}
+.t td:first-child{color:#c9d1d9;font-weight:500}
+.yes{color:#3fb950}.cond{color:#e3b341}
+
+/* Info bar */
+.info{background:#161b22;border:1px solid #21262d;border-radius:10px;padding:14px 18px;font-size:12px;color:#8b949e;line-height:1.7;margin-bottom:20px}
+.info strong{color:#c9d1d9}
+
+/* Modal */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:9999;flex-direction:column;align-items:center;justify-content:flex-start;padding:20px;overflow:auto}
+.modal.open{display:flex}
+.modal-top{display:flex;justify-content:flex-end;width:100%;max-width:1400px;margin-bottom:12px}
+.modal-close{background:#21262d;border:1px solid #30363d;border-radius:7px;padding:8px 18px;font-size:13px;color:#c9d1d9;cursor:pointer}
+.modal-close:hover{background:#30363d}
+.modal-body{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:28px;max-width:1400px;width:100%;overflow:auto}
+.modal-body svg{max-width:none!important;min-width:700px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡</div>
+  <div>
+    <h1>Proactive AI — System Architecture</h1>
+    <p>Complete data flow documentation · All user journeys</p>
+  </div>
+  <span class="hbadge">Confidential · Management Review</span>
+</header>
+
+<div class="shell">
+<nav>
+  <div class="nsec">Overview</div>
+  <a class="active" onclick="show('overview')" id="nav-overview"><span class="nd" style="background:#6366f1"></span>Full Journey</a>
+  <a onclick="show('stores')" id="nav-stores"><span class="nd" style="background:#06b6d4"></span>Data Stores</a>
+  <div class="nsec">Stages</div>
+  <a onclick="show('s1')" id="nav-s1"><span class="nd" style="background:#f59e0b"></span>Stage 1 · Onboarding</a>
+  <a onclick="show('s2')" id="nav-s2"><span class="nd" style="background:#8b5cf6"></span>Stage 2 · Personas</a>
+  <a onclick="show('s3')" id="nav-s3"><span class="nd" style="background:#06b6d4"></span>Stage 3 · Connection</a>
+  <a onclick="show('s4')" id="nav-s4"><span class="nd" style="background:#10b981"></span>Stage 4 · KB Training</a>
+  <a onclick="show('s5')" id="nav-s5"><span class="nd" style="background:#ef4444"></span>Stage 5 · Chat</a>
+  <div class="nsec">Reference</div>
+  <a onclick="show('agents')" id="nav-agents"><span class="nd" style="background:#ec4899"></span>KB Agents</a>
+  <a onclick="show('memory')" id="nav-memory"><span class="nd" style="background:#f97316"></span>Memory System</a>
+  <a onclick="show('apis')" id="nav-apis"><span class="nd" style="background:#84cc16"></span>Debug APIs</a>
+</nav>
+
+<main id="main">
+
+<!-- ═══ OVERVIEW ═══ -->
+<div class="page active" id="page-overview">
+  <div class="ph"><h2>Full User Journey Map</h2><p>Every actor, every system, and every data store — from company setup through to AI-generated SQL responses.</p></div>
+
+  <div class="split-full">
+    <div class="dc">
+      <div class="dc-h"><span>Complete System — All Stages &amp; Data Stores</span><button class="exbtn" onclick="expand('d-ov')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-ov">
+flowchart TD
+    SA["Superadmin"]
+    AD["Admin"]
+    EU["End User"]
+
+    SA -->|onboard| S1["Stage 1: Onboard Company"]
+    SA -->|configure| S2["Stage 2: Set Personas"]
+    AD -->|connect| S3["Stage 3: Add DB Connection"]
+    AD -->|train| S4["Stage 4: KB Training"]
+    EU -->|chat| S5["Stage 5: Chat NL to SQL"]
+
+    S1 --> MySQL[("MySQL")]
+    S1 --> S3F["S3 File Storage"]
+    S1 --> EM["Email"]
+    S2 --> MySQL
+    S3 --> MySQL
+    S3 -->|"cache schema"| RD[("Redis")]
+    S4 --> MySQL
+    S4 --> RMQ["RabbitMQ + Celery"]
+    S4 -->|"write vectors"| QD[("Qdrant")]
+    S4 -->|"progress stream"| RD
+    S5 -->|"write chat"| MySQL
+    S5 -->|"read schema"| RD
+    S5 -->|"write memory"| RD
+    S5 -->|"search KB"| QD
+
+    S1 -. "prompts + company_code" .-> S5
+    S2 -. "persona hierarchy" .-> S5
+    S3 -. "DDL schema cache" .-> S5
+    S4 -. "joins, metrics, filters" .-> S5
+
+    style MySQL fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style RD fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style QD fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style RMQ fill:#2e2a1a,stroke:#e3b341,color:#f8e3ad
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="sc"><div class="sc-h"><div class="sn" style="background:#7c2d12;color:#fed7aa">S1</div><div><h3>Superadmin · Onboarding</h3><p>Company, config, first admin user</p></div></div><div class="tags"><span class="tag ts">companies</span><span class="tag ts">company_configs</span><span class="tag ts">users</span><span class="tag tp">LLM prompt gen</span><span class="tag tc">S3 + Email</span></div></div>
+    <div class="sc"><div class="sc-h"><div class="sn" style="background:#4c1d95;color:#ddd6fe">S2</div><div><h3>Superadmin · Personas</h3><p>Industry prompts, dept hierarchy</p></div></div><div class="tags"><span class="tag ts">work_categories</span><span class="tag ts">persona_versions</span></div></div>
+    <div class="sc"><div class="sc-h"><div class="sn" style="background:#0c4a6e;color:#bae6fd">S3</div><div><h3>Admin · DB Connection</h3><p>Schema warm-up to Redis</p></div></div><div class="tags"><span class="tag ts">connections</span><span class="tag tr">db_tables cache</span><span class="tag tr">DDL per table</span></div></div>
+    <div class="sc"><div class="sc-h"><div class="sn" style="background:#064e3b;color:#a7f3d0">S4</div><div><h3>Admin · KB Training</h3><p>12 agents, vectors into Qdrant</p></div></div><div class="tags"><span class="tag ts">kb_pipeline_artifacts</span><span class="tag tg">kb_layer1</span><span class="tag ty">RabbitMQ</span><span class="tag tp">12 LLM agents</span></div></div>
+    <div class="sc"><div class="sc-h"><div class="sn" style="background:#7f1d1d;color:#fecaca">S5</div><div><h3>End User · Chat</h3><p>Pre-routing + SIMPLE/COMPLEX LangGraph paths</p></div></div><div class="tags"><span class="tag ts">chat_messages</span><span class="tag tr">schema cache</span><span class="tag tg">Qdrant search</span><span class="tag tp">SIMPLE + COMPLEX graph</span><span class="tag ty">interrupt/resume</span></div></div>
+  </div>
+</div>
+
+
+<!-- ═══ DATA STORES ═══ -->
+<div class="page" id="page-stores">
+  <div class="ph"><h2>Data Store Summary</h2><p>Every table, cache key, and vector collection — what writes it, what reads it.</p></div>
+
+  <div class="split-full">
+    <div class="dc">
+      <div class="dc-h"><span>Write / Read Dependencies Between Stages</span><button class="exbtn" onclick="expand('d-ds')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-ds">
+flowchart LR
+    subgraph WR["Written by"]
+        W1["Stage 1"]
+        W2["Stage 2"]
+        W3["Stage 3"]
+        W4["Stage 4"]
+        W5["Stage 5"]
+    end
+
+    MySQL[("MySQL")]
+    Redis[("Redis")]
+    Qdrant[("Qdrant")]
+    S3[("S3")]
+
+    subgraph RD["Read by"]
+        R5["Stage 5 Chat"]
+        RF["Frontend SSE"]
+    end
+
+    W1 -->|"companies, configs, users"| MySQL
+    W2 -->|"work_categories, persona_versions"| MySQL
+    W3 -->|"connections"| MySQL
+    W3 -->|"table names + DDL per table"| Redis
+    W4 -->|"kb_pipeline_artifacts"| MySQL
+    W4 -->|"KB vectors"| Qdrant
+    W4 -->|"progress pub/sub"| Redis
+    W5 -->|"chat_messages, agent_runs"| MySQL
+    W5 -->|"memory summary"| Redis
+    W1 -->|"logos, SOPs"| S3
+
+    MySQL -->|"prompts, history, persona"| R5
+    Redis -->|"schema DDL + memory"| R5
+    Qdrant -->|"hybrid KB search"| R5
+    Redis -->|"pipeline events"| RF
+
+    style MySQL fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style Redis fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style Qdrant fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style S3 fill:#1e1a2e,stroke:#bc8cff,color:#e2ccff
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dc">
+    <div class="dc-h"><span>Full Table &amp; Key Reference</span></div>
+    <div class="dc-b">
+      <table class="t">
+        <thead><tr><th>Table / Redis Key</th><th>Store</th><th>Written in</th><th>Read in</th><th>Key fields</th></tr></thead>
+        <tbody>
+          <tr><td>companies</td><td><span class="tag ts">MySQL</span></td><td>Stage 1</td><td>Stage 5</td><td>code, name</td></tr>
+          <tr><td>company_configs</td><td><span class="tag ts">MySQL</span></td><td>Stage 1</td><td>Stage 5</td><td>company_code, general_prompt, technical_prompt, title</td></tr>
+          <tr><td>organization_onboarding_profiles</td><td><span class="tag ts">MySQL</span></td><td>Stage 1</td><td>Stage 5</td><td>company_code, organization_description</td></tr>
+          <tr><td>company_config_documents</td><td><span class="tag ts">MySQL</span></td><td>Stage 1</td><td>Stage 5</td><td>file_url, context, context_status</td></tr>
+          <tr><td>users</td><td><span class="tag ts">MySQL</span></td><td>Stage 1</td><td>All stages</td><td>company_id = company_code, roles, hashed_password</td></tr>
+          <tr><td>work_categories</td><td><span class="tag ts">MySQL</span></td><td>Stage 2</td><td>Stage 5</td><td>name, general_prompt, technical_prompt, company_code</td></tr>
+          <tr><td>work_departments</td><td><span class="tag ts">MySQL</span></td><td>Stage 2</td><td>Stage 5</td><td>category_id, name, company_code</td></tr>
+          <tr><td>persona_versions</td><td><span class="tag ts">MySQL</span></td><td>Stage 2</td><td>Stage 5</td><td>scope_type, is_active, behavior_json, tool_policy_json</td></tr>
+          <tr><td>user_persona_preferences</td><td><span class="tag ts">MySQL</span></td><td>User action</td><td>Stage 5</td><td>user_id, preferred_tone, general_prompt</td></tr>
+          <tr><td>connections</td><td><span class="tag ts">MySQL</span></td><td>Stage 3</td><td>Stage 4, 5</td><td>type, host, port, database, encrypted_password, user_id</td></tr>
+          <tr><td>kb_pipeline_artifacts</td><td><span class="tag ts">MySQL</span></td><td>Stage 4</td><td>Debug only</td><td>pipeline_status, kb_records JSON, record_count, rejected_count</td></tr>
+          <tr><td>chat_sessions</td><td><span class="tag ts">MySQL</span></td><td>Stage 5</td><td>Stage 5</td><td>user_id, connection_id, session_name, is_active</td></tr>
+          <tr><td>chat_messages</td><td><span class="tag ts">MySQL</span></td><td>Stage 5</td><td>Stage 5</td><td>content, thought_process JSON, chart_data JSON</td></tr>
+          <tr><td>agent_runs</td><td><span class="tag ts">MySQL</span></td><td>Stage 5</td><td>Debug only</td><td>pipeline_key=nl_sql, status, prompt, input_json</td></tr>
+          <tr><td><code>db_tables:{uid}:{cid}</code></td><td><span class="tag tr">Redis</span></td><td>Stage 3</td><td>Stage 5</td><td>JSON list of all table names — TTL 1 week</td></tr>
+          <tr><td><code>db_table_schema:{uid}:{cid}:{hash}</code></td><td><span class="tag tr">Redis</span></td><td>Stage 3</td><td>Stage 5</td><td>Full CREATE TABLE DDL + 3 sample rows — TTL 1 week</td></tr>
+          <tr><td><code>nl2sql_ctx:{session}:{total}</code></td><td><span class="tag tr">Redis</span></td><td>Stage 5</td><td>Stage 5</td><td>LLM-compacted chat history summary — TTL 24h</td></tr>
+          <tr><td><code>kb_pipeline_progress:{company}</code></td><td><span class="tag tr">Redis</span></td><td>Stage 4</td><td>Frontend SSE</td><td>pub/sub channel, per-agent progress events</td></tr>
+          <tr><td>kb_layer1_knowledge_base</td><td><span class="tag tg">Qdrant</span></td><td>Stage 4</td><td>Stage 5</td><td>768-dim Gemini + BM25, types: table/column/join/metric/filter/pattern</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ STAGE 1 ═══ -->
+<div class="page" id="page-s1">
+  <div class="ph"><h2>Stage 1 · Superadmin Onboards a Company</h2><p>A new tenant is created. Company config, personas, the first admin user, and branding assets are set up in a single transaction.</p></div>
+  <div class="split">
+    <div class="dc">
+      <div class="dc-h"><span>Onboarding Data Flow</span><button class="exbtn" onclick="expand('d-s1')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s1">
+flowchart TD
+    SA["Superadmin"] --> EP["POST /superadmin/companies/onboard"]
+    EP --> LLM["LLM Call — generate prompts"]
+    EP --> TX["MySQL Transaction"]
+    LLM -->|"general_prompt + technical_prompt"| TX
+    TX --> T1["companies"]
+    TX --> T2["company_configs"]
+    TX --> T3["organization_onboarding_profiles"]
+    TX --> T4["company_config_documents"]
+    TX --> T5["users — first admin account"]
+    T4 -->|"async background"| VEC["Vectorize docs into Qdrant"]
+    TX --> UP["S3 — logo, avatar, SOP files"]
+    TX --> EML["Email — credentials to admin"]
+
+    style LLM fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style TX fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style VEC fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#f59e0b">What happens</h4><ul>
+        <li>A single API call wraps everything in one DB transaction — if anything fails, nothing is committed</li>
+        <li>An LLM generates <strong>general_prompt</strong> (tone, goals) and <strong>technical_prompt</strong> (KPI guidance) from the industry name and description</li>
+        <li><code>company_code</code> (e.g. <code>SPXBI</code>) becomes the universal tenant key across every table</li>
+        <li>Document vectorization into Qdrant is deferred — runs in background, doesn't block onboarding</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#58a6ff">MySQL tables written</h4><ul>
+        <li><code>companies</code> — tenant row with code and name</li>
+        <li><code>company_configs</code> — prompts, branding URLs, industry name</li>
+        <li><code>organization_onboarding_profiles</code> — org description used as context in chat</li>
+        <li><code>company_config_documents</code> — SOP/knowledge file references</li>
+        <li><code>users</code> — first admin, <code>company_id = company_code</code></li>
+      </ul></div>
+      <div class="db"><h4 style="color:#bc8cff">LLM usage</h4><p><code>get_llm_lite()</code> receives the company's industry and description. Returns <strong>general_prompt</strong> and <strong>technical_prompt</strong> saved in <code>company_configs</code> and injected into every chat system prompt at Stage 5.</p></div>
+      <div class="db"><h4 style="color:#8b949e">External services</h4><ul>
+        <li><strong>S3</strong> — logo, avatar, og_image, favicon, SOP files</li>
+        <li><strong>Email</strong> — admin receives login credentials + welcome</li>
+        <li><strong>Qdrant</strong> — document vectorization deferred to background</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ STAGE 2 ═══ -->
+<div class="page" id="page-s2">
+  <div class="ph"><h2>Stage 2 · Persona Configuration</h2><p>Industry and department-level AI behaviour is defined. These prompts layer on the base company prompt and are resolved at runtime on every chat request.</p></div>
+  <div class="split">
+    <div>
+      <div class="dc" style="margin-bottom:18px">
+        <div class="dc-h"><span>Persona Setup Flow</span><button class="exbtn" onclick="expand('d-s2a')">⛶ Expand</button></div>
+        <div class="dc-b">
+          <div class="mermaid" id="d-s2a">
+flowchart TD
+    SA["Admin"] --> C1["POST /personas/categories"]
+    SA --> C2["POST /personas/departments"]
+    SA --> C3["POST /personas/categories-id-versions"]
+    SA --> C4["POST /personas/versions-id-activate"]
+    C1 --> WC["work_categories"]
+    C2 --> WD["work_departments"]
+    C3 --> PV["persona_versions"]
+    C4 -->|"is_active = 1"| PV
+          </div>
+        </div>
+      </div>
+      <div class="dc">
+        <div class="dc-h"><span>Runtime Resolution at Chat Time</span><button class="exbtn" onclick="expand('d-s2b')">⛶ Expand</button></div>
+        <div class="dc-b">
+          <div class="mermaid" id="d-s2b">
+flowchart LR
+    A["company_configs baseline prompt"]
+    B["work_categories industry override"]
+    C["persona_versions is_active=1"]
+    D["user_persona_preferences"]
+    A --> MERGED["Merged System Prompt sent to LLM"]
+    B --> MERGED
+    C --> MERGED
+    D -->|"highest priority"| MERGED
+    style MERGED fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#8b5cf6">Persona hierarchy</h4><ul>
+        <li><strong>Company baseline</strong> — <code>company_configs.general_prompt</code> set in Stage 1</li>
+        <li><strong>Industry / category</strong> — <code>work_categories.general_prompt</code> overrides for all users in that category</li>
+        <li><strong>User preference</strong> — <code>user_persona_preferences</code> overrides both for a specific user</li>
+        <li>All three layers are deep-merged at runtime; later layers win on conflict</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#58a6ff">Tables written</h4><ul>
+        <li><code>work_categories</code> — industry grouping with its own prompts</li>
+        <li><code>work_departments</code> — sub-division under a category</li>
+        <li><code>persona_versions</code> — versioned snapshots; only one <code>is_active=1</code> per scope at a time</li>
+        <li><code>user_persona_preferences</code> — per-user tone/style overrides</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#8b949e">What is NOT used here</h4><p>No LLM is called during persona setup. No Redis or Qdrant writes. Persona data is purely read at Stage 5 when the system prompt is assembled before the LangGraph pipeline starts.</p></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ STAGE 3 ═══ -->
+<div class="page" id="page-s3">
+  <div class="ph"><h2>Stage 3 · Admin Adds a Database Connection</h2><p>The admin connects a live database. The entire schema is extracted and cached in Redis — this cache powers all table selection and SQL generation in chat without ever re-querying the customer's database.</p></div>
+  <div class="split">
+    <div class="dc">
+      <div class="dc-h"><span>Connection Setup &amp; Schema Cache Warm-Up</span><button class="exbtn" onclick="expand('d-s3')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s3">
+flowchart TD
+    AD["Admin"] --> EP["POST /connections"]
+    EP --> ENC["Encrypt password"]
+    ENC --> CS["connections table"]
+    CS --> POOL["SQLAlchemy Pool — live engine in memory"]
+    CS --> BG["Background Task: warm_schema_cache"]
+    BG --> LDB["Query Live Database"]
+    LDB --> TN["Get all table names"]
+    LDB --> DDL["Get CREATE TABLE DDL per table"]
+    DDL --> SP["Include 3 sample rows per table"]
+    TN --> R1["Redis: db_tables key — TTL 1 week"]
+    SP --> R2["Redis: db_table_schema key per table — TTL 1 week"]
+
+    subgraph CHAT["Stage 5 reads these at chat time"]
+        R1r["Table list feeds Table Grounder node"]
+        R2r["Schema DDL injected into LLM prompt"]
+    end
+    R1 -.-> R1r
+    R2 -.-> R2r
+
+    style POOL fill:#0c1a2e,stroke:#0284c7,color:#7dd3fc
+    style BG fill:#0c1a2e,stroke:#0284c7,color:#7dd3fc
+    style R1 fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style R2 fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style CHAT fill:#1a1a0a,stroke:#e3b341,color:#f8e3ad
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#06b6d4">What warm_schema_cache does</h4><ul>
+        <li>Connects to the customer database using the stored encrypted credentials</li>
+        <li>Calls <code>get_usable_table_names()</code> — gets every accessible table</li>
+        <li>For each table calls <code>get_table_info()</code> — full <code>CREATE TABLE</code> DDL plus 3 sample rows</li>
+        <li>Caches each table as a separate Redis key so individual tables can be read without loading everything</li>
+        <li>After this runs, <strong>chat never hits the customer's database for schema</strong> — only for executing the final SQL</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#f85149">Redis keys written</h4><ul>
+        <li><code>db_tables:{user_id}:{connection_id}</code> — JSON array of all table names, TTL 1 week</li>
+        <li><code>db_table_schema:{user_id}:{connection_id}:{md5}</code> — full DDL for one table, TTL 1 week</li>
+        <li>Admin can force re-warm by updating the connection in settings</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#8b949e">What is NOT done here</h4><p>Qdrant is not touched during connection setup. The KB (joins, metrics, query patterns) is built separately in Stage 4. A connection with no KB still works — the agent falls back to keyword-based table matching.</p></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ STAGE 4 ═══ -->
+<div class="page" id="page-s4">
+  <div class="ph"><h2>Stage 4 · KB Training Pipeline</h2><p>Twelve specialised LLM agents process the database schema and build structured knowledge into Qdrant. This is the AI's long-term memory about the customer's data model — joins, metrics, filters, and patterns.</p></div>
+  <div class="split">
+    <div class="dc">
+      <div class="dc-h"><span>KB Pipeline Orchestration</span><button class="exbtn" onclick="expand('d-s4')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s4">
+flowchart TD
+    AD["Admin"] --> EP["GET /kb/run-full-pipeline"]
+    EP --> RMQ["RabbitMQ: dispatch Celery task"]
+    RMQ --> W["Celery Worker"]
+    W --> DBIN["Read connections table and live DB schema"]
+    DBIN --> A0["Agent 0: Capability Detector"]
+    A0 -->|"always"| A1["Agent 1: Table Parser"]
+    A1 -->|"always"| A2["Agent 2: Column Profiler"]
+    A2 -->|"always"| A3["Agent 3: Relationship Discoverer"]
+    A3 --> OPT["Agents 4-9: Conditional on trigger flags"]
+    OPT --> A11["Agent 11: Query Pattern Miner"]
+    A11 --> A12["Agent 12: Validation Authority"]
+    A12 --> ART["kb_pipeline_artifacts in MySQL"]
+    A12 --> GEM["Gemini embedding-001: 768-dim dense vectors"]
+    GEM --> QD["Qdrant: kb_layer1_knowledge_base"]
+    W --> PUB["Redis PubSub: per-agent progress"]
+    PUB --> SSE["SSE stream to Frontend progress bar"]
+    A12 --> EML["Email: KB ready notification"]
+
+    style A0 fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style A1 fill:#0a1a0a,stroke:#3fb950,color:#aff5b4
+    style A2 fill:#0a1a0a,stroke:#3fb950,color:#aff5b4
+    style A3 fill:#0a1a0a,stroke:#3fb950,color:#aff5b4
+    style OPT fill:#1c1a2e,stroke:#bc8cff,color:#e2ccff
+    style QD fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style RMQ fill:#2e2a1a,stroke:#e3b341,color:#f8e3ad
+    style PUB fill:#3d1515,stroke:#f85149,color:#ffd0cc
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#10b981">What the pipeline builds</h4><ul>
+        <li>12 specialised LLM agents each process a different aspect of the database schema</li>
+        <li>Agents 1-3 always run. Agents 4-9 only run if Agent 0 determines they are relevant</li>
+        <li>The output is stored as vector records in Qdrant and searched at chat time</li>
+        <li>These records give the AI business context beyond raw SQL — e.g. "revenue = SUM(amount) WHERE status='paid'"</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#e3b341">Infrastructure used</h4><ul>
+        <li><strong>RabbitMQ + Celery</strong> — pipeline runs in a background worker, not the API process</li>
+        <li><strong>Redis pub/sub</strong> — worker publishes per-agent events so the frontend shows a live progress bar</li>
+        <li><strong>Gemini embedding-001</strong> — 768-dim dense vectors per record</li>
+        <li><strong>BM25 sparse vectors</strong> — keyword layer for hybrid retrieval at chat time</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#3fb950">Qdrant record types written</h4>
+        <div class="tags" style="margin:0"><span class="tag tg">table</span><span class="tag tg">column</span><span class="tag tg">join</span><span class="tag tg">metric</span><span class="tag tg">constraint</span><span class="tag tg">derived_logic</span><span class="tag tg">query_pattern</span><span class="tag tg">mandatory_filter</span><span class="tag tg">business_rule</span><span class="tag tg">role_mapping</span><span class="tag tg">flow</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ STAGE 5 ═══ -->
+<div class="page" id="page-s5">
+  <div class="ph"><h2>Stage 5 · End User Chat (NL → SQL)</h2><p>Every message passes through a routing layer before reaching LangGraph. Short-circuits handle conversational replies, time queries, and platform help without touching the DB pipeline. Data queries run through two LangGraph paths — SIMPLE for straightforward lookups, COMPLEX for multi-step analytical plans with user-in-the-loop plan approval.</p></div>
+
+  <div class="split">
+    <div class="dc">
+      <div class="dc-h"><span>Router — Pre-Graph Shortcuts + Context Loading</span><button class="exbtn" onclick="expand('d-s5a')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s5a">
+flowchart TD
+    EU["User message"] --> EP["POST /nl-sql/stream"]
+    EP -->|"resume_value set"| RESUME["Resume paused graph — Command"]
+    EP -->|"new query"| TCHECK["Time/date phrase check"]
+    TCHECK -->|"matched"| BYPASS["Quick answer — bypass LangGraph"]
+    TCHECK -->|"no match"| GCLASS["_classify_greeting — LLM call"]
+    GCLASS -->|"conversational"| BYPASS
+    GCLASS -->|"platform_help"| PH["Platform help service"]
+    GCLASS -->|"data_query"| KBHC["is_kb_healthy check"]
+    KBHC -->|"unhealthy"| LEGCY["run_legacy_agent fallback"]
+    KBHC -->|"healthy"| CTX["Parallel context load + AgentRun"]
+    CTX --> P1["MySQL: load_context — last 10 turns + Tier2 summary"]
+    CTX --> P2["Redis: table names — ensure_effective_table_names"]
+    CTX --> P3["MySQL: persona hierarchy — 3-layer prompt block"]
+    CTX --> P4["MySQL: feedback_rules for query"]
+    CTX --> AR["INSERT agent_runs — pipeline_key=nl_sql"]
+    P1 --> LG["LangGraph — stream_agent_events"]
+    P2 --> LG
+    P3 --> LG
+    P4 --> LG
+    AR --> LG
+    LG --> W1["MySQL: chat_messages — user + assistant turns"]
+    LG --> W2["UPDATE agent_runs — completed / failed"]
+    LG --> W3["Redis: memory summary when turns exceed 10"]
+    LG --> RESP["SSE stream to Frontend"]
+
+    style RESUME fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style BYPASS fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style PH fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style LEGCY fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style LG fill:#3d0a0a,stroke:#f85149,color:#ffd0cc
+    style P1 fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style P2 fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style P3 fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+    style P4 fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#ef4444">4 pre-graph routing checks</h4><ul>
+        <li><strong>Resume mode</strong> — <code>resume_value</code> in body picks up a paused LangGraph checkpoint (after clarification or plan approval). Uses same <code>thread_id</code> to restore state</li>
+        <li><strong>Time/date bypass</strong> — phrases like "what time is it" answered directly from the <code>X-User-Timezone</code> middleware header, no LangGraph needed</li>
+        <li><strong>Greeting classifier</strong> — <code>_classify_greeting()</code> runs a lite LLM call: <em>conversational</em> → direct reply, <em>platform_help</em> → docs service, <em>data_query</em> → continue</li>
+        <li><strong>KB health gate</strong> — <code>is_kb_healthy(company_code)</code> checks Qdrant point count. Unhealthy → <code>run_legacy_agent()</code> fallback so users are never stuck</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#58a6ff">Context loaded before LangGraph</h4><ul>
+        <li><strong>P1</strong> — <code>load_context()</code> returns both last-10 verbatim turns (Tier 1) and Redis LLM summary (Tier 2) in a single call</li>
+        <li><strong>P2</strong> — <code>get_cached_table_names()</code> pulls Redis DDL cache, then <code>ensure_effective_table_names()</code> applies role-based / pinned-table filtering</li>
+        <li><strong>P3</strong> — <code>_resolve_prompt_context_block()</code> builds INDUSTRY → COMPANY → USER prompt hierarchy string</li>
+        <li><strong>P4</strong> — <code>get_relevant_rules()</code> semantic-searches MySQL feedback rules for the current query</li>
+        <li><code>INSERT agent_runs</code> before graph starts; <code>UPDATE</code> to completed/failed at stream end</li>
+      </ul></div>
+      <div class="db"><h4 style="color:#3fb950">SSE events emitted to frontend</h4>
+        <div class="tags" style="margin:0">
+          <span class="tag tg">thinking</span><span class="tag tg">reasoning_token</span><span class="tag tg">complexity_classified</span>
+          <span class="tag tg">plan_ready</span><span class="tag tg">clarification_questions</span>
+          <span class="tag tg">plan_ready_for_approval</span><span class="tag tg">interrupt_request</span>
+          <span class="tag tg">step_start</span><span class="tag tg">step_complete</span>
+          <span class="tag tg">grounding_complete</span><span class="tag tg">validation_decision</span>
+          <span class="tag tg">reflection_decision</span><span class="tag tg">token</span>
+          <span class="tag tg">insights_start</span><span class="tag tg">insights_token</span>
+          <span class="tag tg">final_answer</span><span class="tag tg">complete</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="split-full">
+    <div class="dc">
+      <div class="dc-h"><span>LangGraph — SIMPLE + COMPLEX paths</span><button class="exbtn" onclick="expand('d-s5b')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s5b">
+flowchart TD
+    START([START]) --> IA["intent_analyzer — LLM"]
+    IA -->|"simple query"| PL["planner — LLM"]
+    IA -->|"complex multi-step"| CLA["clarification_agent — LLM"]
+    CLA -->|"interrupt 1: show questions to user"| PGN["plan_generator — LLM"]
+    PGN --> PAP["plan_approval_agent"]
+    PAP -->|"interrupt 2: user edits plan"| PGN
+    PAP -->|"user approves"| DE
+    PL --> TG["table_grounder — KB signals + LLM selector"]
+    TG -->|"tables found"| DE["dynamic_executor — tool calls"]
+    TG -->|"no tables found"| RS["response_synthesizer"]
+    DE -->|"more plan steps remain"| DE
+    DE -->|"SIMPLE: all steps done"| RF["reflector — LLM gap detection"]
+    DE -->|"COMPLEX: all steps done"| CA["context_assembler — LLM"]
+    RF -->|"no gaps"| CA
+    RF -->|"missing tables"| TG
+    RF -->|"add steps"| DE
+    CA --> SD["sql_decomposer — LLM CTE blueprint"]
+    SD --> SG["sql_generator — LLM"]
+    SG --> VA["validator — LLM"]
+    VA -->|"pass"| RS
+    VA -->|"retry SQL"| SG
+    VA -->|"abort"| RS["response_synthesizer — live DB + LLM"]
+    RS --> END2([END])
+
+    style IA fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style PL fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style SG fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style VA fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style RS fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style CA fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style SD fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style CLA fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style PAP fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style PGN fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style TG fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style DE fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style RF fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="split-full">
+    <div class="dc">
+      <div class="dc-h"><span>Table Grounder — KB Signals to LLM Selector</span><button class="exbtn" onclick="expand('d-s5c')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-s5c">
+flowchart LR
+    QIN["query + company_code"] --> PAR["Parallel fetch — asyncio.gather"]
+    PAR --> KB1["KBAdapter.get_tables — semantic Qdrant search"]
+    PAR --> KB2["KBAdapter.get_columns_by_query — column signals"]
+    PAR --> KB3["KBAdapter.get_mandatory_filters — required tables"]
+    PAR --> KB4["KBAdapter.get_business_rules"]
+    PAR --> SC["_schema_column_signals — Redis DDL token match"]
+    KB1 --> POOL["build_candidate_pool — priority order"]
+    KB2 --> POOL
+    KB3 --> POOL
+    KB4 --> POOL
+    SC --> POOL
+    POOL -->|"user_pinned first, then KB hits, then column signals, then lexical"| LLM["LLM table selector — sees ALL effective_tables"]
+    LLM -->|"selected tables"| OUT["grounded_tables — max 5"]
+    LLM -->|"LLM error fallback"| HS["high-signal candidates only"]
+    HS --> OUT
+
+    style LLM fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+    style KB1 fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style KB2 fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style KB3 fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style KB4 fill:#1a2e1a,stroke:#3fb950,color:#aff5b4
+    style SC fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style OUT fill:#1c2d3e,stroke:#58a6ff,color:#cae8ff
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info">
+    <strong>SIMPLE path:</strong> intent_analyzer → planner → table_grounder → dynamic_executor → reflector → context_assembler → sql_decomposer → sql_generator → validator → response_synthesizer<br/>
+    <strong>COMPLEX path:</strong> intent_analyzer → clarification_agent <em>[interrupt #1]</em> → plan_generator → plan_approval_agent <em>[interrupt #2, max 3 edits]</em> → dynamic_executor → context_assembler → sql_decomposer → sql_generator → validator → response_synthesizer<br/>
+    <strong>dynamic_executor tools:</strong> <code>kb_table_search</code> · <code>kb_schema_fetch</code> · <code>kb_join_discovery</code> · <code>kb_metric_lookup</code> · <code>kb_constraint_lookup</code> · <code>kb_derived_logic_lookup</code> · <code>kb_business_rule_lookup</code> · <code>kb_query_pattern_lookup</code> · <code>kb_mandatory_filter_lookup</code>
+  </div>
+</div>
+
+
+<!-- ═══ KB AGENTS ═══ -->
+<div class="page" id="page-agents">
+  <div class="ph"><h2>KB Pipeline Agents</h2><p>Each agent is a specialised LLM call that processes the database schema and writes one category of structured record into Qdrant.</p></div>
+  <div class="dc" style="margin-bottom:20px">
+    <div class="dc-h"><span>Agent Reference</span></div>
+    <div class="dc-b">
+      <table class="t">
+        <thead><tr><th>Agent</th><th>Always?</th><th>Input</th><th>Qdrant type</th><th>What it produces</th></tr></thead>
+        <tbody>
+          <tr><td>Agent 0 · Capability Detector</td><td class="yes">✓ Yes</td><td>Table names + sample DDL</td><td>None — decision only</td><td>Decides which agents 4-9 need to run for this schema</td></tr>
+          <tr><td>Agent 1 · Table Parser</td><td class="yes">✓ Yes</td><td>Raw DDL per table</td><td><code>table</code></td><td>Business purpose and description for each table</td></tr>
+          <tr><td>Agent 2 · Column Profiler</td><td class="yes">✓ Yes</td><td>Column names + data types</td><td><code>column</code></td><td>Semantic role, datatype classification, natural meaning per column</td></tr>
+          <tr><td>Agent 3 · Relationship Discoverer</td><td class="yes">✓ Yes</td><td>FK hints + column names</td><td><code>join</code></td><td>Join keys, join type, direction between table pairs</td></tr>
+          <tr><td>Agent 4 · Constraint Extractor</td><td class="cond">⚡ If triggered</td><td>Column constraints</td><td><code>constraint</code></td><td>Unique / NOT NULL / mandatory business constraints on columns</td></tr>
+          <tr><td>Agent 5 · Metric Extractor</td><td class="cond">⚡ If triggered</td><td>Column semantics</td><td><code>metric</code></td><td>KPI formulas — revenue = SUM(amount), count of distinct users, etc.</td></tr>
+          <tr><td>Agent 6 · Derived Logic</td><td class="cond">⚡ If triggered</td><td>Computed column hints</td><td><code>derived_logic</code></td><td>CASE WHEN expressions and column calculations</td></tr>
+          <tr><td>Agent 7 · Business Rules</td><td class="cond">⚡ If triggered</td><td>Domain context</td><td><code>business_rule</code></td><td>Always-apply domain filters and data quality rules</td></tr>
+          <tr><td>Agent 8 · Role Mapper</td><td class="cond">⚡ If triggered</td><td>User role context</td><td><code>role_mapping</code></td><td>Which roles can access which tables and columns</td></tr>
+          <tr><td>Agent 9 · Flow Extractor</td><td class="cond">⚡ If triggered</td><td>Table relationships</td><td><code>flow</code></td><td>ETL data lineage — which tables feed downstream tables</td></tr>
+          <tr><td>Agent 11 · Query Pattern Miner</td><td class="yes">✓ Yes</td><td>All agent outputs</td><td><code>query_pattern</code></td><td>Common SQL template library specific to this schema</td></tr>
+          <tr><td>Agent 12 · Validation Authority</td><td class="yes">✓ Yes</td><td>All agent outputs</td><td>None — gate only</td><td>Accepts or rejects each record before the Qdrant write</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="info"><strong>How Qdrant records are used in chat:</strong> LangGraph nodes 4-8 each run a hybrid search (Gemini dense + BM25 sparse, RRF fusion) filtered by <code>company_code</code>. The Join Resolver fetches <code>type=join</code> records for the selected tables. The Metric Resolver fetches <code>type=metric</code> records matching the user's question. Every Qdrant read is scoped to the tenant — no cross-tenant leakage.</div>
+</div>
+
+
+<!-- ═══ MEMORY ═══ -->
+<div class="page" id="page-memory">
+  <div class="ph"><h2>Memory Architecture</h2><p>How the AI remembers previous conversations. Three tiers with different storage, lifetimes, and detail levels.</p></div>
+  <div class="split">
+    <div class="dc">
+      <div class="dc-h"><span>Three-Tier Memory System</span><button class="exbtn" onclick="expand('d-mem')">⛶ Expand</button></div>
+      <div class="dc-b">
+        <div class="mermaid" id="d-mem">
+flowchart TD
+    MSG["User sends message N"]
+    MSG --> T1["TIER 1: Verbatim Recent Turns"]
+    MSG --> T2["TIER 2: Compacted Summary"]
+    MSG --> T3["TIER 3: SQL Metadata"]
+    T1 -->|"last 10 from chat_messages MySQL"| LLM["LLM — full context window"]
+    T2 -->|"Redis nl2sql_ctx TTL 24h"| LLM
+    T3 -->|"thought_process JSON on each msg"| LLM
+    LLM --> RESP["Response generated and SQL executed"]
+    RESP --> W1["Write chat_messages — Tier 1 grows"]
+    RESP --> W2["If turns over 10: LLM compacts — update Tier 2 Redis"]
+
+    style T1 fill:#0c1a2e,stroke:#58a6ff,color:#cae8ff
+    style T2 fill:#3d1515,stroke:#f85149,color:#ffd0cc
+    style T3 fill:#2e2a1a,stroke:#e3b341,color:#fef08a
+    style LLM fill:#2e1a3d,stroke:#bc8cff,color:#e2ccff
+        </div>
+      </div>
+    </div>
+    <div class="doc">
+      <div class="db"><h4 style="color:#58a6ff">Tier 1 — Verbatim (MySQL)</h4><p>Last 10 turns (user + assistant) fetched from <code>chat_messages</code> and sent word-for-word to the LLM as <code>chat_history</code>. No compression. Stored permanently in MySQL and never expires.</p></div>
+      <div class="db"><h4 style="color:#f85149">Tier 2 — Compacted Summary (Redis)</h4><p>When a session exceeds 10 turns, an LLM call compresses older turns into a prose summary. Cached in Redis: <code>nl2sql_ctx:{session_id}:{total}</code> with 24h TTL. Sent alongside Tier 1 as a condensed backstory.</p></div>
+      <div class="db"><h4 style="color:#e3b341">Tier 3 — SQL Metadata (MySQL)</h4><p>Every assistant message has a <code>thought_process</code> JSON column containing the exact SQL generated, table names used, and row count returned. Used for debugging and context in follow-up questions.</p></div>
+      <div class="db"><h4 style="color:#8b949e">Debug</h4><p>All three tiers visible at <code>GET /nl-sql/debug/session/{id}/memory</code>. Get session IDs from <code>GET /nl-sql/debug/sessions</code>.</p></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══ DEBUG APIs ═══ -->
+<div class="page" id="page-apis">
+  <div class="ph"><h2>Debug APIs</h2><p>All endpoints auto-resolve company and user from the JWT token. No IDs need to be supplied to see data — IDs are only needed to drill down.</p></div>
+  <div class="dc" style="margin-bottom:20px">
+    <div class="dc-h"><span>Debug Endpoint Reference</span></div>
+    <div class="dc-b">
+      <table class="t">
+        <thead><tr><th>Endpoint</th><th>Shows</th><th>Required</th><th>Auto-resolved</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET /nl-sql/debug/full-context</code></td><td>Everything the LLM receives — persona, docs, KB, schema, memory — one response</td><td>None</td><td>company, user, connection, session</td></tr>
+          <tr><td><code>GET /nl-sql/debug/connections</code></td><td>All DB connections + schema cache status per connection</td><td>None</td><td>user from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/schema</code></td><td>All table names + full DDL from Redis for every table</td><td>None</td><td>Auto-picks first connected DB</td></tr>
+          <tr><td><code>GET /nl-sql/debug/sessions</code></td><td>All chat sessions with message counts</td><td>None</td><td>user from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/session/{id}/memory</code></td><td>Tier 1 verbatim, Tier 2 Redis summary, Tier 3 SQL queries</td><td>session_id</td><td>user from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/persona</code></td><td>Resolved industry → company → user prompt hierarchy</td><td>None</td><td>company from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/kb-context</code></td><td>Qdrant KB records — browse all when no query, search when query given</td><td>None</td><td>company from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/qdrant/collections</code></td><td>All Qdrant collections with point counts</td><td>None</td><td>—</td></tr>
+          <tr><td><code>GET /nl-sql/debug/qdrant/search</code></td><td>Raw Qdrant payloads scrolled for your company</td><td>None</td><td>company from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/agent-runs</code></td><td>NL-SQL execution logs with status and prompt</td><td>None</td><td>user from JWT</td></tr>
+          <tr><td><code>GET /nl-sql/debug/agent-runs/{id}/events</code></td><td>Step-by-step events for one agent run</td><td>run_id</td><td>user from JWT</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="info">
+    <strong>Recommended verification flow:</strong><br/>
+    1. <code>/full-context</code> — see everything in one shot &nbsp;·&nbsp;
+    2. <code>/persona</code> — verify prompt changes &nbsp;·&nbsp;
+    3. <code>/schema</code> — verify table DDL is cached &nbsp;·&nbsp;
+    4. <code>/kb-context</code> — verify KB records exist &nbsp;·&nbsp;
+    5. <code>/sessions</code> → <code>/session/{id}/memory</code> — verify memory tiers &nbsp;·&nbsp;
+    6. <code>/agent-runs</code> → <code>/agent-runs/{id}/events</code> — inspect an execution
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- Full-screen modal -->
+<div class="modal" id="modal">
+  <div class="modal-top">
+    <button class="modal-close" onclick="closeModal()">✕ Close</button>
+  </div>
+  <div class="modal-body" id="modal-body"></div>
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'dark',
+  themeVariables: {
+    primaryColor: '#1e293b',
+    primaryTextColor: '#e2e8f0',
+    primaryBorderColor: '#334155',
+    lineColor: '#58a6ff',
+    secondaryColor: '#0d1117',
+    tertiaryColor: '#161b22',
+    background: '#0d1117',
+    mainBkg: '#161b22',
+    nodeBorder: '#30363d',
+    clusterBkg: '#0d1117',
+    clusterBorder: '#21262d',
+    titleColor: '#f0f6fc',
+    edgeLabelBackground: '#161b22',
+    fontFamily: '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',
+    fontSize: '13px'
+  },
+  flowchart: { htmlLabels: true, curve: 'basis', padding: 18 },
+  securityLevel: 'loose'
+});
+
+const PAGES = ['overview','stores','s1','s2','s3','s4','s5','agents','memory','apis'];
+const _rendered = new Set();
+
+async function _renderPage(id) {
+  const page = document.getElementById('page-' + id);
+  if (!page) return;
+  const nodes = Array.from(page.querySelectorAll('.mermaid')).filter(el => !_rendered.has(el.id));
+  if (!nodes.length) return;
+  nodes.forEach(el => _rendered.add(el.id));
+  try { await mermaid.run({ nodes }); } catch(e) { console.warn('[mermaid] render error on page', id, e); }
+}
+
+function show(id) {
+  PAGES.forEach(p => {
+    const pg = document.getElementById('page-' + p);
+    const nav = document.getElementById('nav-' + p);
+    if (pg)  pg.classList.toggle('active', p === id);
+    if (nav) nav.classList.toggle('active', p === id);
+  });
+  document.getElementById('main').scrollTo(0, 0);
+  _renderPage(id);
+}
+
+function expand(diagId) {
+  const el = document.getElementById(diagId);
+  if (!el) return;
+  const svg = el.querySelector('svg');
+  if (!svg) { alert('Diagram is still rendering — wait a moment then try again.'); return; }
+  const clone = svg.cloneNode(true);
+  clone.style.cssText = 'max-width:none;min-width:800px;width:auto;height:auto';
+  clone.removeAttribute('width');
+  clone.removeAttribute('height');
+  const body = document.getElementById('modal-body');
+  body.innerHTML = '';
+  body.appendChild(clone);
+  document.getElementById('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => _renderPage('overview'));
+} else {
+  _renderPage('overview');
+}
+</script>
+</body>
+</html>

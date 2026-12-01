@@ -1,0 +1,116 @@
+{
+  "corpus": {
+    "attention": {
+      "filename": "attention_is_all_you_need.pdf",
+      "paragraphs": [
+        "Attention Is All You Need introduces the Transformer architecture for sequence transduction.",
+        "Scaled dot-product attention computes compatibility as the query-key product divided by sqrt d_k.",
+        "Multi-head attention allows the model to jointly attend to information from different representation subspaces.",
+        "The encoder is composed of a stack of N=6 identical layers with multi-head self-attention.",
+        "Positional encoding injects information about the relative or absolute position of tokens."
+      ]
+    },
+    "bert": {
+      "filename": "bert_pretraining.pdf",
+      "paragraphs": [
+        "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding.",
+        "BERT uses masked language modeling to pre-train deep bidirectional representations.",
+        "Next sentence prediction is the second pre-training task used by BERT.",
+        "BERT is designed to pre-train deep bidirectional representations from unlabeled text.",
+        "Fine-tuning BERT for downstream tasks requires only one additional output layer."
+      ]
+    }
+  },
+  "items": [
+    {
+      "id": "att_scaled_dot_product",
+      "query": "scaled dot-product attention sqrt d_k",
+      "expected_filename": "attention_is_all_you_need.pdf",
+      "must_find_phrase": "sqrt d_k",
+      "max_rank": 1
+    },
+    {
+      "id": "att_multi_head",
+      "query": "multi-head attention representation subspaces",
+      "expected_filename": "attention_is_all_you_need.pdf",
+      "must_find_phrase": "Multi-head attention",
+      "max_rank": 1
+    },
+    {
+      "id": "att_encoder_layers",
+      "query": "Transformer encoder stack of layers",
+      "expected_filename": "attention_is_all_you_need.pdf",
+      "must_find_phrase": "encoder",
+      "max_rank": 2
+    },
+    {
+      "id": "att_positional_encoding",
+      "query": "positional encoding relative absolute position tokens",
+      "expected_filename": "attention_is_all_you_need.pdf",
+      "must_find_phrase": "Positional encoding",
+      "max_rank": 1
+    },
+    {
+      "id": "bert_mlm",
+      "query": "BERT masked language modeling pre-training",
+      "expected_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "masked language modeling",
+      "max_rank": 1
+    },
+    {
+      "id": "bert_nsp",
+      "query": "BERT next sentence prediction task",
+      "expected_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "Next sentence prediction",
+      "max_rank": 1
+    },
+    {
+      "id": "bert_bidirectional",
+      "query": "deep bidirectional transformers BERT",
+      "expected_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "bidirectional",
+      "max_rank": 1
+    },
+    {
+      "id": "bert_finetuning",
+      "query": "fine-tuning BERT downstream output layer",
+      "expected_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "Fine-tuning",
+      "max_rank": 2
+    },
+    {
+      "id": "cross_transformers",
+      "query": "transformer architecture language understanding",
+      "expected_filenames": [
+        "attention_is_all_you_need.pdf",
+        "bert_pretraining.pdf"
+      ],
+      "must_find_phrase": "Transformer",
+      "max_rank": 3
+    },
+    {
+      "id": "wrong_doc_bert_in_attention",
+      "query": "next sentence prediction BERT only",
+      "expected_filename": "bert_pretraining.pdf",
+      "forbidden_filename": "attention_is_all_you_need.pdf",
+      "must_find_phrase": "Next sentence prediction",
+      "max_rank": 1
+    },
+    {
+      "id": "wrong_doc_attention_in_bert",
+      "query": "sqrt d_k scaled dot-product attention only",
+      "expected_filename": "attention_is_all_you_need.pdf",
+      "forbidden_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "sqrt d_k",
+      "max_rank": 1
+    },
+    {
+      "id": "answer_bert_mlm_body",
+      "query": "How does BERT pre-train with masked language modeling?",
+      "expected_filename": "bert_pretraining.pdf",
+      "must_find_phrase": "masked language modeling",
+      "max_rank": 1,
+      "check_answer": true
+    }
+  ]
+}

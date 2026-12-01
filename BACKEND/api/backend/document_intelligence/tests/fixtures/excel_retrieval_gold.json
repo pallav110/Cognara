@@ -1,0 +1,142 @@
+{
+  "document_id": "financials_qa",
+  "filename": "financials.xlsx",
+  "items": [
+    {
+      "id": "q1_sales_value",
+      "query": "What were Q1 sales revenue?",
+      "must_find_answer": "1250000",
+      "expected_sheet": "Revenue",
+      "expected_row": 1,
+      "expected_col": 1,
+      "question_type": "find_value"
+    },
+    {
+      "id": "q2_sales_value",
+      "query": "Q2 sales amount",
+      "must_find_answer": "980000",
+      "expected_sheet": "Revenue",
+      "expected_row": 2,
+      "expected_col": 1,
+      "question_type": "find_value"
+    },
+    {
+      "id": "q1_margin_percent",
+      "query": "Q1 margin percentage",
+      "must_find_answer": "42.00%",
+      "expected_sheet": "Revenue",
+      "expected_row": 1,
+      "expected_col": 2,
+      "question_type": "percentage"
+    },
+    {
+      "id": "max_sales_quarter",
+      "query": "Which quarter had the highest sales revenue?",
+      "must_find_answer": "1250000",
+      "expected_sheet": "Revenue",
+      "expected_row": 1,
+      "expected_col": 1,
+      "question_type": "maximum"
+    },
+    {
+      "id": "q3_blank_sales",
+      "query": "Q3 sales value blank cell",
+      "must_find_answer": "Q3",
+      "expected_sheet": "Revenue",
+      "expected_row": 3,
+      "expected_col": 0,
+      "question_type": "blank_cell"
+    },
+    {
+      "id": "payroll_expenses",
+      "query": "Payroll expense amount",
+      "must_find_answer": "450000",
+      "expected_sheet": "Expenses",
+      "expected_row": 1,
+      "expected_col": 1,
+      "question_type": "filter_category"
+    },
+    {
+      "id": "rent_expenses",
+      "query": "Rent lease expenses euro",
+      "must_find_answer": "120000",
+      "expected_sheet": "Expenses",
+      "expected_row": 2,
+      "expected_col": 1,
+      "question_type": "find_value"
+    },
+    {
+      "id": "cafe_unicode",
+      "query": "Café unicode expense notes",
+      "must_find_answer": "café",
+      "expected_sheet": "Expenses",
+      "expected_row": 3,
+      "expected_col": 2,
+      "question_type": "unicode"
+    },
+    {
+      "id": "meta_asof_date",
+      "query": "As of date metadata",
+      "must_find_answer": "2025-06-30",
+      "expected_sheet": "Meta",
+      "expected_row": 1,
+      "expected_col": 1,
+      "question_type": "date"
+    },
+    {
+      "id": "total_revenue_meta",
+      "query": "Total revenue summary value",
+      "must_find_answer": "3330000",
+      "expected_sheet": "Meta",
+      "expected_row": 3,
+      "expected_col": 1,
+      "question_type": "cross_sheet"
+    },
+    {
+      "id": "dupcols_second_amount",
+      "query": "duplicate Amount column second value",
+      "must_find_answer": "200",
+      "expected_sheet": "DupCols",
+      "expected_row": 1,
+      "expected_col": 1,
+      "question_type": "duplicate_columns"
+    },
+    {
+      "id": "worksheet_distinction",
+      "query": "Payroll on which expenses sheet not revenue",
+      "must_find_answer": "Payroll",
+      "expected_sheet": "Expenses",
+      "expected_row": 1,
+      "expected_col": 0,
+      "question_type": "worksheet"
+    },
+    {
+      "id": "q4_sales",
+      "query": "Q4 sales revenue",
+      "must_find_answer": "1100000",
+      "expected_sheet": "Revenue",
+      "expected_row": 4,
+      "expected_col": 1,
+      "question_type": "find_value"
+    },
+    {
+      "id": "specific_cell_period_header",
+      "query": "Revenue period column header",
+      "must_find_answer": "Period",
+      "expected_sheet": "Revenue",
+      "expected_row": 0,
+      "expected_col": 0,
+      "question_type": "header"
+    },
+    {
+      "id": "hidden_sheet_negative",
+      "query": "secret hidden sheet value 999",
+      "must_find_answer": "999",
+      "expected_sheet": "Hidden",
+      "expected_row": 0,
+      "expected_col": 1,
+      "expect_retrieval_fail": true,
+      "question_type": "hidden_sheet"
+    }
+  ]
+}

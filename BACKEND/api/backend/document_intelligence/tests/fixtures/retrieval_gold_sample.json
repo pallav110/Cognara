@@ -1,0 +1,18 @@
+[
+  {
+    "id": "methods_on_page_1",
+    "query": "What methods do we use?",
+    "document_id": "doc1",
+    "expected_page": 1,
+    "must_find_phrase": "We use transformers.",
+    "notes": "Phrase must be retrieved on page 1, not merely anywhere."
+  },
+  {
+    "id": "wrong_page_should_fail_if_only_elsewhere",
+    "query": "transformers methods",
+    "document_id": "doc1",
+    "expected_page": 9,
+    "must_find_phrase": "We use transformers.",
+    "notes": "Same phrase exists on page 1 only — expecting page 9 must fail."
+  }
+]

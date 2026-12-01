@@ -1,0 +1,162 @@
+[
+  {
+    "id": "bert_neg_supply",
+    "query": "Supply chain logistics inventory optimization",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Operations research \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_quantum",
+    "query": "What is quantum entanglement?",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Physics \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_react",
+    "query": "React useEffect cleanup function",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Frontend \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_poe",
+    "query": "Poetry analysis Edgar Allan Poe symbolism",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Literature \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_parsing",
+    "query": "Constituency parsing F1 BerkeleyParser",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Parsing benchmark \u2014 not BERT paper focus.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_resnet",
+    "query": "ImageNet ResNet residual connections",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Vision \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_attn",
+    "query": "Scaled dot-product attention sqrt d_k",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "Attention-paper overlap on BERT doc.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_layers",
+    "query": "How many layers in the original Transformer paper encoder?",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "Transformer-architecture overlap; wrong document.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_gpt3",
+    "query": "GPT-3 few-shot learning 175 billion parameters",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "LM overlap \u2014 not answered by BERT paper.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_neg_wmt",
+    "query": "WMT 2014 English-German BLEU 28.4",
+    "document_id": "bert_pretraining",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "MT benchmark overlap with Attention paper.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_pos_low_tokenize",
+    "query": "WordPiece tokenization vocabulary",
+    "document_id": "bert_pretraining",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 4,
+    "must_find_phrase": "WordPiece",
+    "notes": "Lowest rank-1 BM25 in BERT positive set.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_pos_low_bidir",
+    "query": "deeply bidirectional representations",
+    "document_id": "bert_pretraining",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 2,
+    "must_find_phrase": "deeply bidirectional",
+    "notes": "Low BM25 among supported queries.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_pos_low_pretrain",
+    "query": "Pre-training BERT section",
+    "document_id": "bert_pretraining",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 4,
+    "must_find_phrase": "3.1 Pre-training BERT",
+    "notes": "Supported; moderate score.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_pos_low_glue",
+    "query": "GLUE benchmark results",
+    "document_id": "bert_pretraining",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 5,
+    "must_find_phrase": "GLUE",
+    "notes": "Table/narrative overlap; moderate score.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "bert_pos_low_dev",
+    "query": "development set performance GLUE",
+    "document_id": "bert_pretraining",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 14,
+    "must_find_phrase": "Our GLUE results",
+    "notes": "Supported appendix reference; moderate score.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  }
+]

@@ -1,0 +1,5850 @@
+{
+  "info": {
+    "name": "SPXBI AI Local API",
+    "_postman_id": "afe83ca5-aff2-437e-9558-ef7cfc442cf5",
+    "description": "Generated from the live local OpenAPI served by the running backend container. Base URL defaults to http://localhost:8002.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8002"
+    },
+    {
+      "key": "email",
+      "value": "admin@example.com"
+    },
+    {
+      "key": "password",
+      "value": "change_me"
+    },
+    {
+      "key": "access_token",
+      "value": ""
+    },
+    {
+      "key": "token_type",
+      "value": "bearer"
+    }
+  ],
+  "item": [
+    {
+      "name": "AI Agent",
+      "item": [
+        {
+          "name": "Dashboard Ai Assistant Stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/assist/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "assist",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "is_retry",
+                  "value": "{{is_retry}}",
+                  "description": "Set to true to activate retry logic.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Handles conversational queries for a dashboard, streaming the agent's\nthought process and final response token-by-token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"sample_prompt\",\n  \"widget_id\": 1,\n  \"connection_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Dashboard Ai Intent Classifier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/assist/intent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "assist",
+                "intent"
+              ]
+            },
+            "description": "Quickly classifies the user's intent to determine if a modification is being requested.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"sample_prompt\",\n  \"widget_id\": 1,\n  \"connection_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Execute Agent Query Stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/query/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "query",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "is_retry",
+                  "value": "{{is_retry}}",
+                  "description": "Set to true to activate retry logic with extended context.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Executes a natural language query against a database, streaming the AI's thought process.\nThe SQL query is included in the payload but NOT streamed/displayed to the user.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"sample_question\",\n  \"session_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Report Ai Assistant Stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/assist/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "assist",
+                "stream"
+              ],
+              "query": [
+                {
+                  "key": "is_retry",
+                  "value": "{{is_retry}}",
+                  "description": "Set to true to activate retry logic.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Handles conversational queries for a report, streaming the agent's\nthought process and final response token-by-token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"sample_prompt\",\n  \"is_modification\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Report Ai Intent Classifier",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/assist/intent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "assist",
+                "intent"
+              ]
+            },
+            "description": "Quickly classifies the user's intent for a report to determine if a modification is being requested.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"sample_prompt\",\n  \"is_modification\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stream All Default Dashboards Generation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/generate-all-default-dashboards/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "generate-all-default-dashboards",
+                "stream"
+              ]
+            },
+            "description": "Triggers the creation of all default dashboards and streams the live progress\nby directly using the refactored async generator."
+          },
+          "response": []
+        },
+        {
+          "name": "Stream All Default Reports Generation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/generate-all-default-reports/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "generate-all-default-reports",
+                "stream"
+              ]
+            },
+            "description": "Stream All Default Reports Generation"
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger All Default Reports Generation",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/trigger-all-default-reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "trigger-all-default-reports"
+              ]
+            },
+            "description": "Trigger generation of all default reports for a connection."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Get Admin Organization Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/organization-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "organization-profile"
+              ]
+            },
+            "description": "Get the current admin's organization onboarding context and subscription tier."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Admin Organization Profile",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/organization-profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "organization-profile"
+              ]
+            },
+            "description": "Update admin-manageable organization description, prompts, and prompt files. Supports yaml/yml and other org-context files via multipart/form-data.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "organization_description",
+                  "type": "text",
+                  "value": "Updated organization description",
+                  "disabled": true
+                },
+                {
+                  "key": "general_prompt",
+                  "type": "text",
+                  "value": "Company-wide general operating guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "type": "text",
+                  "value": "Company-specific technical and data handling guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "config_files",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_file",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Roles",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/users/{{user_id}}/roles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}",
+                "roles"
+              ]
+            },
+            "description": "Update a user's roles. Admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"sample_roles\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "item": [
+        {
+          "name": "Create Alerts",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/alerts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts"
+              ]
+            },
+            "description": "Create a new alert, promote chart to Fast Lane, and trigger instant monitoring.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"widget_id\": 1,\n  \"operator\": \"sample_operator\",\n  \"threshold\": 1,\n  \"cooldown_seconds\": 300,\n  \"name\": \"sample_name\",\n  \"email_enabled\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Alert",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/alerts/{{alert_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts",
+                "{{alert_id}}"
+              ]
+            },
+            "description": "Deletes an alert, cleans up Redis keys, demotes chart priority if needed,\nand signals the monitor to update its list immediately."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Alert States",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/alerts/states",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts",
+                "states"
+              ]
+            },
+            "description": "Fetches real-time status as a list.\nReturns: [{\"alert_id\": 123, \"status\": \"TRIGGERED\"}, ...]"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/alerts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "alerts"
+              ]
+            },
+            "description": "Get all alerts for the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Widget Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/widgets/{{widget_id}}/alerts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "widgets",
+                "{{widget_id}}",
+                "alerts"
+              ]
+            },
+            "description": "List all alerts configured for a specific widget."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Charts",
+      "item": [
+        {
+          "name": "Delete Chart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/charts/{{chart_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts",
+                "{{chart_id}}"
+              ]
+            },
+            "description": "Delete a chart."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Chart By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/charts/{{chart_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts",
+                "{{chart_id}}"
+              ]
+            },
+            "description": "Get a specific chart by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Charts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/charts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts"
+              ]
+            },
+            "description": "Get all charts for the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Chart Endpoint",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/charts/{{chart_id}}/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts",
+                "{{chart_id}}",
+                "refresh"
+              ]
+            },
+            "description": "Refresh Chart Endpoint"
+          },
+          "response": []
+        },
+        {
+          "name": "Save Chart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/charts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts"
+              ]
+            },
+            "description": "Saves a new chart to the database.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"sample_prompt\",\n  \"chart_type\": \"sample_chart_type\",\n  \"chart_data\": {},\n  \"connection_id\": 1,\n  \"table_name\": \"sample_table_name\",\n  \"title\": \"sample_title\",\n  \"sql_query\": \"sample_sql_query\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set Schedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/charts/{{chart_id}}/schedule",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts",
+                "{{chart_id}}",
+                "schedule"
+              ]
+            },
+            "description": "Set Schedule",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"interval_minutes\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Chart Prompt",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/test-chart-prompt",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "test-chart-prompt"
+              ]
+            },
+            "description": "Test endpoint for chart prompt functionality"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Chart Title",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/charts/{{chart_id}}/title",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "charts",
+                "{{chart_id}}",
+                "title"
+              ]
+            },
+            "description": "Update chart title.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Chat Sessions",
+      "item": [
+        {
+          "name": "Add Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions/{{session_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions",
+                "{{session_id}}",
+                "messages"
+              ]
+            },
+            "description": "Add a message to a chat session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": 1,\n  \"message_type\": \"sample_message_type\",\n  \"content\": \"sample_content\",\n  \"chart_data\": {},\n  \"connection_id\": 1,\n  \"table_name\": \"sample_table_name\",\n  \"prompt\": \"sample_prompt\",\n  \"request_time\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Chat Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions"
+              ]
+            },
+            "description": "Create a new chat session.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_name\": \"sample_session_name\",\n  \"connection_id\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Chat Session",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions",
+                "{{session_id}}"
+              ]
+            },
+            "description": "Delete a chat session and all its messages."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard Chat Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/chat-messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "chat-messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number, 1-indexed",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of messages per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Retrieve paginated chat messages for a specific dashboard."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report Chat Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/chat-messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "chat-messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number, 1-indexed",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of messages per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Retrieve paginated chat messages for a specific report."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Session Messages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions/{{session_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions",
+                "{{session_id}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number, 1-indexed",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of messages per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get paginated messages for a specific chat session."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions"
+              ]
+            },
+            "description": "Get all chat sessions for the current user with message counts."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Chat Session",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chat-sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chat-sessions",
+                "{{session_id}}"
+              ]
+            },
+            "description": "Update a chat session's name.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_name\": \"sample_session_name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboard AI Assistant",
+      "item": [
+        {
+          "name": "Clear Dashboard Insights Cache",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/insights/cache",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "insights",
+                "cache"
+              ]
+            },
+            "description": "Clears all cached insights for every widget on this dashboard.\nUseful if the user suspects the cache is stale or invalid."
+          },
+          "response": []
+        },
+        {
+          "name": "Generate Widget Insights",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/widgets/{{widget_id}}/insights",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "widgets",
+                "{{widget_id}}",
+                "insights"
+              ]
+            },
+            "description": "Generates AI insights for a specific widget.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"force_refresh\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard Insights Context",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/insights/context",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "insights",
+                "context"
+              ]
+            },
+            "description": "Returns a list of widgets on the dashboard that are eligible for AI insights.\nUsed by the frontend to know where to show the \"Summarize\" button."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Dashboards",
+      "item": [
+        {
+          "name": "Can Undo Dashboard Modification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/can-undo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "can-undo"
+              ]
+            },
+            "description": "Check if the dashboard can be undone (has previous versions)."
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup Dashboard Versions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/versions/cleanup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "versions",
+                "cleanup"
+              ],
+              "query": [
+                {
+                  "key": "keep_versions",
+                  "value": "{{keep_versions}}",
+                  "description": "Number of recent versions to keep",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Clean up old versions, keeping only the most recent ones."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards"
+              ]
+            },
+            "description": "Create a new dashboard",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"is_default\": false,\n  \"layout_config\": {},\n  \"include_default_widgets\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Dashboard",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}"
+              ]
+            },
+            "description": "Delete a dashboard (RBAC: requires DELETE permission - owner/admin only)"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Dashboard Version",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/versions/{{version_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "versions",
+                "{{version_id}}"
+              ]
+            },
+            "description": "Delete a specific dashboard version."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Dashboard Widget",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/widgets/{{widget_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "widgets",
+                "{{widget_id}}"
+              ]
+            },
+            "description": "Delete Dashboard Widget"
+          },
+          "response": []
+        },
+        {
+          "name": "Export Dashboard Pdf",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/export/pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "export",
+                "pdf"
+              ]
+            },
+            "description": "Export dashboard as PDF with all widgets and their charts/metrics."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}"
+              ]
+            },
+            "description": "Get a specific dashboard by ID (RBAC: requires at least READ permission)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard Version Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/versions/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "versions",
+                "stats"
+              ]
+            },
+            "description": "Get statistics about versions for a dashboard."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "versions"
+              ]
+            },
+            "description": "Get the version history for a specific dashboard."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Default Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/default",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "default"
+              ]
+            },
+            "description": "Get Default Dashboard"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Detailed Dashboard Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/versions/detailed",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "versions",
+                "detailed"
+              ]
+            },
+            "description": "Get detailed version history with change information."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shared Dashboards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/shared",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "shared"
+              ]
+            },
+            "description": "Get dashboards shared with the current user (not owned by them)\n\nReturns dashboards where user has access via:\n- Direct user_permissions assignment (e.g., admin assigned specific dashboard)\n- Role matching (user's role matches dashboard's visible_roles)\n- Public dashboards"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Dashboards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards"
+              ]
+            },
+            "description": "Get dashboards owned by the current user (for \"My Dashboards\" section)"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Dashboard Endpoint",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "refresh"
+              ]
+            },
+            "description": "Trigger a refresh of all charts in the dashboard"
+          },
+          "response": []
+        },
+        {
+          "name": "Revert Dashboard To Version",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/revert/{{version_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "revert",
+                "{{version_id}}"
+              ]
+            },
+            "description": "Undo the last modification by restoring the previous version."
+          },
+          "response": []
+        },
+        {
+          "name": "Save Dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/save",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "save"
+              ]
+            },
+            "description": "Save dashboard configuration and synchronize dashboard widgets.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dashboard_id\": 1,\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"is_default\": false,\n  \"layout_config\": {},\n  \"widgets\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save To Dashboard",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/save-to-dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "save-to-dashboard"
+              ]
+            },
+            "description": "Explicitly add or update dashboard widgets (Save to Dashboard action).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dashboard_id\": 1,\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"is_default\": false,\n  \"layout_config\": {},\n  \"widgets\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Share dashboard as PDF via email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/share-pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "share-pdf"
+              ]
+            },
+            "description": "Share a dashboard as PDF via email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dashboard_id\": 1,\n  \"recipient_emails\": [\n    \"{{email}}\"\n  ],\n  \"include_sender\": true,\n  \"custom_message\": \"sample_custom_message\",\n  \"custom_subject\": \"sample_custom_subject\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stream Dashboard Refresh",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/refresh/stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "refresh",
+                "stream"
+              ]
+            },
+            "description": "Stream real-time progress of dashboard refreshing."
+          },
+          "response": []
+        },
+        {
+          "name": "Undo Dashboard Modification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/undo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "undo"
+              ]
+            },
+            "description": "Undo the last modification by restoring the most recent version."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Dashboard",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}"
+              ]
+            },
+            "description": "Update dashboard information (RBAC: requires EDIT permission)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"is_default\": true,\n  \"layout_config\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Dashboard Permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/permissions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "permissions"
+              ]
+            },
+            "description": "Update dashboard visibility by roles. Owner/Admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visible_roles\": [\n    \"sample_visible_roles\"\n  ],\n  \"is_public\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Widget Axes",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/widgets/{{widget_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "widgets",
+                "{{widget_id}}"
+              ]
+            },
+            "description": "Update the X-axis and/or Y-axis for a specific widget.\nThis stores the configuration in the widget's widget_config, overriding defaults.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"x_axis_label\": \"sample_x_axis_label\",\n  \"y_axis_label\": \"sample_y_axis_label\",\n  \"x_axis\": \"sample_x_axis\",\n  \"y_axis\": \"sample_y_axis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Widget Title",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/dashboards/{{dashboard_id}}/widgets/{{widget_id}}/title",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboards",
+                "{{dashboard_id}}",
+                "widgets",
+                "{{widget_id}}",
+                "title"
+              ]
+            },
+            "description": "Update Widget Title",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"sample_title\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Feedback & Rules",
+      "item": [
+        {
+          "name": "Get Feedback List",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/feedback",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "feedback"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                },
+                {
+                  "key": "offset",
+                  "value": "{{offset}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List historical feedback for a connection (Admin/Settings view).\nUses Qdrant's Scroll API with payload filtering."
+          },
+          "response": []
+        },
+        {
+          "name": "Submit Feedback",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/feedback",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "feedback"
+              ]
+            },
+            "description": "Submit user feedback on an AI response.\n\n- Users WITH can_give_feedback permission: full flow \u2014 comment ingested, rule\n  distilled via LLM, stored in Qdrant + MySQL.\n- Users WITHOUT can_give_feedback permission: lightweight signal path \u2014 no\n  comment, no distillation; original_query + original_sql stored so the AI\n  can learn and try a different approach next time.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": 1,\n  \"message_id\": 1,\n  \"feedback_type\": \"satisfied\",\n  \"comment\": \"sample_comment\",\n  \"original_query\": \"sample_original_query\",\n  \"original_sql\": \"sample_original_sql\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Feedback",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/feedback/{{point_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "feedback",
+                "{{point_id}}"
+              ]
+            },
+            "description": "Admin override to disable or edit an incorrect rule.\nUpdates both Qdrant payload and MySQL backup.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"is_active\": true,\n  \"rule_text\": \"sample_rule_text\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Redis Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health/redis",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health",
+                "redis"
+              ]
+            },
+            "description": "Check Redis connection health and get basic info",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "item": [
+        {
+          "name": "Create Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members"
+              ]
+            },
+            "description": "Create a new member with roles and dashboard permissions. Admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"name\": \"sample_name\",\n  \"roles\": [\n    \"viewer\"\n  ],\n  \"dashboard_permissions\": {},\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ],\n  \"department_id\": 1,\n  \"can_give_feedback\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Role",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/roles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "roles"
+              ]
+            },
+            "description": "Create a custom role (validates format). Admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "Soft delete (deactivate) a member. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Role",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/roles/{{role_name}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "roles",
+                "{{role_name}}"
+              ]
+            },
+            "description": "Delete a custom role. Cannot delete system roles or roles currently assigned to members. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Dashboard Permission Options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/dashboards/permission-options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "dashboards",
+                "permission-options"
+              ],
+              "query": [
+                {
+                  "key": "cursor",
+                  "value": "{{cursor}}",
+                  "description": "Offset for pagination",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of dashboards to return",
+                  "disabled": true
+                },
+                {
+                  "key": "roles",
+                  "value": "{{roles}}",
+                  "description": "Comma-separated roles to filter dashboards by visible_roles tags",
+                  "disabled": true
+                },
+                {
+                  "key": "member_id",
+                  "value": "{{member_id}}",
+                  "description": "Member ID to load existing permissions for (omit for new member defaults)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get paginated list of dashboards for permission modal.\n\nReturns each dashboard with its `current_permission`:\n- For existing members (member_id provided): returns their actual stored permission.\n- For new members (no member_id): defaults to 'read' for every role-matched dashboard.\n- Dashboards explicitly set to 'none' will have current_permission=None (unchecked).\n\nAdmin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Member",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "Get a single member's details. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Sidebar Options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/sidebar-options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "sidebar-options"
+              ]
+            },
+            "description": "Get all available sidebar sections for permission assignment. Admin only.\nOnly returns the sections the current admin is allowed to access."
+          },
+          "response": []
+        },
+        {
+          "name": "List Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "description": "Search by name or email",
+                  "disabled": true
+                },
+                {
+                  "key": "role_filter",
+                  "value": "{{role_filter}}",
+                  "description": "Filter by role",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List all members with pagination. Admin only. Members are scoped to the current user's company."
+          },
+          "response": []
+        },
+        {
+          "name": "List Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/roles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "roles"
+              ]
+            },
+            "description": "List all available roles with member counts. Admin only."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Member",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "Update a member's roles, status, or dashboard permissions. Admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"roles\": [\n    \"sample_roles\"\n  ],\n  \"is_active\": 1,\n  \"dashboard_permissions\": {},\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ],\n  \"department_id\": 1,\n  \"can_give_feedback\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Member Sidebar Permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/members/{{member_id}}/sidebar-permissions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "members",
+                "{{member_id}}",
+                "sidebar-permissions"
+              ]
+            },
+            "description": "Update a member's sidebar permissions. Admin only.\nAdmins can only assign sidebar permissions that they themselves possess.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Misc",
+      "item": [
+        {
+          "name": "Close Connection",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/close-connection/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "close-connection",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Close a specific connection from the pool."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Connection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections"
+              ]
+            },
+            "description": "Create Connection",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"sample_type\",\n  \"connectionName\": \"sample_connectionName\",\n  \"host\": \"sample_host\",\n  \"port\": \"sample_port\",\n  \"database\": \"sample_database\",\n  \"username\": \"sample_username\",\n  \"role_permissions\": [\n    \"sample_role_permissions\"\n  ],\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Connection",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Soft-delete a connection.\nThe connection row is marked as deleted (is_deleted=1) but is NOT physically removed.\nAll charts linked to this connection are frozen (is_frozen=1): they keep their last\ncached data but can never be refreshed again.\nDashboards and reports that display those charts will still show the last snapshot.\nThe connection can be recovered by an admin later if needed."
+          },
+          "response": []
+        },
+        {
+          "name": "Establish User Connections",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/establish-connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "establish-connections"
+              ]
+            },
+            "description": "Establish persistent connections for ALL connections the user has access to.\nIncludes: Owned, Role-shared, and Inherited via Dashboard Edit/Delete rights."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Connection Statuses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/all-connection-statuses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "all-connection-statuses"
+              ]
+            },
+            "description": "Gets the status of all connection pools for the current user by checking if a pool has been initialized in the manager. This is a non-blocking check."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Connections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections"
+              ],
+              "query": [
+                {
+                  "key": "owned_only",
+                  "value": "{{owned_only}}",
+                  "description": "If true, return only connections owned by the current user (ignores admin privilege).",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get all connections the user has access to.\nIncludes: Owned, Role-shared, and Inherited via Dashboard Edit/Delete rights.\nPass ?owned_only=true to scope results to only the current user's own connections\n(useful for chat/query pickers where you don't want to see all users' connections)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Connection By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Get a specific connection by its ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Connection Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connection-status/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connection-status",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Checks if a connection pool for a specific connection_id has been established. This is a non-blocking check."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Connection Table Recommendations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/table-recommendations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "table-recommendations"
+              ]
+            },
+            "description": "Get Connection Table Recommendations"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Get current user information including company branding URLs."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Table Sample Data",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/tables/{{table_name}}/sample",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "tables",
+                "{{table_name}}",
+                "sample"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number to fetch",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of rows per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get paginated data from a specific table."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Tables By Connection Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/tables",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "tables"
+              ]
+            },
+            "description": "Get Tables By Connection Id"
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Health check endpoint that tests the main application's database connection.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const data = pm.response.json();",
+                  "  if (data.access_token) {",
+                  "    pm.environment.set(\"access_token\", data.access_token);",
+                  "  }",
+                  "  if (data.token_type) {",
+                  "    pm.environment.set(\"token_type\", data.token_type);",
+                  "  }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reconnect Connection",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reconnect-connection/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reconnect-connection",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Re-establish a specific connection"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Connection Recommendations",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/table-recommendations/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "table-recommendations",
+                "refresh"
+              ]
+            },
+            "description": "Refresh Connection Recommendations"
+          },
+          "response": []
+        },
+        {
+          "name": "Get File Parse Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/parse-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "parse-status"
+              ]
+            },
+            "description": "Get the latest file-ingestion parse/refresh status for an Excel or Google Sheet connection."
+          },
+          "response": []
+        },
+        {
+          "name": "Get File Sheets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/sheets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "sheets"
+              ]
+            },
+            "description": "List sheet snapshots, used ranges, confidence, and summary for the latest parsed file source."
+          },
+          "response": []
+        },
+        {
+          "name": "Get File Tables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/tables",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "tables"
+              ]
+            },
+            "description": "List detected tables and columns for the latest parsed file source."
+          },
+          "response": []
+        },
+        {
+          "name": "Get File Warnings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/warnings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "warnings"
+              ]
+            },
+            "description": "Get parser warnings, confidence issues, and structured warning context for the latest parsed file source."
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger File Parse",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/parse",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "parse"
+              ]
+            },
+            "description": "Force a metadata parse for an Excel or Google Sheet connection."
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger File Refresh",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "refresh"
+              ]
+            },
+            "description": "Refresh and re-parse the latest file source, updating metadata only."
+          },
+          "response": []
+        },
+        {
+          "name": "Run File Safe Query",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/files/query",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "files",
+                "query"
+              ]
+            },
+            "description": "Run a read-only safe SQL query against the temporary in-memory DuckDB tables built from the latest file source.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"SELECT * FROM your_detected_table LIMIT 20\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Connection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/test-connection",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "test-connection"
+              ]
+            },
+            "description": "Tests a database connection by temporarily establishing a pool and fetching tables.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"sample_type\",\n  \"connectionName\": \"sample_connectionName\",\n  \"host\": \"sample_host\",\n  \"port\": \"sample_port\",\n  \"database\": \"sample_database\",\n  \"username\": \"sample_username\",\n  \"role_permissions\": [\n    \"sample_role_permissions\"\n  ],\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test User Exists",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/test-user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "test-user"
+              ]
+            },
+            "description": "Test endpoint to check if admin user exists",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Connection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Update Connection",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"sample_type\",\n  \"connectionName\": \"sample_connectionName\",\n  \"host\": \"sample_host\",\n  \"port\": \"sample_port\",\n  \"database\": \"sample_database\",\n  \"username\": \"sample_username\",\n  \"role_permissions\": [\n    \"sample_role_permissions\"\n  ],\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Connection Schedule",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/schedule",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "schedule"
+              ]
+            },
+            "description": "Update the refresh schedule for a specific connection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"frequency\": \"manual\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Connection Table Selection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/connections/{{connection_id}}/table-recommendations/selection",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "connections",
+                "{{connection_id}}",
+                "table-recommendations",
+                "selection"
+              ]
+            },
+            "description": "Update Connection Table Selection",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"selected_tables\": [\n    \"sample_selected_tables\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "settings"
+              ]
+            },
+            "description": "Update user profile settings including dashboard refresh preference.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"email\": \"{{email}}\",\n  \"dashboard_refresh_frequency\": \"sample_dashboard_refresh_frequency\",\n  \"notification_email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Personas",
+      "item": [
+        {
+          "name": "Activate Version",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/versions/{{version_id}}/activate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "versions",
+                "{{version_id}}",
+                "activate"
+              ]
+            },
+            "description": "Activate Version"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Category",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories"
+              ]
+            },
+            "description": "Create Category. Supports multipart/form-data with optional file uploads.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "sample_name",
+                  "type": "text"
+                },
+                {
+                  "key": "code",
+                  "value": "sample_code",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Sample description",
+                  "type": "text"
+                },
+                {
+                  "key": "general_prompt",
+                  "value": "Industry-level general guidance",
+                  "type": "text"
+                },
+                {
+                  "key": "technical_prompt",
+                  "value": "Industry-specific technical guidance",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Category Persona Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}",
+                "versions"
+              ]
+            },
+            "description": "Create Category Persona Version",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version_label\": \"sample_version_label\",\n  \"summary\": \"sample_summary\",\n  \"behavior\": {\n    \"responsibilities\": [\n      \"sample_responsibilities\"\n    ],\n    \"mindset\": [\n      \"sample_mindset\"\n    ],\n    \"success_criteria\": [\n      \"sample_success_criteria\"\n    ],\n    \"communication_style\": [\n      \"sample_communication_style\"\n    ],\n    \"workflows\": [\n      \"sample_workflows\"\n    ],\n    \"tooling\": [\n      \"sample_tooling\"\n    ],\n    \"proactive_behaviors\": [\n      \"sample_proactive_behaviors\"\n    ],\n    \"escalation_rules\": [\n      \"sample_escalation_rules\"\n    ],\n    \"notes\": \"sample_notes\",\n    \"metadata\": {}\n  },\n  \"tool_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"approval_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"memory_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"change_note\": \"sample_change_note\",\n  \"activate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Department",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/departments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "departments"
+              ]
+            },
+            "description": "Create Department",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"sample_name\",\n  \"code\": \"sample_code\",\n  \"description\": \"Sample description\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Department Persona Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/departments/{{department_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "departments",
+                "{{department_id}}",
+                "versions"
+              ]
+            },
+            "description": "Create Department Persona Version",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version_label\": \"sample_version_label\",\n  \"summary\": \"sample_summary\",\n  \"behavior\": {\n    \"responsibilities\": [\n      \"sample_responsibilities\"\n    ],\n    \"mindset\": [\n      \"sample_mindset\"\n    ],\n    \"success_criteria\": [\n      \"sample_success_criteria\"\n    ],\n    \"communication_style\": [\n      \"sample_communication_style\"\n    ],\n    \"workflows\": [\n      \"sample_workflows\"\n    ],\n    \"tooling\": [\n      \"sample_tooling\"\n    ],\n    \"proactive_behaviors\": [\n      \"sample_proactive_behaviors\"\n    ],\n    \"escalation_rules\": [\n      \"sample_escalation_rules\"\n    ],\n    \"notes\": \"sample_notes\",\n    \"metadata\": {}\n  },\n  \"tool_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"approval_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"memory_policy\": {\n    \"allowed_tool_keys\": [\n      \"sample_allowed_tool_keys\"\n    ],\n    \"blocked_tool_keys\": [\n      \"sample_blocked_tool_keys\"\n    ],\n    \"approval_required_actions\": [\n      \"sample_approval_required_actions\"\n    ],\n    \"blocked_actions\": [\n      \"sample_blocked_actions\"\n    ],\n    \"memory_scope_rules\": [\n      \"sample_memory_scope_rules\"\n    ],\n    \"metadata\": {}\n  },\n  \"change_note\": \"sample_change_note\",\n  \"activate\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Persona Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/preferences/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "preferences",
+                "me"
+              ]
+            },
+            "description": "Get My Persona Preferences"
+          },
+          "response": []
+        },
+        {
+          "name": "List Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories"
+              ]
+            },
+            "description": "List Categories"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Get Category with attached files"
+          },
+          "response": []
+        },
+        {
+          "name": "List Category Persona Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}",
+                "versions"
+              ]
+            },
+            "description": "List Category Persona Versions"
+          },
+          "response": []
+        },
+        {
+          "name": "List Department Persona Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/departments/{{department_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "departments",
+                "{{department_id}}",
+                "versions"
+              ]
+            },
+            "description": "List Department Persona Versions"
+          },
+          "response": []
+        },
+        {
+          "name": "List Departments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/departments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "departments"
+              ],
+              "query": [
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List Departments"
+          },
+          "response": []
+        },
+        {
+          "name": "Resolve My Runtime Persona",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/runtime/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "runtime",
+                "me"
+              ],
+              "query": [
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "department_id",
+                  "value": "{{department_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Resolve My Runtime Persona"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Category (Multipart/File Upload)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Update Category using multipart/form-data. Use the `files` field to upload one or more new files while updating text fields. Uploaded files are appended to the category; use Delete Category File to remove an existing file.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "sample_name",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "code",
+                  "value": "sample_code",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "description",
+                  "value": "Sample description",
+                  "type": "text"
+                },
+                {
+                  "key": "general_prompt",
+                  "value": "Updated category-level general guidance",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "value": "Updated category-level technical guidance",
+                  "type": "text"
+                },
+                {
+                  "key": "is_active",
+                  "value": "true",
+                  "type": "text"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Category (JSON Only)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Update Category without uploading files. Use the multipart request instead when you need to attach new files.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated category description\",\n  \"technical_prompt\": \"Updated category-level technical guidance\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}"
+              ]
+            },
+            "description": "Delete Category if it has no dependent departments, persona versions, or tasks"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Category File",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/personas/categories/{{category_id}}/files/{{file_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "categories",
+                "{{category_id}}",
+                "files",
+                "{{file_id}}"
+              ]
+            },
+            "description": "Delete one uploaded file attached to a category"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Department",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/departments/{{department_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "departments",
+                "{{department_id}}"
+              ]
+            },
+            "description": "Update Department",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"name\": \"sample_name\",\n  \"code\": \"sample_code\",\n  \"description\": \"Sample description\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update My Persona Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/personas/preferences/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "personas",
+                "preferences",
+                "me"
+              ]
+            },
+            "description": "Update My Persona Preferences",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferred_department_id\": 1,\n  \"preferred_tone\": \"sample_preferred_tone\",\n  \"approval_strictness\": \"lenient\",\n  \"output_format\": \"sample_output_format\",\n  \"communication_style\": \"sample_communication_style\",\n  \"general_prompt\": \"User-specific general working style guidance\",\n  \"technical_prompt\": \"User-specific technical handling guidance\",\n  \"preferences\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "Can Undo Modification",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/can-undo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "can-undo"
+              ]
+            },
+            "description": "Check if the report can be undone (has previous versions)."
+          },
+          "response": []
+        },
+        {
+          "name": "Cleanup Report Versions",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions/cleanup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions",
+                "cleanup"
+              ],
+              "query": [
+                {
+                  "key": "keep_versions",
+                  "value": "{{keep_versions}}",
+                  "description": "Number of recent versions to keep",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Clean up old versions, keeping only the most recent ones."
+          },
+          "response": []
+        },
+        {
+          "name": "Compare Report Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions/compare?version1_id={{version1_id}}&version2_id={{version2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions",
+                "compare"
+              ],
+              "query": [
+                {
+                  "key": "version1_id",
+                  "value": "{{version1_id}}",
+                  "description": "First version ID to compare"
+                },
+                {
+                  "key": "version2_id",
+                  "value": "{{version2_id}}",
+                  "description": "Second version ID to compare"
+                }
+              ]
+            },
+            "description": "Compare two versions of a report to see the differences."
+          },
+          "response": []
+        },
+        {
+          "name": "Create a scheduled email for a report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/schedule-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "schedule-email"
+              ]
+            },
+            "description": "Create a scheduled email delivery for a report.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": 1,\n  \"recipient_emails\": [\n    \"{{email}}\"\n  ],\n  \"include_sender\": true,\n  \"frequency\": \"daily\",\n  \"schedule_time\": \"sample_schedule_time\",\n  \"timezone\": \"UTC\",\n  \"custom_subject\": \"sample_custom_subject\",\n  \"custom_message\": \"sample_custom_message\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Report From Chart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "description": "Creates a new report by duplicating a chart and formatting its data.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"chart_id\": 1,\n  \"is_default\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete a scheduled email",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/schedule-email/{{schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "schedule-email",
+                "{{schedule_id}}"
+              ]
+            },
+            "description": "Delete (permanently) an email schedule."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Report",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}"
+              ]
+            },
+            "description": "Deletes a report and its associated widgets."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Report Version",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions/{{version_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions",
+                "{{version_id}}"
+              ]
+            },
+            "description": "Delete a specific report version."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Report Csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/export-csv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "export-csv"
+              ]
+            },
+            "description": "Generate and download a CSV version of the report data.\nStream the response to reduce memory usage."
+          },
+          "response": []
+        },
+        {
+          "name": "Get all schedules for a report",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/schedule-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "schedule-email"
+              ]
+            },
+            "description": "Get all email schedules for a specific report."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Detailed Report Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions/detailed",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions",
+                "detailed"
+              ]
+            },
+            "description": "Get detailed version history with change information."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number, 1-indexed",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Rows per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get a specific report by its ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report Current State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/current-state",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "current-state"
+              ]
+            },
+            "description": "Get the current state of a report for comparison with versions."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report Version Stats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions",
+                "stats"
+              ]
+            },
+            "description": "Get statistics about versions for a report."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Report Versions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/versions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "versions"
+              ]
+            },
+            "description": "Get the version history for a specific report."
+          },
+          "response": []
+        },
+        {
+          "name": "Get supported timezones for report scheduling",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/scheduled-emails/timezones",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "scheduled-emails",
+                "timezones"
+              ]
+            },
+            "description": "Returns a list of all IANA timezones and a prioritized list of common ones.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "description": "Get a lightweight list of all reports for the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "List user report email schedules",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/schedules",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "schedules"
+              ]
+            },
+            "description": "Get all scheduled report emails for the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Report Endpoint",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/refresh",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "refresh"
+              ]
+            },
+            "description": "Trigger a refresh of all charts in the report."
+          },
+          "response": []
+        },
+        {
+          "name": "Revert Report To Version",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/revert/{{version_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "revert",
+                "{{version_id}}"
+              ]
+            },
+            "description": "Reverts a report to a specific previous version by restoring the SQL query, chart data, and widget config."
+          },
+          "response": []
+        },
+        {
+          "name": "Share report as CSV via email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/share",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "share"
+              ]
+            },
+            "description": "Generate report CSV and send to specified email addresses. Process runs in background.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient_emails\": [\n    \"{{email}}\"\n  ],\n  \"include_sender\": true,\n  \"custom_message\": \"sample_custom_message\",\n  \"custom_subject\": \"sample_custom_subject\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Undo Last Modification",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/undo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "undo"
+              ]
+            },
+            "description": "Undo the last modification by restoring the previous version."
+          },
+          "response": []
+        },
+        {
+          "name": "Update a scheduled email",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/schedule-email/{{schedule_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "schedule-email",
+                "{{schedule_id}}"
+              ]
+            },
+            "description": "Update an existing email schedule.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"recipient_emails\": [\n    \"{{email}}\"\n  ],\n  \"include_sender\": true,\n  \"frequency\": \"daily\",\n  \"schedule_time\": \"sample_schedule_time\",\n  \"timezone\": \"sample_timezone\",\n  \"custom_subject\": \"sample_custom_subject\",\n  \"custom_message\": \"sample_custom_message\",\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Report",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}"
+              ]
+            },
+            "description": "Update a report's name and/or description.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"description\": \"Sample description\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Report Config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/reports/{{report_id}}/config",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "{{report_id}}",
+                "config"
+              ]
+            },
+            "description": "Updates the configuration for a report and creates a version snapshot before doing so.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"column_order\": [\n    \"sample_column_order\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "item": [
+        {
+          "name": "Get Available Roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/roles",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "roles"
+              ]
+            },
+            "description": "Get all available role tags for dashboard sharing. Accessible to all authenticated users."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sales Forecasting",
+      "item": [
+        {
+          "name": "Get Historical Sales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sales/historical",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sales",
+                "historical"
+              ]
+            },
+            "description": "Endpoint to provide aggregated historical weekly sales data\nfrom the beginning of 2024 up to the end of October 2025.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Sales Forecast",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sales/forecast",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sales",
+                "forecast"
+              ]
+            },
+            "description": "Endpoint to forecast Walmart sales for November and December 2025.\nIt reads the test data, processes it, and returns the aggregated daily forecast.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Shopify",
+      "item": [
+        {
+          "name": "Airbyte Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/airbyte/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "airbyte",
+                "check"
+              ]
+            },
+            "description": "Check Airbyte configuration status."
+          },
+          "response": []
+        },
+        {
+          "name": "Backfill Shopify Connections",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/backfill-connections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "backfill-connections"
+              ]
+            },
+            "description": "Create or update Connection rows (with schema_name) for all of the current user's Shopify installations.\n\nUseful if installations existed before the connection-creation logic was added."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Shopify Tables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/tables",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "tables"
+              ]
+            },
+            "description": "Get all tables from all Shopify installations for the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Latest Sync Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/airbyte/sync/{{connection_id}}/latest-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "airbyte",
+                "sync",
+                "{{connection_id}}",
+                "latest-status"
+              ]
+            },
+            "description": "Fetch the latest Airbyte sync job status for a connection using the stored job ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Ingestions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/ingestions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "ingestions"
+              ]
+            },
+            "description": "Get Shopify Ingestions"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Installation Info",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/installations/{{installation_id}}/info",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "installations",
+                "{{installation_id}}",
+                "info"
+              ]
+            },
+            "description": "Get Shopify installation information including shop name and schema.\nUseful for building dynamic destination configurations."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Installation Tables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/installations/{{installation_id}}/tables",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "installations",
+                "{{installation_id}}",
+                "tables"
+              ]
+            },
+            "description": "Get all tables for a specific Shopify installation."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Installations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/installations",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "installations"
+              ]
+            },
+            "description": "Get Shopify Installations"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Schema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/schema",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "schema"
+              ],
+              "query": [
+                {
+                  "key": "shop",
+                  "value": "{{shop}}",
+                  "description": "Optional shop domain to get specific schema",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get the schema name for the current user's Shopify installation.\nThis endpoint is useful for AI models to determine which schema to query for analytics."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Table Columns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/installations/{{installation_id}}/tables/{{table_name}}/columns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "installations",
+                "{{installation_id}}",
+                "tables",
+                "{{table_name}}",
+                "columns"
+              ]
+            },
+            "description": "Get column information for a specific table in a Shopify installation."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Shopify Table Sample",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/installations/{{installation_id}}/tables/{{table_name}}/sample",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "installations",
+                "{{installation_id}}",
+                "tables",
+                "{{table_name}}",
+                "sample"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "description": "Page number",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "description": "Number of rows per page",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get sample data from a specific table in a Shopify installation."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Sync Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/airbyte/sync/{{job_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "airbyte",
+                "sync",
+                "{{job_id}}",
+                "status"
+              ]
+            },
+            "description": "Check status of an Airbyte sync job."
+          },
+          "response": []
+        },
+        {
+          "name": "Shopify Auth",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/auth?shop={{shop}}&state={{state}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "auth"
+              ],
+              "query": [
+                {
+                  "key": "shop",
+                  "value": "{{shop}}",
+                  "description": "Shop domain (e.g. my-shop.myshopify.com)"
+                },
+                {
+                  "key": "redirect_uri",
+                  "value": "{{redirect_uri}}",
+                  "description": "Frontend callback URI",
+                  "disabled": true
+                },
+                {
+                  "key": "state",
+                  "value": "{{state}}",
+                  "description": "Opaque state from FE"
+                }
+              ]
+            },
+            "description": "Endpoint: Start Shopify OAuth\nConstructs proper authorization URL with all required parameters",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Shopify Details Stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shopify-details-stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify-details-stream"
+              ]
+            },
+            "description": "Handle Shopify OAuth callback with real-time streaming progress.\nStreams progress updates as Server-Sent Events (SSE).",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Shopify Details Stream",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shopify/details-stream",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "details-stream"
+              ]
+            },
+            "description": "Handle Shopify OAuth callback with real-time streaming progress.\nStreams progress updates as Server-Sent Events (SSE).",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger Airbyte Sync",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/airbyte/sync/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "airbyte",
+                "sync",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Manually trigger an Airbyte sync for a specific connection.\nAlso checks status and conditionally triggers dbt if successful."
+          },
+          "response": []
+        },
+        {
+          "name": "Trigger Airbyte Sync",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shopify/airbyte/sync/{{connection_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shopify",
+                "airbyte",
+                "sync",
+                "{{connection_id}}"
+              ]
+            },
+            "description": "Manually trigger an Airbyte sync for a specific connection.\nAlso checks status and conditionally triggers dbt if successful."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Superadmin",
+      "item": [
+        {
+          "name": "Create Company",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies"
+              ]
+            },
+            "description": "Create a company profile for the superadmin company-management UI. Supports JSON and multipart/form-data; this request uses multipart so UI teams can upload logo and knowledge files too.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "type": "text",
+                  "value": "Sample Commerce Co"
+                },
+                {
+                  "key": "code",
+                  "type": "text",
+                  "value": "{{company_code}}",
+                  "disabled": true
+                },
+                {
+                  "key": "industry_name",
+                  "type": "text",
+                  "value": "Ecommerce"
+                },
+                {
+                  "key": "plan_key",
+                  "type": "text",
+                  "value": "starter"
+                },
+                {
+                  "key": "website",
+                  "type": "text",
+                  "value": "https://example.com",
+                  "disabled": true
+                },
+                {
+                  "key": "address",
+                  "type": "text",
+                  "value": "123 Example Street",
+                  "disabled": true
+                },
+                {
+                  "key": "about_company",
+                  "type": "text",
+                  "value": "Short company profile for AI setup.",
+                  "disabled": true
+                },
+                {
+                  "key": "general_prompt",
+                  "type": "text",
+                  "value": "Company-wide business guidance for AI.",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "type": "text",
+                  "value": "Technical analytics guidance for AI.",
+                  "disabled": true
+                },
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_files",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Company Member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members"
+              ]
+            },
+            "description": "Create a member directly under a specific company (superadmin).\n\nThis behaves like the existing /admin/members endpoint, but the company is\nchosen by path instead of inheriting from the current admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"name\": \"sample_name\",\n  \"roles\": [\n    \"viewer\"\n  ],\n  \"dashboard_permissions\": {},\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ],\n  \"department_id\": 1,\n  \"can_give_feedback\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Company",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}"
+              ],
+              "query": [
+                {
+                  "key": "deactivate_members",
+                  "value": "{{deactivate_members}}",
+                  "description": "If true, all members in the company are deactivated before deleting the company record.",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Delete a company and optionally deactivate all its members (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Company Config File",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/config/files/{{file_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "config",
+                "files",
+                "{{file_id}}"
+              ]
+            },
+            "description": "Delete a specific uploaded config document for a company."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Company Member",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "Deactivate a member in a specific company (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Company Config",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/config",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "config"
+              ]
+            },
+            "description": "Get per-company configuration (superadmin). Returns prompt fields, uploaded files, and the derived industry block when available."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Company",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}"
+              ]
+            },
+            "description": "Get a single company with member count, plan, company profile fields, prompts, industry, and uploaded knowledge files."
+          },
+          "response": []
+        },
+        {
+          "name": "Generate Company AI Text",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/ai-text-generation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "ai-text-generation"
+              ]
+            },
+            "description": "Generate industry-aware about-company, general prompt, and technical prompt text for the company setup form.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"industry_name\": \"Ecommerce\",\n  \"company_name\": \"Sample Commerce Co\",\n  \"website\": \"https://example.com\",\n  \"address\": \"123 Example Street\",\n  \"about_company\": \"We sell consumer products online across multiple regions.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Member Sidebar Permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members/{{member_id}}/sidebar-permissions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members",
+                "{{member_id}}",
+                "sidebar-permissions"
+              ]
+            },
+            "description": "Get a member's sidebar permissions and available options (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies"
+              ]
+            },
+            "description": "List all companies in the system (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Company Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List members belonging to a specific company (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Subscription Tiers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/subscription-tiers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "subscription-tiers"
+              ]
+            },
+            "description": "List the current dummy subscription tiers available during onboarding."
+          },
+          "response": []
+        },
+        {
+          "name": "Onboard Company",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/onboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "onboard"
+              ]
+            },
+            "description": "Create a company, its initial admin user, onboarding description, prompts, and config documents in a single onboarding flow. Supports yaml/yml and other org-context files.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "company_code",
+                  "type": "text",
+                  "value": "{{company_code}}"
+                },
+                {
+                  "key": "company_name",
+                  "type": "text",
+                  "value": "sample_company_name"
+                },
+                {
+                  "key": "admin_name",
+                  "type": "text",
+                  "value": "sample_admin_name",
+                  "disabled": true
+                },
+                {
+                  "key": "admin_email",
+                  "type": "text",
+                  "value": "{{email}}"
+                },
+                {
+                  "key": "organization_description",
+                  "type": "text",
+                  "value": "Sample organization description",
+                  "disabled": true
+                },
+                {
+                  "key": "about_company",
+                  "type": "text",
+                  "value": "Sample organization description",
+                  "disabled": true
+                },
+                {
+                  "key": "subscription_tier_key",
+                  "type": "text",
+                  "value": "starter",
+                  "disabled": true
+                },
+                {
+                  "key": "plan_key",
+                  "type": "text",
+                  "value": "starter",
+                  "disabled": true
+                },
+                {
+                  "key": "industry_name",
+                  "type": "text",
+                  "value": "Ecommerce",
+                  "disabled": true
+                },
+                {
+                  "key": "website",
+                  "type": "text",
+                  "value": "https://example.com",
+                  "disabled": true
+                },
+                {
+                  "key": "address",
+                  "type": "text",
+                  "value": "123 Example Street",
+                  "disabled": true
+                },
+                {
+                  "key": "temporary_password",
+                  "type": "text",
+                  "value": "{{password}}",
+                  "disabled": true
+                },
+                {
+                  "key": "title",
+                  "type": "text",
+                  "value": "sample_title",
+                  "disabled": true
+                },
+                {
+                  "key": "prompt",
+                  "type": "text",
+                  "value": "sample_prompt",
+                  "disabled": true
+                },
+                {
+                  "key": "general_prompt",
+                  "type": "text",
+                  "value": "Company-wide general operating guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "type": "text",
+                  "value": "Company-specific technical and data handling guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "og_image",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_files",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_file",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Onboarding Credentials",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/onboarding/resend-credentials",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "onboarding",
+                "resend-credentials"
+              ]
+            },
+            "description": "Reset the primary admin password and resend onboarding credentials."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Companies",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/search?q={{q}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q}}",
+                  "description": "Search text for company code or name"
+                }
+              ]
+            },
+            "description": "Search companies by code or name (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Company Members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members/search?q={{q}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "{{q}}",
+                  "description": "Search text for member name or email"
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Search members in a specific company by name or email (superadmin)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Company",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}"
+              ]
+            },
+            "description": "Update company profile fields, prompts, assets, and knowledge files. Supports JSON and multipart/form-data; this request uses multipart.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "type": "text",
+                  "value": "Updated Commerce Co",
+                  "disabled": true
+                },
+                {
+                  "key": "industry_name",
+                  "type": "text",
+                  "value": "Retail",
+                  "disabled": true
+                },
+                {
+                  "key": "plan_key",
+                  "type": "text",
+                  "value": "growth",
+                  "disabled": true
+                },
+                {
+                  "key": "website",
+                  "type": "text",
+                  "value": "https://example.com",
+                  "disabled": true
+                },
+                {
+                  "key": "address",
+                  "type": "text",
+                  "value": "456 Updated Street",
+                  "disabled": true
+                },
+                {
+                  "key": "about_company",
+                  "type": "text",
+                  "value": "Updated company summary.",
+                  "disabled": true
+                },
+                {
+                  "key": "general_prompt",
+                  "type": "text",
+                  "value": "Updated company-wide business guidance for AI.",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "type": "text",
+                  "value": "Updated technical analytics guidance for AI.",
+                  "disabled": true
+                },
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_files",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "remove_config_file_ids",
+                  "type": "text",
+                  "value": "[{{file_id}}]",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Company Member",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members/{{member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members",
+                "{{member_id}}"
+              ]
+            },
+            "description": "Update a company member directly under a specific company (superadmin).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"sample_name\",\n  \"roles\": [\n    \"sample_roles\"\n  ],\n  \"is_active\": 1,\n  \"dashboard_permissions\": {},\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ],\n  \"department_id\": 1,\n  \"can_give_feedback\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Member Sidebar Permissions",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/members/{{member_id}}/sidebar-permissions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "members",
+                "{{member_id}}",
+                "sidebar-permissions"
+              ]
+            },
+            "description": "Assign sidebar permissions to a member (superadmin).\nSuperadmin can assign ANY sidebar sections.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sidebar_permissions\": [\n    \"sample_sidebar_permissions\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upsert Company Config",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/superadmin/companies/{{company_code}}/config",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "superadmin",
+                "companies",
+                "{{company_code}}",
+                "config"
+              ]
+            },
+            "description": "Update per-company configuration (superadmin). Accepts multipart/form-data with prompt fields, image uploads, and one or many config documents. Supports yaml/yml and other org-context files.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "title",
+                  "type": "text",
+                  "value": "sample_title",
+                  "disabled": true
+                },
+                {
+                  "key": "prompt",
+                  "type": "text",
+                  "value": "sample_prompt",
+                  "disabled": true
+                },
+                {
+                  "key": "general_prompt",
+                  "type": "text",
+                  "value": "Company-wide general operating guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "technical_prompt",
+                  "type": "text",
+                  "value": "Company-specific technical and data handling guidance",
+                  "disabled": true
+                },
+                {
+                  "key": "industry_name",
+                  "type": "text",
+                  "value": "Ecommerce",
+                  "disabled": true
+                },
+                {
+                  "key": "website",
+                  "type": "text",
+                  "value": "https://example.com",
+                  "disabled": true
+                },
+                {
+                  "key": "address",
+                  "type": "text",
+                  "value": "123 Example Street",
+                  "disabled": true
+                },
+                {
+                  "key": "about_company",
+                  "type": "text",
+                  "value": "Short company profile for AI setup.",
+                  "disabled": true
+                },
+                {
+                  "key": "plan_key",
+                  "type": "text",
+                  "value": "starter",
+                  "disabled": true
+                },
+                {
+                  "key": "logo",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "avatar",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "og_image",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_files",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "config_file",
+                  "type": "file",
+                  "src": "",
+                  "disabled": true
+                },
+                {
+                  "key": "remove_config_file_ids",
+                  "type": "text",
+                  "value": "[{{file_id}}]",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Create Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "Create Task",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"sample_title\",\n  \"description\": \"Sample description\",\n  \"task_type\": \"sample_task_type\",\n  \"priority\": \"low\",\n  \"approval_state\": \"not_required\",\n  \"category_id\": 1,\n  \"department_id\": 1,\n  \"assignee_user_id\": 1,\n  \"source_type\": \"sample_source_type\",\n  \"source_id\": \"{{source_id}}\",\n  \"context\": {},\n  \"metadata\": {},\n  \"tags\": [\n    \"sample_tags\"\n  ],\n  \"due_at\": \"2026-03-19T12:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Task Note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}/activities",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}",
+                "activities"
+              ]
+            },
+            "description": "Create Task Note",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"created\",\n  \"note\": \"sample_note\",\n  \"payload\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Task",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Get Task"
+          },
+          "response": []
+        },
+        {
+          "name": "List Task Activities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}/activities",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}",
+                "activities"
+              ]
+            },
+            "description": "List Task Activities"
+          },
+          "response": []
+        },
+        {
+          "name": "List Tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "my",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "disabled": true
+                },
+                {
+                  "key": "task_type",
+                  "value": "{{task_type}}",
+                  "disabled": true
+                },
+                {
+                  "key": "priority",
+                  "value": "{{priority}}",
+                  "disabled": true
+                },
+                {
+                  "key": "assignee_user_id",
+                  "value": "{{assignee_user_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "department_id",
+                  "value": "{{department_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "category_id",
+                  "value": "{{category_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "source_type",
+                  "value": "{{source_type}}",
+                  "disabled": true
+                },
+                {
+                  "key": "source_id",
+                  "value": "{{source_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List Tasks"
+          },
+          "response": []
+        },
+        {
+          "name": "Transition Task Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}",
+                "status"
+              ]
+            },
+            "description": "Transition Task Status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"draft\",\n  \"note\": \"sample_note\",\n  \"approval_state\": \"not_required\",\n  \"result\": {}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Update Task",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"sample_title\",\n  \"description\": \"Sample description\",\n  \"task_type\": \"sample_task_type\",\n  \"priority\": \"low\",\n  \"approval_state\": \"not_required\",\n  \"category_id\": 1,\n  \"department_id\": 1,\n  \"assignee_user_id\": 1,\n  \"source_type\": \"sample_source_type\",\n  \"source_id\": \"{{source_id}}\",\n  \"context\": {},\n  \"metadata\": {},\n  \"result\": {},\n  \"tags\": [\n    \"sample_tags\"\n  ],\n  \"due_at\": \"2026-03-19T12:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Agent Pipeline",
+      "item": [
+        {
+          "name": "Create Agent Run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/agent-runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-runs"
+              ]
+            },
+            "description": "Create a new RabbitMQ-backed agent pipeline run. This persists the initial workflow state in MySQL, records the first events, and dispatches the first stage into the agent queue lanes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"surface_type\": \"chat\",\n  \"pipeline_key\": \"default\",\n  \"priority\": \"medium\",\n  \"initial_stage\": \"plan\",\n  \"connection_id\": null,\n  \"source_type\": \"chat_session\",\n  \"source_id\": \"manual-smoke\",\n  \"prompt\": \"RabbitMQ smoke test\",\n  \"input\": {\n    \"question\": \"RabbitMQ smoke test\"\n  },\n  \"context\": {\n    \"source\": \"postman\",\n    \"purpose\": \"queue-test\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Agent Runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-runs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-runs"
+              ],
+              "query": [
+                {
+                  "key": "scope",
+                  "value": "my",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "{{page}}",
+                  "disabled": true
+                },
+                {
+                  "key": "limit",
+                  "value": "{{limit}}",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "{{status}}",
+                  "disabled": true
+                },
+                {
+                  "key": "surface_type",
+                  "value": "{{surface_type}}",
+                  "disabled": true
+                },
+                {
+                  "key": "pipeline_key",
+                  "value": "{{pipeline_key}}",
+                  "disabled": true
+                },
+                {
+                  "key": "connection_id",
+                  "value": "{{connection_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "source_type",
+                  "value": "{{source_type}}",
+                  "disabled": true
+                },
+                {
+                  "key": "source_id",
+                  "value": "{{source_id}}",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "{{search}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List persisted agent workflow runs for the current user, or company-wide runs for admins using scope=company."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Agent Run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-runs/{{run_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-runs",
+                "{{run_id}}"
+              ]
+            },
+            "description": "Get a single agent run with all persisted steps and events."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Agent Run Dispatch State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-runs/{{run_id}}/dispatch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-runs",
+                "{{run_id}}",
+                "dispatch"
+              ]
+            },
+            "description": "Quickly inspect the latest queued or active stage and the queue lane handling it."
+          },
+          "response": []
+        },
+        {
+          "name": "List Agent Run Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/agent-runs/{{run_id}}/events",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "agent-runs",
+                "{{run_id}}",
+                "events"
+              ]
+            },
+            "description": "Get the immutable event history for a workflow run."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

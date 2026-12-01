@@ -1,0 +1,6 @@
+# Morphology-only expansions (no industry/domain synonyms).
+quantity:
+  - qty
+deleted:
+  - cancelled
+  - void

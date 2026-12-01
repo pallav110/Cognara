@@ -1,0 +1,19 @@
+# Kept separate from the main requirements so local non-document builds can opt
+# out. Release images install this file by default because production Compose
+# runs the doc-intel worker from the shared application image.
+# Dockerfile installs CPU torch first to avoid CUDA wheels filling the disk.
+#
+#   docker build .                         # includes Docling
+#   docker build --build-arg INSTALL_DOC_INTEL=0 .  # local opt-out
+#
+# Heavy: may download models on first parse.
+#
+# Headless OpenCV: docling pulls opencv-python by default, which needs libGL.so.1
+# (pain in Docker). Install headless first so cv2 imports without X11/GL libs.
+
+opencv-python-headless>=4.8.0,<5
+docling>=2.15.0
+
+# Phase 2 retrieval. BM25 required; dense optional.
+rank_bm25>=0.2.2
+fastembed>=0.4.0

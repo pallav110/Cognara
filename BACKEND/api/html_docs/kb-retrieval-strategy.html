@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KB Retrieval & Ingestion Strategy — Voyage AI + Query-Aware Retrieval</title>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1f2d45;
+    --text: #e2e8f0;
+    --muted: #8899b4;
+    --accent: #6366f1;
+    --accent2: #818cf8;
+    --green: #10b981;
+    --green2: #34d399;
+    --blue: #3b82f6;
+    --blue2: #60a5fa;
+    --red: #ef4444;
+    --red2: #f87171;
+    --amber: #f59e0b;
+    --amber2: #fbbf24;
+    --purple: #a855f7;
+    --purple2: #c084fc;
+    --ingestion: #10b981;
+    --retrieval: #3b82f6;
+    --font-mono: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --font: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; background:var(--bg); color:var(--text); font-family:var(--font); overflow:hidden; }
+
+  /* ── DECK SHELL ─────────────────────────────────────────────────── */
+  #deck { width:100%; height:100%; position:relative; }
+  .slide {
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    padding:52px 72px 44px;
+    opacity:0; pointer-events:none;
+    transition:opacity .35s ease, transform .35s ease;
+    transform:translateX(40px);
+    overflow:hidden;
+  }
+  .slide.active { opacity:1; pointer-events:all; transform:translateX(0); }
+  .slide.prev   { opacity:0; transform:translateX(-40px); }
+
+  /* ── SLIDE HEADER ───────────────────────────────────────────────── */
+  .slide-header { margin-bottom:32px; }
+  .slide-label {
+    font-size:11px; font-weight:700; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--accent2); margin-bottom:8px;
+  }
+  .slide-title {
+    font-size:32px; font-weight:800; line-height:1.2;
+    background:linear-gradient(135deg, #e2e8f0 30%, var(--accent2));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .slide-subtitle { font-size:15px; color:var(--muted); margin-top:8px; }
+
+  /* ── NAV ────────────────────────────────────────────────────────── */
+  #nav {
+    position:fixed; bottom:28px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:16px;
+    background:rgba(17,24,39,.85); backdrop-filter:blur(12px);
+    border:1px solid var(--border); border-radius:99px;
+    padding:10px 20px; z-index:100;
+  }
+  #nav button {
+    background:none; border:none; cursor:pointer; color:var(--muted);
+    font-size:18px; line-height:1; padding:4px 8px; border-radius:6px;
+    transition:color .2s, background .2s;
+  }
+  #nav button:hover { color:var(--text); background:var(--surface2); }
+  #progress { font-size:12px; color:var(--muted); min-width:52px; text-align:center; }
+  .progress-dots { display:flex; gap:6px; align-items:center; }
+  .dot {
+    width:6px; height:6px; border-radius:50%;
+    background:var(--border); transition:all .25s;
+    cursor:pointer;
+  }
+  .dot.active { background:var(--accent2); transform:scale(1.4); }
+  .dot.visited { background:var(--muted); }
+
+  /* ── KEYBOARD HINT ───────────────────────────────────────────────── */
+  #keyhint {
+    position:fixed; bottom:28px; right:32px;
+    font-size:11px; color:var(--border); letter-spacing:.05em;
+  }
+
+  /* ── LAYOUT HELPERS ─────────────────────────────────────────────── */
+  .row     { display:flex; gap:20px; flex:1; min-height:0; }
+  .col     { display:flex; flex-direction:column; flex:1; gap:16px; }
+  .col-2   { flex:2; }
+  .col-3   { flex:3; }
+  .col-narrow { flex:0 0 260px; }
+  .fill    { flex:1; min-height:0; }
+  .grid-2  { display:grid; grid-template-columns:1fr 1fr; gap:16px; flex:1; min-height:0; }
+  .grid-3  { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; flex:1; min-height:0; }
+
+  /* ── CARDS ───────────────────────────────────────────────────────── */
+  .card {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:20px 22px;
+  }
+  .card.green  { border-color:rgba(16,185,129,.3); background:rgba(16,185,129,.05); }
+  .card.blue   { border-color:rgba(59,130,246,.3); background:rgba(59,130,246,.05); }
+  .card.red    { border-color:rgba(239,68,68,.3);  background:rgba(239,68,68,.05);  }
+  .card.amber  { border-color:rgba(245,158,11,.3); background:rgba(245,158,11,.05); }
+  .card.purple { border-color:rgba(168,85,247,.3); background:rgba(168,85,247,.05); }
+  .card.accent { border-color:rgba(99,102,241,.3); background:rgba(99,102,241,.05); }
+  .card-title { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; margin-bottom:12px; }
+  .card-title.green  { color:var(--green); }
+  .card-title.blue   { color:var(--blue);  }
+  .card-title.red    { color:var(--red);   }
+  .card-title.amber  { color:var(--amber); }
+  .card-title.purple { color:var(--purple);}
+  .card-title.accent { color:var(--accent2); }
+  .card-body { font-size:14px; line-height:1.7; color:var(--text); }
+
+  /* ── TYPOGRAPHY UTILITIES ────────────────────────────────────────── */
+  .label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+  .h3 { font-size:16px; font-weight:700; margin-bottom:10px; }
+  .h4 { font-size:14px; font-weight:700; margin-bottom:6px; }
+  .body { font-size:14px; line-height:1.7; color:var(--muted); }
+  .body strong { color:var(--text); }
+  .small { font-size:12px; color:var(--muted); }
+  em { font-style:normal; color:var(--accent2); }
+
+  /* ── PILL BADGES ─────────────────────────────────────────────────── */
+  .pill {
+    display:inline-block; padding:2px 10px; border-radius:99px;
+    font-size:11px; font-weight:700; letter-spacing:.05em;
+  }
+  .pill.green  { background:rgba(16,185,129,.15); color:var(--green2); }
+  .pill.blue   { background:rgba(59,130,246,.15);  color:var(--blue2); }
+  .pill.red    { background:rgba(239,68,68,.15);   color:var(--red2);  }
+  .pill.amber  { background:rgba(245,158,11,.15);  color:var(--amber2);}
+  .pill.purple { background:rgba(168,85,247,.15);  color:var(--purple2);}
+  .pill.accent { background:rgba(99,102,241,.15);  color:var(--accent2);}
+  .pill.muted  { background:var(--surface2); color:var(--muted); }
+
+  /* ── CODE BLOCKS ─────────────────────────────────────────────────── */
+  pre, code {
+    font-family:var(--font-mono);
+    font-size:12.5px;
+    background:rgba(0,0,0,.35);
+    border:1px solid var(--border);
+    border-radius:8px;
+  }
+  pre { padding:14px 16px; overflow-x:auto; line-height:1.65; }
+  code { padding:2px 6px; font-size:12px; }
+  .kw   { color:#c792ea; }
+  .str  { color:#c3e88d; }
+  .fn   { color:#82aaff; }
+  .cmt  { color:#546e7a; font-style:italic; }
+  .num  { color:#f78c6c; }
+  .var  { color:#eeffff; }
+  .op   { color:#89ddff; }
+
+  /* ── TABLES ──────────────────────────────────────────────────────── */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th {
+    text-align:left; padding:8px 14px;
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--muted); border-bottom:1px solid var(--border);
+    background:rgba(0,0,0,.2);
+  }
+  td { padding:9px 14px; border-bottom:1px solid rgba(255,255,255,.04); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:rgba(255,255,255,.02); }
+  td .pill { font-size:10px; }
+  .table-wrap { overflow:auto; flex:1; min-height:0; border-radius:10px; border:1px solid var(--border); }
+
+  /* ── DIVIDER ─────────────────────────────────────────────────────── */
+  .divider { border:none; border-top:1px solid var(--border); margin:16px 0; }
+
+  /* ── FLOW DIAGRAMS ───────────────────────────────────────────────── */
+  .flow {
+    display:flex; align-items:center; gap:0;
+    flex-wrap:nowrap; overflow-x:auto;
+  }
+  .flow-box {
+    border-radius:10px; padding:10px 16px; font-size:13px; font-weight:600;
+    text-align:center; white-space:nowrap; flex-shrink:0;
+  }
+  .flow-arrow {
+    color:var(--muted); font-size:18px; padding:0 6px; flex-shrink:0;
+  }
+
+  /* ── SPECIAL ELEMENTS ────────────────────────────────────────────── */
+  .vs-divider {
+    display:flex; align-items:center; gap:10px; margin:16px 0;
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.1em; color:var(--muted);
+  }
+  .vs-divider::before, .vs-divider::after {
+    content:''; flex:1; height:1px; background:var(--border);
+  }
+
+  /* ── QUOTE ───────────────────────────────────────────────────────── */
+  .quote {
+    border-left:3px solid var(--accent); padding:12px 18px;
+    background:rgba(99,102,241,.07); border-radius:0 8px 8px 0;
+    font-size:14px; line-height:1.7; color:var(--text); font-style:italic;
+  }
+
+  /* ── ICON-STAT ───────────────────────────────────────────────────── */
+  .stat-row { display:flex; gap:16px; }
+  .stat {
+    flex:1; background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:16px 18px; text-align:center;
+  }
+  .stat-value { font-size:28px; font-weight:800; line-height:1; margin-bottom:4px; }
+  .stat-label { font-size:11px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.08em; }
+
+  /* ── PHASE LABELS ────────────────────────────────────────────────── */
+  .phase-tag {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:4px 12px; border-radius:99px; font-size:11px; font-weight:700;
+    text-transform:uppercase; letter-spacing:.1em; margin-bottom:14px;
+  }
+  .phase-tag.ingestion { background:rgba(16,185,129,.15); color:var(--green2); border:1px solid rgba(16,185,129,.3); }
+  .phase-tag.retrieval { background:rgba(59,130,246,.15);  color:var(--blue2);  border:1px solid rgba(59,130,246,.3);  }
+
+  /* ── CHECKMARKS ──────────────────────────────────────────────────── */
+  .check-list { list-style:none; display:flex; flex-direction:column; gap:8px; }
+  .check-list li { display:flex; gap:10px; font-size:14px; line-height:1.5; align-items:flex-start; }
+  .check-list li::before { content:'✓'; color:var(--green2); font-weight:900; flex-shrink:0; margin-top:1px; }
+  .x-list li::before { content:'✗'; color:var(--red2); }
+
+  /* ── ARCHITECTURE FLOW ───────────────────────────────────────────── */
+  .arch {
+    display:flex; flex-direction:column; align-items:center; gap:0;
+    font-size:12px; overflow-y:auto; flex:1;
+  }
+  .arch-box {
+    width:100%; border-radius:10px; padding:10px 20px;
+    text-align:center; font-weight:600;
+  }
+  .arch-box.dark { background:var(--surface2); border:1px solid var(--border); }
+  .arch-box.green { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3); color:var(--green2); }
+  .arch-box.blue  { background:rgba(59,130,246,.12);  border:1px solid rgba(59,130,246,.3);  color:var(--blue2);  }
+  .arch-box.accent{ background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.3); color:var(--accent2);}
+  .arch-box.amber { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.3); color:var(--amber2);}
+  .arch-arrow { color:var(--muted); font-size:20px; line-height:1.2; text-align:center; }
+
+  /* ── CALLOUT ─────────────────────────────────────────────────────── */
+  .callout {
+    border-radius:10px; padding:14px 18px;
+    font-size:14px; line-height:1.6;
+    display:flex; gap:12px; align-items:flex-start;
+  }
+  .callout.green { background:rgba(16,185,129,.08); border:1px solid rgba(16,185,129,.25); }
+  .callout.amber { background:rgba(245,158,11,.08);  border:1px solid rgba(245,158,11,.25); }
+  .callout.red   { background:rgba(239,68,68,.08);   border:1px solid rgba(239,68,68,.25);  }
+  .callout-icon  { font-size:18px; flex-shrink:0; margin-top:1px; }
+
+  /* ── TITLE SLIDE ─────────────────────────────────────────────────── */
+  .title-hero {
+    flex:1; display:flex; flex-direction:column; justify-content:center;
+    align-items:flex-start; gap:24px;
+  }
+  .title-hero .big-title {
+    font-size:52px; font-weight:900; line-height:1.08;
+    background:linear-gradient(135deg, #fff 0%, var(--accent2) 60%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .title-hero .tagline {
+    font-size:18px; color:var(--muted); max-width:620px; line-height:1.6;
+  }
+  .tag-row { display:flex; gap:10px; flex-wrap:wrap; }
+
+  /* ── AGENDA SLIDE ────────────────────────────────────────────────── */
+  .agenda-list {
+    display:grid; grid-template-columns:1fr 1fr; gap:12px; flex:1;
+  }
+  .agenda-item {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:10px; padding:16px 18px;
+    display:flex; gap:14px; align-items:flex-start;
+    transition:border-color .2s;
+  }
+  .agenda-item:hover { border-color:var(--accent); }
+  .agenda-num {
+    font-size:22px; font-weight:900; color:var(--border);
+    line-height:1; flex-shrink:0;
+  }
+  .agenda-title { font-size:14px; font-weight:700; margin-bottom:4px; }
+  .agenda-sub   { font-size:12px; color:var(--muted); line-height:1.5; }
+
+  /* ── VECTOR SPACE VIZ ────────────────────────────────────────────── */
+  .vector-space {
+    position:relative; flex:1; min-height:200px;
+    background:radial-gradient(ellipse at 50% 50%, rgba(99,102,241,.05) 0%, transparent 70%);
+    border:1px solid var(--border); border-radius:12px; overflow:hidden;
+  }
+  .vs-cluster {
+    position:absolute; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:10px; font-weight:700; text-align:center;
+    transition:all .4s ease;
+  }
+  .vs-label {
+    position:absolute; font-size:10px; font-weight:600;
+    white-space:nowrap; text-align:center;
+  }
+  .vs-arrow {
+    position:absolute; pointer-events:none;
+  }
+
+  /* ── SPLIT COMPARISON ────────────────────────────────────────────── */
+  .before-after {
+    display:grid; grid-template-columns:1fr auto 1fr; gap:0;
+    flex:1; align-items:stretch;
+  }
+  .ba-side { border-radius:12px; padding:18px 20px; overflow:auto; }
+  .ba-side.before { background:rgba(239,68,68,.06); border:1px solid rgba(239,68,68,.2); }
+  .ba-side.after  { background:rgba(16,185,129,.06); border:1px solid rgba(16,185,129,.2); }
+  .ba-divider {
+    display:flex; align-items:center; justify-content:center;
+    padding:0 16px; font-size:11px; font-weight:700; color:var(--muted);
+    letter-spacing:.1em;
+  }
+
+  /* ── FAN-OUT DIAGRAM ─────────────────────────────────────────────── */
+  .fanout {
+    display:flex; flex-direction:column; align-items:center; gap:8px; flex:1;
+  }
+  .fanout-source {
+    background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.4);
+    border-radius:10px; padding:12px 24px; font-size:13px; font-weight:600;
+    color:var(--accent2); text-align:center; max-width:400px; width:100%;
+  }
+  .fanout-arrow-down { color:var(--muted); font-size:20px; }
+  .fanout-box-row { display:flex; gap:10px; width:100%; justify-content:center; flex-wrap:wrap; }
+  .fanout-box {
+    border-radius:8px; padding:8px 14px; font-size:11.5px; font-weight:600;
+    text-align:center; flex:1; min-width:0;
+  }
+  .fanout-box.table   { background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.3); color:var(--green2); }
+  .fanout-box.column  { background:rgba(59,130,246,.12);  border:1px solid rgba(59,130,246,.3);  color:var(--blue2);  }
+  .fanout-box.metric  { background:rgba(245,158,11,.12); border:1px solid rgba(245,158,11,.3); color:var(--amber2); }
+  .fanout-box.constraint { background:rgba(239,68,68,.12); border:1px solid rgba(239,68,68,.3); color:var(--red2); }
+  .fanout-box.pattern { background:rgba(168,85,247,.12); border:1px solid rgba(168,85,247,.3); color:var(--purple2);}
+  .fanout-box.rule    { background:rgba(99,102,241,.12); border:1px solid rgba(99,102,241,.3); color:var(--accent2); }
+  .fanout-label { font-size:10px; opacity:.8; margin-top:2px; }
+
+  /* ── WALKTHROUGH STEPS ───────────────────────────────────────────── */
+  .wt-step {
+    display:flex; gap:14px; align-items:flex-start;
+  }
+  .wt-num {
+    width:28px; height:28px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800; flex-shrink:0; margin-top:2px;
+  }
+  .wt-num.green  { background:rgba(16,185,129,.2); color:var(--green2); border:1px solid rgba(16,185,129,.4); }
+  .wt-num.blue   { background:rgba(59,130,246,.2);  color:var(--blue2);  border:1px solid rgba(59,130,246,.4); }
+  .wt-num.amber  { background:rgba(245,158,11,.2); color:var(--amber2); border:1px solid rgba(245,158,11,.4); }
+  .wt-content { flex:1; }
+
+  /* ── RESULT ROW ──────────────────────────────────────────────────── */
+  .result-row {
+    display:flex; align-items:center; gap:10px;
+    padding:8px 14px; border-radius:8px;
+    background:var(--surface); border:1px solid var(--border);
+    margin-bottom:6px; font-size:13px;
+  }
+  .result-check { color:var(--green2); font-weight:900; }
+  .result-type { min-width:90px; }
+  .result-query { color:var(--muted); font-size:12px; flex:1; }
+  .result-hit { color:var(--green2); font-weight:600; font-size:12px; }
+
+  /* ── SCROLL AREAS ────────────────────────────────────────────────── */
+  .scroll { overflow-y:auto; flex:1; min-height:0; }
+  .scroll::-webkit-scrollbar { width:4px; }
+  .scroll::-webkit-scrollbar-track { background:transparent; }
+  .scroll::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  /* ── TWO-PHASE OVERVIEW ──────────────────────────────────────────── */
+  .two-phase {
+    display:grid; grid-template-columns:1fr 1fr; gap:2px;
+    flex:1; border-radius:12px; overflow:hidden; border:1px solid var(--border);
+  }
+  .phase-half {
+    padding:24px 28px; display:flex; flex-direction:column; gap:16px;
+  }
+  .phase-half.ingestion { background:rgba(16,185,129,.05); }
+  .phase-half.retrieval { background:rgba(59,130,246,.05); border-left:1px solid var(--border); }
+  .phase-step {
+    display:flex; align-items:center; gap:12px; font-size:13px;
+  }
+  .phase-step-icon {
+    width:32px; height:32px; border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:16px; flex-shrink:0;
+  }
+  .phase-step-icon.g { background:rgba(16,185,129,.15); }
+  .phase-step-icon.b { background:rgba(59,130,246,.15); }
+  .phase-connector {
+    margin-left:16px; padding-left:28px;
+    border-left:1px dashed rgba(255,255,255,.1);
+    padding-top:4px; padding-bottom:4px;
+    font-size:11px; color:var(--muted);
+  }
+
+  /* Summary table cell colors */
+  .cell-bad   { color:var(--red2);    background:rgba(239,68,68,.06);   }
+  .cell-good  { color:var(--green2);  background:rgba(16,185,129,.06);  }
+  .cell-label { font-weight:700; color:var(--text); }
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 0 ── -->
+<div class="slide active" data-slide="0">
+  <div class="title-hero">
+    <div class="tag-row">
+      <span class="pill accent">KB Pipeline</span>
+      <span class="pill green">Voyage AI</span>
+      <span class="pill blue">Query-Aware Retrieval</span>
+      <span class="pill muted">14 slides · May 2026</span>
+    </div>
+    <div class="big-title">Query-Aware Retrieval<br>+ Structured Embedding</div>
+    <div class="tagline">
+      How a two-phase lite LLM approach closes the vocabulary gap between what users ask
+      and what the Knowledge Base knows — enabling correct SQL on the first attempt.
+    </div>
+    <div class="tag-row" style="margin-top:8px;">
+      <span class="pill muted">Engineering Team</span>
+      <span class="pill muted">NL2SQL · KB Pipeline</span>
+    </div>
+  </div>
+  <div style="position:absolute;right:72px;bottom:80px;opacity:.06;">
+    <svg width="380" height="380" viewBox="0 0 380 380">
+      <circle cx="190" cy="190" r="180" fill="none" stroke="#6366f1" stroke-width="1"/>
+      <circle cx="190" cy="190" r="130" fill="none" stroke="#6366f1" stroke-width="1"/>
+      <circle cx="190" cy="190" r="80"  fill="none" stroke="#6366f1" stroke-width="1"/>
+      <circle cx="120" cy="140" r="28" fill="#10b981" opacity=".6"/>
+      <circle cx="240" cy="160" r="22" fill="#3b82f6" opacity=".6"/>
+      <circle cx="170" cy="240" r="18" fill="#a855f7" opacity=".6"/>
+      <circle cx="260" cy="230" r="14" fill="#f59e0b" opacity=".6"/>
+    </svg>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 1 ── -->
+<div class="slide" data-slide="1">
+  <div class="slide-header">
+    <div class="slide-label">Overview</div>
+    <div class="slide-title">Agenda</div>
+    <div class="slide-subtitle">10 sections · ~25 minute walkthrough</div>
+  </div>
+  <div class="agenda-list">
+    <div class="agenda-item" style="border-color:rgba(99,102,241,.3);background:rgba(99,102,241,.04);">
+      <div class="agenda-num" style="color:var(--accent2);">00</div>
+      <div><div class="agenda-title" style="color:var(--accent2);">Background — For Everyone</div><div class="agenda-sub">What is embedding text? How does vector search work? (2 slides)</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">01</div>
+      <div><div class="agenda-title">The Core Problem</div><div class="agenda-sub">Why raw user queries produce poor KB retrieval — the vocabulary gap</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">02</div>
+      <div><div class="agenda-title">The Two-Phase Strategy</div><div class="agenda-sub">Lite LLM as semantic translator at ingestion and retrieval time</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">03</div>
+      <div><div class="agenda-title">Phase 1 — Ingestion</div><div class="agenda-sub">Structured embedding text generation · rules · examples</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">04</div>
+      <div><div class="agenda-title">Phase 2 — Retrieval</div><div class="agenda-sub">Query transformation per record type · why recall improves</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">05</div>
+      <div><div class="agenda-title">Walkthrough — Proposals</div><div class="agenda-sub">"How many proposals created for today?" end-to-end</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">06</div>
+      <div><div class="agenda-title">Walkthrough — Top Products</div><div class="agenda-sub">"What are the top 5 most sold products?" end-to-end</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">07</div>
+      <div><div class="agenda-title">Architecture & Prompts</div><div class="agenda-sub">Full pipeline diagram · lite LLM prompt templates</div></div>
+    </div>
+    <div class="agenda-item">
+      <div class="agenda-num">08</div>
+      <div><div class="agenda-title">What Changes in Code</div><div class="agenda-sub">Files, functions, and before / after summary</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 2 ── -->
+<div class="slide" data-slide="2">
+  <div class="slide-header">
+    <div class="slide-label">Before We Begin · For Everyone</div>
+    <div class="slide-title">What is Embedding Text?</div>
+    <div class="slide-subtitle">The foundation concept — how knowledge gets turned into something a computer can search</div>
+  </div>
+  <div class="row fill" style="gap:28px; align-items:stretch;">
+    <!-- Left: analogy -->
+    <div class="col-narrow" style="display:flex;flex-direction:column;gap:14px;justify-content:center;">
+      <div class="card accent" style="padding:22px 20px;">
+        <div class="card-title accent" style="margin-bottom:14px;">Think of it as GPS for meaning</div>
+        <div class="card-body" style="line-height:1.8;">
+          Just like GPS turns a physical location into coordinates
+          <strong>(40.7°N, 74.0°W)</strong>, an embedding model turns
+          the <em>meaning of text</em> into a list of numbers
+          <strong>(a vector)</strong>.<br><br>
+          Concepts with similar meaning get <em>similar coordinates</em>
+          — and end up stored close together.
+        </div>
+      </div>
+      <div class="card green">
+        <div class="card-title green">Why this matters</div>
+        <div class="card-body" style="line-height:1.8;">
+          "Revenue", "income", and "total sales" all land <em>near each other</em>
+          in the coordinate space — even though they are different words.
+          That's what makes semantic search possible.
+        </div>
+      </div>
+    </div>
+    <!-- Right: visual flow -->
+    <div class="col fill" style="display:flex;flex-direction:column;gap:0;justify-content:center;">
+      <!-- Step labels -->
+      <div style="display:grid;grid-template-columns:1fr 100px 1fr 100px 1fr;gap:0;align-items:center;margin-bottom:10px;">
+        <div style="text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--green2);">① KB Record</div>
+        <div></div>
+        <div style="text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--purple2);">② Embedding Model</div>
+        <div></div>
+        <div style="text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--blue2);">③ Stored in Vector Space</div>
+      </div>
+      <!-- Main flow row -->
+      <div style="display:grid;grid-template-columns:1fr 100px 1fr 100px 1fr;gap:0;align-items:center;">
+        <!-- KB Record card -->
+        <div style="background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.3);border-radius:12px;padding:18px 16px;">
+          <div style="font-size:11px;color:var(--green2);font-weight:700;margin-bottom:10px;text-transform:uppercase;letter-spacing:.08em;">Metric record</div>
+          <div style="font-size:13px;line-height:1.7;color:var(--text);">
+            "Proposal Count: total number of proposals submitted or created in any period.
+            Also known as proposal volume, proposals created, daily proposal count."
+          </div>
+          <div style="margin-top:10px;font-size:11px;color:var(--muted);">Plain English · no SQL</div>
+        </div>
+        <!-- Arrow 1 -->
+        <div style="text-align:center;color:var(--muted);font-size:26px;padding:0 8px;">→</div>
+        <!-- Model box -->
+        <div style="background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.35);border-radius:12px;padding:18px 16px;text-align:center;">
+          <div style="font-size:28px;margin-bottom:8px;">🧬</div>
+          <div style="font-size:14px;font-weight:700;color:var(--purple2);">Voyage AI</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:6px;">voyage-large-4<br>Embedding Model</div>
+          <div style="margin-top:12px;padding:8px;background:rgba(0,0,0,.3);border-radius:8px;font-size:11px;color:var(--muted);font-family:var(--font-mono);">
+            1024 numbers<br>per piece of text
+          </div>
+        </div>
+        <!-- Arrow 2 -->
+        <div style="text-align:center;color:var(--muted);font-size:26px;padding:0 8px;">→</div>
+        <!-- Vector space -->
+        <div style="background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.3);border-radius:12px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;">
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--blue2);background:rgba(0,0,0,.35);border-radius:6px;padding:10px 12px;line-height:1.8;">
+            [0.23, −0.71, 0.88,<br>
+            &nbsp;0.12, 0.45, −0.33,<br>
+            &nbsp;0.91, 0.07, −0.55,<br>
+            &nbsp;<span style="color:var(--muted);">... 1024 dimensions</span>]
+          </div>
+          <div style="flex:1;position:relative;">
+            <svg width="100%" height="90" viewBox="0 0 220 90">
+              <rect width="220" height="90" rx="8" fill="rgba(0,0,0,.25)" stroke="rgba(59,130,246,.15)" stroke-width="1"/>
+              <!-- grid lines -->
+              <line x1="0" y1="45" x2="220" y2="45" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+              <line x1="110" y1="0" x2="110" y2="90" stroke="rgba(255,255,255,.04)" stroke-width="1"/>
+              <!-- nearby dots (other metric records) -->
+              <circle cx="90" cy="38" r="5" fill="#f59e0b" opacity=".6"/>
+              <circle cx="105" cy="52" r="5" fill="#f59e0b" opacity=".6"/>
+              <circle cx="118" cy="40" r="5" fill="#f59e0b" opacity=".6"/>
+              <circle cx="80" cy="55" r="4" fill="#f59e0b" opacity=".4"/>
+              <circle cx="130" cy="56" r="4" fill="#f59e0b" opacity=".4"/>
+              <!-- distant dots (other types) -->
+              <circle cx="30" cy="20" r="5" fill="#10b981" opacity=".5"/>
+              <circle cx="45" cy="30" r="4" fill="#10b981" opacity=".4"/>
+              <circle cx="185" cy="70" r="5" fill="#a855f7" opacity=".5"/>
+              <circle cx="195" cy="55" r="4" fill="#a855f7" opacity=".4"/>
+              <!-- OUR point (the new KB record) -->
+              <circle cx="100" cy="44" r="8" fill="none" stroke="#f59e0b" stroke-width="2" opacity=".9"/>
+              <circle cx="100" cy="44" r="4" fill="#f59e0b"/>
+              <!-- label -->
+              <text x="112" y="32" font-size="9" fill="#fbbf24" font-weight="700">proposal_count</text>
+              <!-- cluster label -->
+              <text x="70" y="80" font-size="9" fill="rgba(245,158,11,.6)">Metrics cluster</text>
+            </svg>
+          </div>
+          <div style="font-size:11px;color:var(--muted);">Stored near other metric records</div>
+        </div>
+      </div>
+      <!-- Bottom annotation -->
+      <div style="display:flex;gap:20px;margin-top:16px;">
+        <div class="callout green" style="flex:1;padding:12px 16px;">
+          <div class="callout-icon" style="font-size:16px;">📦</div>
+          <div style="font-size:13px;">Every KB record — table, column, metric, business rule — is stored this way in <strong>Qdrant</strong>, our vector database.</div>
+        </div>
+        <div class="callout blue" style="flex:1;padding:12px 16px;">
+          <div class="callout-icon" style="font-size:16px;">🔍</div>
+          <div style="font-size:13px;">When a user asks a question, that question is <em>also</em> converted to the same kind of coordinates — and the nearest stored records are returned.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 3 ── -->
+<div class="slide" data-slide="3">
+  <div class="slide-header">
+    <div class="slide-label">Before We Begin · For Everyone</div>
+    <div class="slide-title">How the Knowledge Base Finds Answers</div>
+    <div class="slide-subtitle">Your question becomes a coordinate — the system returns the nearest knowledge records</div>
+  </div>
+  <div class="row fill" style="gap:24px; align-items:stretch;">
+    <!-- Left: step-by-step -->
+    <div class="col-narrow" style="display:flex;flex-direction:column;gap:12px;justify-content:center;">
+      <div class="wt-step">
+        <div class="wt-num blue">1</div>
+        <div class="wt-content">
+          <div class="h4">User asks a question</div>
+          <div class="body">"How many proposals created today?"</div>
+        </div>
+      </div>
+      <div style="margin-left:14px;border-left:1px dashed var(--border);height:16px;"></div>
+      <div class="wt-step">
+        <div class="wt-num blue">2</div>
+        <div class="wt-content">
+          <div class="h4">Question is embedded</div>
+          <div class="body">Voyage AI converts it to a point in the same vector space where all KB records live.</div>
+        </div>
+      </div>
+      <div style="margin-left:14px;border-left:1px dashed var(--border);height:16px;"></div>
+      <div class="wt-step">
+        <div class="wt-num blue">3</div>
+        <div class="wt-content">
+          <div class="h4">Find the nearest records</div>
+          <div class="body">The system measures the distance between the question's point and every KB record point — and returns the <em>closest ones</em>.</div>
+        </div>
+      </div>
+      <div style="margin-left:14px;border-left:1px dashed var(--border);height:16px;"></div>
+      <div class="wt-step">
+        <div class="wt-num green">4</div>
+        <div class="wt-content">
+          <div class="h4">SQL generator gets context</div>
+          <div class="body">The matched records — right tables, columns, metrics, rules — are handed to the AI to write accurate SQL.</div>
+        </div>
+      </div>
+      <div class="callout amber" style="margin-top:8px;padding:12px 14px;">
+        <div class="callout-icon" style="font-size:15px;">⚠</div>
+        <div style="font-size:12.5px;line-height:1.6;"><strong>The problem today:</strong> user questions and KB records use different words for the same concept — so they land far apart in vector space, and the wrong records get returned.</div>
+      </div>
+    </div>
+    <!-- Right: vector space SVG -->
+    <div class="col fill" style="position:relative;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:10px;text-align:center;">Vector Space — Each dot is a stored KB record</div>
+      <div style="flex:1;position:relative;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 50%, rgba(17,24,39,1) 0%, rgba(10,14,26,1) 100%);">
+        <svg width="100%" height="100%" viewBox="0 0 680 400" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;">
+          <!-- Background grid -->
+          <defs>
+            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,.03)" stroke-width="1"/>
+            </pattern>
+            <radialGradient id="queryGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#6366f1" stop-opacity=".4"/>
+              <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hitGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#10b981" stop-opacity=".3"/>
+              <stop offset="100%" stop-color="#10b981" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect width="680" height="400" fill="url(#grid)"/>
+
+          <!-- ── CLUSTER: Revenue & Sales Metrics (amber) top-right ── -->
+          <text x="490" y="28" font-size="12" fill="rgba(245,158,11,.7)" font-weight="700" text-anchor="middle">Revenue &amp; Metrics</text>
+          <circle cx="460" cy="60" r="7" fill="#f59e0b" opacity=".7"/>
+          <circle cx="480" cy="45" r="6" fill="#f59e0b" opacity=".6"/>
+          <circle cx="505" cy="55" r="8" fill="#f59e0b" opacity=".75"/>
+          <circle cx="520" cy="70" r="5" fill="#f59e0b" opacity=".55"/>
+          <circle cx="495" cy="80" r="6" fill="#f59e0b" opacity=".6"/>
+          <circle cx="470" cy="75" r="5" fill="#f59e0b" opacity=".5"/>
+          <circle cx="540" cy="58" r="6" fill="#f59e0b" opacity=".5"/>
+          <circle cx="515" cy="90" r="5" fill="#f59e0b" opacity=".45"/>
+
+          <!-- ── CLUSTER: Proposals & Deals (blue) center-right ── -->
+          <text x="480" y="188" font-size="12" fill="rgba(59,130,246,.8)" font-weight="700" text-anchor="middle">Proposals &amp; Deals</text>
+          <circle cx="445" cy="210" r="8" fill="#3b82f6" opacity=".75"/>
+          <circle cx="465" cy="225" r="6" fill="#3b82f6" opacity=".65"/>
+          <circle cx="490" cy="215" r="7" fill="#3b82f6" opacity=".7"/>
+          <circle cx="510" cy="230" r="8" fill="#3b82f6" opacity=".75"/>
+          <circle cx="500" cy="250" r="6" fill="#3b82f6" opacity=".6"/>
+          <circle cx="475" cy="245" r="5" fill="#3b82f6" opacity=".55"/>
+          <circle cx="525" cy="215" r="5" fill="#3b82f6" opacity=".5"/>
+          <circle cx="455" cy="242" r="6" fill="#3b82f6" opacity=".6"/>
+
+          <!-- ── CLUSTER: Products & Catalog (green) top-left ── -->
+          <text x="150" y="55" font-size="12" fill="rgba(16,185,129,.7)" font-weight="700" text-anchor="middle">Products &amp; Catalog</text>
+          <circle cx="115" cy="75" r="7" fill="#10b981" opacity=".7"/>
+          <circle cx="138" cy="65" r="6" fill="#10b981" opacity=".6"/>
+          <circle cx="162" cy="78" r="8" fill="#10b981" opacity=".75"/>
+          <circle cx="178" cy="62" r="5" fill="#10b981" opacity=".55"/>
+          <circle cx="150" cy="92" r="6" fill="#10b981" opacity=".6"/>
+          <circle cx="125" cy="90" r="5" fill="#10b981" opacity=".5"/>
+          <circle cx="195" cy="73" r="6" fill="#10b981" opacity=".5"/>
+
+          <!-- ── CLUSTER: Business Rules (purple) bottom-left ── -->
+          <text x="140" y="298" font-size="12" fill="rgba(168,85,247,.7)" font-weight="700" text-anchor="middle">Business Rules</text>
+          <circle cx="105" cy="315" r="7" fill="#a855f7" opacity=".7"/>
+          <circle cx="128" cy="328" r="6" fill="#a855f7" opacity=".6"/>
+          <circle cx="155" cy="318" r="8" fill="#a855f7" opacity=".75"/>
+          <circle cx="170" cy="335" r="5" fill="#a855f7" opacity=".55"/>
+          <circle cx="142" cy="345" r="6" fill="#a855f7" opacity=".6"/>
+          <circle cx="118" cy="342" r="5" fill="#a855f7" opacity=".5"/>
+          <circle cx="180" cy="320" r="5" fill="#a855f7" opacity=".45"/>
+
+          <!-- ── CLUSTER: Tables & Schema (teal) bottom-right ── -->
+          <text x="560" y="330" font-size="12" fill="rgba(20,184,166,.7)" font-weight="700" text-anchor="middle">Tables &amp; Schema</text>
+          <circle cx="530" cy="345" r="7" fill="#14b8a6" opacity=".7"/>
+          <circle cx="552" cy="358" r="6" fill="#14b8a6" opacity=".6"/>
+          <circle cx="575" cy="348" r="8" fill="#14b8a6" opacity=".75"/>
+          <circle cx="590" cy="362" r="5" fill="#14b8a6" opacity=".55"/>
+          <circle cx="560" cy="370" r="6" fill="#14b8a6" opacity=".6"/>
+          <circle cx="545" cy="368" r="5" fill="#14b8a6" opacity=".5"/>
+
+          <!-- ── QUERY POINT lands near Proposals cluster ── -->
+          <!-- glow -->
+          <circle cx="420" cy="218" r="50" fill="url(#queryGlow)"/>
+          <!-- distance lines to nearest 3 records -->
+          <line x1="420" y1="218" x2="445" y2="210" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="5,4" opacity=".7"/>
+          <line x1="420" y1="218" x2="465" y2="225" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="5,4" opacity=".6"/>
+          <line x1="420" y1="218" x2="455" y2="242" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="5,4" opacity=".5"/>
+          <!-- hit highlight rings on nearest dots -->
+          <circle cx="445" cy="210" r="14" fill="none" stroke="#10b981" stroke-width="2" opacity=".6"/>
+          <circle cx="465" cy="225" r="12" fill="none" stroke="#10b981" stroke-width="2" opacity=".5"/>
+          <circle cx="455" cy="242" r="12" fill="none" stroke="#10b981" stroke-width="2" opacity=".45"/>
+          <!-- query star -->
+          <circle cx="420" cy="218" r="13" fill="rgba(99,102,241,.2)" stroke="#6366f1" stroke-width="2.5"/>
+          <text x="420" y="222" font-size="14" text-anchor="middle" fill="#818cf8">✦</text>
+          <!-- query label -->
+          <rect x="295" y="196" width="116" height="36" rx="8" fill="rgba(99,102,241,.18)" stroke="rgba(99,102,241,.5)" stroke-width="1.5"/>
+          <text x="353" y="210" font-size="11" fill="#818cf8" font-weight="700" text-anchor="middle">User query</text>
+          <text x="353" y="225" font-size="10" fill="rgba(129,140,248,.7)" text-anchor="middle">"how many proposals today?"</text>
+          <line x1="411" y1="214" x2="388" y2="214" stroke="rgba(99,102,241,.5)" stroke-width="1" marker-end="url(#arr)"/>
+
+          <!-- legend -->
+          <rect x="18" y="160" width="185" height="110" rx="8" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+          <text x="30" y="180" font-size="11" fill="var(--muted)" font-weight="700">LEGEND</text>
+          <circle cx="34" cy="197" r="5" fill="#f59e0b" opacity=".8"/>
+          <text x="46" y="201" font-size="10" fill="rgba(255,255,255,.6)">Metric records</text>
+          <circle cx="34" cy="215" r="5" fill="#3b82f6" opacity=".8"/>
+          <text x="46" y="219" font-size="10" fill="rgba(255,255,255,.6)">Proposal records</text>
+          <circle cx="34" cy="233" r="5" fill="#10b981" opacity=".8"/>
+          <text x="46" y="237" font-size="10" fill="rgba(255,255,255,.6)">Product records</text>
+          <circle cx="34" cy="251" r="5" fill="#a855f7" opacity=".8"/>
+          <text x="46" y="255" font-size="10" fill="rgba(255,255,255,.6)">Business rules</text>
+          <circle cx="140" cy="197" r="5" fill="#14b8a6" opacity=".8"/>
+          <text x="152" y="201" font-size="10" fill="rgba(255,255,255,.6)">Table records</text>
+          <circle cx="140" cy="215" r="9" fill="none" stroke="#6366f1" stroke-width="2" opacity=".9"/>
+          <text x="140" y="219" font-size="9" text-anchor="middle" fill="#818cf8">✦</text>
+          <text x="152" y="219" font-size="10" fill="rgba(255,255,255,.6)">User query</text>
+          <circle cx="140" cy="235" r="9" fill="none" stroke="#10b981" stroke-width="2" opacity=".7"/>
+          <text x="152" y="239" font-size="10" fill="rgba(255,255,255,.6)">Top matches</text>
+
+          <!-- annotation: nearest records returned -->
+          <rect x="540" y="193" width="128" height="50" rx="8" fill="rgba(16,185,129,.1)" stroke="rgba(16,185,129,.35)" stroke-width="1.5"/>
+          <text x="604" y="212" font-size="11" fill="#34d399" font-weight="700" text-anchor="middle">3 nearest records</text>
+          <text x="604" y="228" font-size="10" fill="rgba(52,211,153,.7)" text-anchor="middle">returned to SQL agent</text>
+          <line x1="540" y1="218" x2="526" y2="220" stroke="rgba(16,185,129,.5)" stroke-width="1" stroke-dasharray="4,3"/>
+        </svg>
+      </div>
+      <div style="font-size:12px;color:var(--muted);text-align:center;margin-top:8px;flex-shrink:0;">
+        The query <strong style="color:var(--accent2);">✦</strong> lands near the Proposals cluster →
+        those are the records returned · distance = cosine similarity · closer = more relevant
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 4 (was 2) ── -->
+<div class="slide" data-slide="4">
+  <div class="slide-header">
+    <div class="slide-label">Section 01 · The Core Problem</div>
+    <div class="slide-title">The Vocabulary Gap</div>
+    <div class="slide-subtitle">User queries and KB records use entirely different languages for the same concept</div>
+  </div>
+  <div class="row" style="gap:24px;">
+    <div class="col fill">
+      <div class="quote">
+        "How many proposals created for today?"
+      </div>
+      <div class="body" style="margin-top:12px;">
+        When this sentence is embedded and searched against metric records, it clusters around
+        <strong>conversational vocabulary</strong>: "proposals", "today", "created", "how many".
+        But the metric that answers this question is stored as:
+      </div>
+      <div class="quote" style="border-color:var(--green); background:rgba(16,185,129,.05); margin-top:12px;">
+        "Proposal Count: total number of proposals submitted or created in any given period.
+        Calculated by taking the count of proposals in the proposals table."
+      </div>
+      <div class="callout amber" style="margin-top:16px;">
+        <div class="callout-icon">⚠</div>
+        <div>These two embeddings are <strong>semantically adjacent but not aligned</strong>.
+        The "how many" count intent is diluted by temporal words, question words, and entity words —
+        so the wrong record surfaces in top-3.</div>
+      </div>
+    </div>
+    <div class="col fill">
+      <div class="h3" style="color:var(--muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;">Vocabulary Gap Per Record Type</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Record type</th>
+            <th>User query vocab</th>
+            <th>KB record vocab</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><code>table</code></td>
+              <td style="color:var(--red2);">"proposals", "today"</td>
+              <td style="color:var(--green2);">"transactional", "lifecycle tracking"</td>
+            </tr>
+            <tr>
+              <td><code>column</code></td>
+              <td style="color:var(--red2);">"created", "for today"</td>
+              <td style="color:var(--green2);">"creation timestamp", "temporal column"</td>
+            </tr>
+            <tr>
+              <td><code>metric</code></td>
+              <td style="color:var(--red2);">"how many", "count"</td>
+              <td style="color:var(--green2);">"COUNT aggregation", "proposal volume"</td>
+            </tr>
+            <tr>
+              <td><code>query_pattern</code></td>
+              <td style="color:var(--red2);">"how many proposals"</td>
+              <td style="color:var(--green2);">"daily count", "time-filtered aggregation"</td>
+            </tr>
+            <tr>
+              <td><code>constraint</code></td>
+              <td style="color:var(--red2);font-style:italic;">implicit — none stated</td>
+              <td style="color:var(--green2);">"mandatory filter", "exclude test groups"</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout red" style="margin-top:14px;">
+        <div class="callout-icon">✗</div>
+        <div>A <strong>single embedding</strong> cannot simultaneously align with all five vocabularies.
+        Sending the same raw query to search tables, columns, metrics, and constraints at once forces one embedding to do five different jobs.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 3 ── -->
+<div class="slide" data-slide="3">
+  <div class="slide-header">
+    <div class="slide-label">Section 02 · The Strategy</div>
+    <div class="slide-title">The Two-Phase Approach</div>
+    <div class="slide-subtitle">A lightweight LLM acts as a semantic translator at both ingestion and retrieval time</div>
+  </div>
+  <div class="two-phase fill">
+    <div class="phase-half ingestion">
+      <div class="phase-tag ingestion">⬆ Phase 1 · Ingestion (one-time)</div>
+      <div class="h3">Lite LLM generates structured embedding text</div>
+      <div class="body">For each KB record, the lite LLM rewrites raw schema data into the vocabulary of someone who <em>has</em> the answer.</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+        <div class="phase-step">
+          <div class="phase-step-icon g">📄</div>
+          <div><strong>Raw schema record</strong><br><span style="font-size:12px;color:var(--muted);">Agent 1–11 structured data</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon g">🤖</div>
+          <div><strong>Lite LLM transforms</strong><br><span style="font-size:12px;color:var(--muted);">Business prose · no SQL · synonyms</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon g">🧬</div>
+          <div><strong>voyage-large-4 encodes</strong><br><span style="font-size:12px;color:var(--muted);">input_type="document" · 1024-dim</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon g">🗄</div>
+          <div><strong>Stored in Qdrant</strong><br><span style="font-size:12px;color:var(--muted);">dense + sparse + payload</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="phase-half retrieval">
+      <div class="phase-tag retrieval">⬇ Phase 2 · Retrieval (every query)</div>
+      <div class="h3">Lite LLM transforms user query per record type</div>
+      <div class="body">The same LLM rewrites the user's question into the vocabulary of someone who is <em>searching for</em> that type of record.</div>
+      <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">
+        <div class="phase-step">
+          <div class="phase-step-icon b">💬</div>
+          <div><strong>User NL query</strong><br><span style="font-size:12px;color:var(--muted);">"How many proposals created today?"</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon b">🤖</div>
+          <div><strong>Lite LLM transforms × N types</strong><br><span style="font-size:12px;color:var(--muted);">One call · all record types at once</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon b">🧬</div>
+          <div><strong>voyage-large-4 encodes each</strong><br><span style="font-size:12px;color:var(--muted);">input_type="query" · parallel</span></div>
+        </div>
+        <div class="phase-connector">↓</div>
+        <div class="phase-step">
+          <div class="phase-step-icon b">🔍</div>
+          <div><strong>N parallel Qdrant searches</strong><br><span style="font-size:12px;color:var(--muted);">Each search uses its own aligned query</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="callout green" style="margin-top:14px; flex-shrink:0;">
+    <div class="callout-icon">💡</div>
+    <div>The key insight: the two phases are <strong>mirrors of each other</strong>. When the retrieval query embedding and document embedding land in the same region of vector space, cosine similarity is high and the right record rises to the top.</div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 4 ── -->
+<div class="slide" data-slide="4">
+  <div class="slide-header">
+    <div class="slide-label">Section 03 · Phase 1 — Ingestion</div>
+    <div class="slide-title">Structured Embedding Text</div>
+    <div class="slide-subtitle">What the lite LLM writes, and what it must never include</div>
+  </div>
+  <div class="row" style="gap:20px;">
+    <div class="col fill">
+      <div class="phase-tag ingestion">Ingestion Phase</div>
+      <div class="body">For each KB record, the lite LLM receives the record type and raw structured data fields, and produces a <strong>single, rich natural language paragraph</strong>:</div>
+      <ul class="check-list" style="margin-top:12px;">
+        <li>Uses <strong>business vocabulary</strong>, not schema notation</li>
+        <li>Includes role-specific context ("metric", "timestamp", "identifier")</li>
+        <li>Injects <strong>synonyms</strong> for high-ambiguity records (metrics, KPIs)</li>
+        <li>Completely avoids SQL, DDL, column path notation, or operators</li>
+      </ul>
+      <div style="margin-top:16px;">
+        <div class="h4">Embedding text rules</div>
+        <div class="table-wrap" style="max-height:none;">
+          <table>
+            <thead><tr><th>Rule</th><th style="color:var(--green2);">✓ Do</th><th style="color:var(--red2);">✗ Don't</th></tr></thead>
+            <tbody>
+              <tr><td>Business vocab</td><td style="color:var(--green2);">"creation date"</td><td style="color:var(--red2);"><code>created_at</code></td></tr>
+              <tr><td>Describe</td><td style="color:var(--green2);">"tracks lifecycle state"</td><td style="color:var(--red2);">"column: proposals.status (VARCHAR)"</td></tr>
+              <tr><td>No SQL</td><td style="color:var(--green2);">"filters cancelled records"</td><td style="color:var(--red2);"><code>WHERE status != 'cancelled'</code></td></tr>
+              <tr><td>No operators</td><td style="color:var(--green2);">"one of the allowed options"</td><td style="color:var(--red2);"><code>IN ('draft','submitted')</code></td></tr>
+              <tr><td>Synonyms</td><td style="color:var(--green2);">"also known as: win rate"</td><td style="color:var(--red2);">metric name only</td></tr>
+              <tr><td>Anchor to table</td><td style="color:var(--green2);">"in the proposals table"</td><td style="color:var(--red2);">floating description</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col fill">
+      <div class="h4">Before vs After — Metric record</div>
+      <div class="before-after" style="display:flex;flex-direction:column;gap:10px;flex:1;">
+        <div class="ba-side before">
+          <div class="label red" style="margin-bottom:10px;">Before (raw concatenation)</div>
+          <pre><code><span class="cmt">-- Agent 5 current output</span>
+<span class="str">"metric: proposal_count — Total number of
+ proposals submitted in a given period.
+ | formula: COUNT(proposals.id)"</span></code></pre>
+          <div class="small" style="margin-top:10px; color:var(--red2);">SQL formula pulls vector toward code space. BM25 keyword matching is the only reliable signal.</div>
+        </div>
+        <div class="ba-side after">
+          <div class="label green" style="margin-bottom:10px;">After (lite LLM generated)</div>
+          <pre><code><span class="str">"Proposal Count: total number of proposals
+ submitted or created in any given period.
+ Calculated by counting proposals in the
+ proposals table.
+ Also referred to as: proposal volume,
+ number of proposals, total proposals
+ submitted, proposals created, daily
+ proposal count."</span></code></pre>
+          <div class="small" style="margin-top:10px; color:var(--green2);">Business vocabulary only. Synonyms injected. SQL stays in structureddata.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 5 ── -->
+<div class="slide" data-slide="5">
+  <div class="slide-header">
+    <div class="slide-label">Section 04 · Phase 2 — Retrieval</div>
+    <div class="slide-title">Query Transformation</div>
+    <div class="slide-subtitle">One user query becomes N type-specific retrieval phrases — one per Qdrant search</div>
+  </div>
+  <div class="fanout fill" style="gap:12px;">
+    <div class="fanout-source">
+      💬 User query: <strong>"How many proposals created for today?"</strong>
+    </div>
+    <div class="fanout-arrow-down">↓ Single Lite LLM call</div>
+    <div class="fanout-box-row">
+      <div class="fanout-box table">
+        <div>table</div>
+        <div class="fanout-label">"proposals table tracking creation date submission and lifecycle"</div>
+      </div>
+      <div class="fanout-box column">
+        <div>column</div>
+        <div class="fanout-label">"proposal creation date timestamp for date filtering and grouping"</div>
+      </div>
+      <div class="fanout-box metric">
+        <div>metric</div>
+        <div class="fanout-label">"count of proposals created total proposal volume metric"</div>
+      </div>
+      <div class="fanout-box constraint">
+        <div>constraint</div>
+        <div class="fanout-label">"date filter or mandatory filter on proposals creation date"</div>
+      </div>
+      <div class="fanout-box pattern">
+        <div>query_pattern</div>
+        <div class="fanout-label">"count proposals by date daily proposal volume proposals created today"</div>
+      </div>
+      <div class="fanout-box rule">
+        <div>business_rule</div>
+        <div class="fanout-label">"rules governing proposal visibility inclusion or date-based filtering"</div>
+      </div>
+    </div>
+    <div class="fanout-arrow-down">↓ N parallel Qdrant searches — each semantically aligned</div>
+  </div>
+  <div style="flex-shrink:0;">
+    <div class="table-wrap" style="max-height:none;">
+      <table>
+        <thead><tr>
+          <th>Qdrant search</th>
+          <th style="color:var(--red2);">Raw query (before)</th>
+          <th style="color:var(--green2);">Transformed query (after)</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="pill green">type=table</span></td>
+            <td style="color:var(--red2);font-style:italic;">How many proposals created for today?</td>
+            <td style="color:var(--green2);">proposals table tracking creation date submission and lifecycle</td>
+          </tr>
+          <tr>
+            <td><span class="pill blue">type=metric</span></td>
+            <td style="color:var(--red2);font-style:italic;">How many proposals created for today?</td>
+            <td style="color:var(--green2);">count metric for proposals, total proposals created, proposal volume</td>
+          </tr>
+          <tr>
+            <td><span class="pill amber">type=column</span></td>
+            <td style="color:var(--red2);font-style:italic;">How many proposals created for today?</td>
+            <td style="color:var(--green2);">creation date or timestamp column in the proposals table</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 6 ── -->
+<div class="slide" data-slide="6">
+  <div class="slide-header">
+    <div class="slide-label">Section 05 · Walkthrough 1</div>
+    <div class="slide-title">"How many proposals created for today?"</div>
+    <div class="slide-subtitle">Step 1 — Ingestion: how embedding texts are built at KB pipeline time</div>
+  </div>
+  <div class="row fill">
+    <div class="col scroll">
+      <div class="card green">
+        <div class="card-title green">proposals · table record</div>
+        <div class="card-body">
+          <div class="small" style="margin-bottom:8px;">Raw input from Agent 1: transactional table, sales domain, hasstatuscolumn=true, hastimecolumns=true</div>
+          <div style="font-size:13px; line-height:1.7; color:var(--text);">
+            "Proposals tracking table: stores all sales proposals submitted by the team,
+            capturing their full lifecycle from initial draft through to approval or rejection.
+            Transactional table in the sales domain. Tracks record status and lifecycle states.
+            Contains temporal data for time-series and trend analysis."
+          </div>
+          <div class="small" style="margin-top:8px; color:var(--green2);">→ voyage-large-4(text, input_type="document") → 1024-dim vector</div>
+        </div>
+      </div>
+      <div class="card blue">
+        <div class="card-title blue">proposals.created_at · column record</div>
+        <div class="card-body">
+          <div class="small" style="margin-bottom:8px;">Raw input from Agent 2: datetime, role=temporal, semanticlabel="Proposal creation date"</div>
+          <div style="font-size:13px; line-height:1.7; color:var(--text);">
+            "Proposal creation date in the proposals table — the exact date and time when
+            each proposal was originally created or submitted. Date or timestamp column.
+            Used for time filtering, trend analysis, and date grouping such as filtering
+            proposals created today or this week."
+          </div>
+        </div>
+      </div>
+      <div class="card amber">
+        <div class="card-title amber">proposal_count · metric record</div>
+        <div class="card-body">
+          <div class="small" style="margin-bottom:8px;">Raw input from Agent 5: COUNT(proposals.id), description="Total number of proposals submitted"</div>
+          <div style="font-size:13px; line-height:1.7; color:var(--text);">
+            "Proposal Count: total number of proposals submitted or created in any given period.
+            Calculated by taking the count of proposals in the proposals table.
+            Also referred to as: proposal volume, number of proposals, total proposals submitted,
+            proposals created, daily proposal count."
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col scroll">
+      <div class="card purple">
+        <div class="card-title purple">daily_proposal_count · query pattern</div>
+        <div class="card-body">
+          <div class="small" style="margin-bottom:8px;">Raw input from Agent 11: aggregation pattern, use_case_phrases=["proposals created today", "daily proposal count", ...]</div>
+          <div style="font-size:13px; line-height:1.7; color:var(--text);">
+            "Daily Proposal Count [aggregation]: counts the total number of proposals created
+            on a specific date, including today.
+            Use for: proposals created today, daily proposal count, how many proposals today,
+            proposals submitted this date, count proposals by day.
+            Involves tables: proposals."
+          </div>
+        </div>
+      </div>
+      <div class="callout green" style="margin-top:4px;">
+        <div class="callout-icon">✓</div>
+        <div>
+          All four records are now stored with <strong>business-vocabulary embeddings</strong>.
+          No SQL fragments. No column path notation. Each record's vector lives in the region
+          of embedding space that a human asking about proposals and counts would land in.
+        </div>
+      </div>
+      <div class="card accent" style="margin-top:4px;">
+        <div class="card-title accent">Key Rule</div>
+        <div class="card-body">
+          SQL stays in <code>structureddata</code> — only ever passed to the <em>SQL generator</em>
+          as executable logic, never embedded into the vector. This keeps the semantic space clean.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 7 ── -->
+<div class="slide" data-slide="7">
+  <div class="slide-header">
+    <div class="slide-label">Section 05 · Walkthrough 1 (continued)</div>
+    <div class="slide-title">Retrieval & Results</div>
+    <div class="slide-subtitle">Step 2 — Retrieval: query transformation · Step 3 — Qdrant results</div>
+  </div>
+  <div class="row fill" style="gap:24px;">
+    <div class="col">
+      <div class="phase-tag retrieval">Retrieval Transformation</div>
+      <div class="body">Single lite LLM call produces all phrases at once:</div>
+      <pre style="margin-top:12px;font-size:12px;flex:1;"><code><span class="cmt">// One LLM call → dict keyed by record type</span>
+{
+  <span class="str">"table"</span>:   <span class="str">"proposals table tracking creation date
+             submission and lifecycle"</span>,
+  <span class="str">"column"</span>:  <span class="str">"proposal creation date timestamp column
+             for date filtering and grouping"</span>,
+  <span class="str">"metric"</span>:  <span class="str">"count of proposals created submitted
+             total proposal volume metric"</span>,
+  <span class="str">"constraint"</span>: <span class="str">"date filter or mandatory filter
+             on proposals creation date"</span>,
+  <span class="str">"query_pattern"</span>: <span class="str">"count proposals by date daily
+             proposal volume proposals created today"</span>,
+  <span class="str">"business_rule"</span>: <span class="str">"rules governing proposal
+             visibility inclusion date-based filtering"</span>
+}</code></pre>
+    </div>
+    <div class="col">
+      <div class="phase-tag retrieval">Qdrant Results</div>
+      <div class="result-row">
+        <span class="result-check">✓</span>
+        <span class="result-type"><span class="pill green">table</span></span>
+        <span class="result-query">"proposals table tracking creation date…"</span>
+        <span class="result-hit">proposals</span>
+      </div>
+      <div class="result-row">
+        <span class="result-check">✓</span>
+        <span class="result-type"><span class="pill blue">column</span></span>
+        <span class="result-query">"proposal creation date timestamp column…"</span>
+        <span class="result-hit">proposals.created_at</span>
+      </div>
+      <div class="result-row">
+        <span class="result-check">✓</span>
+        <span class="result-type"><span class="pill amber">metric</span></span>
+        <span class="result-query">"count of proposals created total volume…"</span>
+        <span class="result-hit">proposal_count (COUNT)</span>
+      </div>
+      <div class="result-row">
+        <span style="color:var(--muted);">—</span>
+        <span class="result-type"><span class="pill muted">constraint</span></span>
+        <span class="result-query">"date filter or mandatory filter…"</span>
+        <span style="font-size:12px; color:var(--muted);">if exists</span>
+      </div>
+      <div class="result-row">
+        <span class="result-check">✓</span>
+        <span class="result-type"><span class="pill purple">pattern</span></span>
+        <span class="result-query">"count proposals by date daily volume…"</span>
+        <span class="result-hit">daily_proposal_count</span>
+      </div>
+      <div class="callout green" style="margin-top:14px;">
+        <div class="callout-icon">🎯</div>
+        <div>
+          The SQL generator receives the right table, the right timestamp column, the
+          right COUNT metric, and a ready-made daily aggregation pattern.
+          <strong>SQL correct on the first attempt.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 8 ── -->
+<div class="slide" data-slide="8">
+  <div class="slide-header">
+    <div class="slide-label">Section 06 · Walkthrough 2</div>
+    <div class="slide-title">"What are the top 5 most sold products?"</div>
+    <div class="slide-subtitle">Two-table join scenario — ingestion + retrieval results</div>
+  </div>
+  <div class="row fill" style="gap:20px;">
+    <div class="col scroll">
+      <div class="h4" style="color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.1em;margin-bottom:12px;">Ingestion — Embedding Texts</div>
+      <div class="card green" style="margin-bottom:10px;">
+        <div class="card-title green">products · table</div>
+        <div style="font-size:13px;line-height:1.7;color:var(--text);">"Products catalog table: master list of all sellable products including their names, categories, pricing, and attributes. Dimensional table in the catalogue domain. Used as a reference for product details in sales and inventory analysis."</div>
+      </div>
+      <div class="card green" style="margin-bottom:10px;">
+        <div class="card-title green">order_items · table</div>
+        <div style="font-size:13px;line-height:1.7;color:var(--text);">"Order line items table: records each product included in a customer order, capturing the quantity purchased and unit price for each item. Transactional table in the sales domain. Central table for calculating product sales volume and revenue per product."</div>
+      </div>
+      <div class="card blue" style="margin-bottom:10px;">
+        <div class="card-title blue">order_items.quantity · column</div>
+        <div style="font-size:13px;line-height:1.7;color:var(--text);">"Units sold per order line in the order items table — the number of product units purchased within a single order line. Numeric measure, can be aggregated with sum. Used for calculating total units sold, product sales volume, and best-seller rankings."</div>
+      </div>
+      <div class="card amber">
+        <div class="card-title amber">total_units_sold · metric</div>
+        <div style="font-size:13px;line-height:1.7;color:var(--text);">"Total Units Sold: total quantity of product units sold across all customer orders. Calculated by taking the sum total of order quantities in the order items table. Also referred to as: units sold, sales volume, product sales count, quantity sold, total quantity, items sold."</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="h4" style="color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.1em;margin-bottom:12px;">Retrieval — Transformation + Results</div>
+      <div class="card accent" style="margin-bottom:12px;">
+        <div class="card-title accent">Transformed Queries</div>
+        <div style="font-size:12.5px;line-height:1.8;">
+          <div><span class="pill green" style="margin-right:6px;">table</span> "products table and order or sales table with quantity or volume data"</div>
+          <div style="margin-top:6px;"><span class="pill blue" style="margin-right:6px;">column</span> "quantity sold units per order or sales volume column for products"</div>
+          <div style="margin-top:6px;"><span class="pill amber" style="margin-right:6px;">metric</span> "total units sold metric product sales volume sum quantity metric"</div>
+          <div style="margin-top:6px;"><span class="pill purple" style="margin-right:6px;">pattern</span> "ranking top products best sellers most sold items product leaderboard"</div>
+        </div>
+      </div>
+      <div class="result-row"><span class="result-check">✓</span><span class="result-type"><span class="pill green">table</span></span><span class="result-query">products table with volume data</span><span class="result-hit">products + order_items</span></div>
+      <div class="result-row"><span class="result-check">✓</span><span class="result-type"><span class="pill blue">column</span></span><span class="result-query">quantity sold units per order</span><span class="result-hit">order_items.quantity</span></div>
+      <div class="result-row"><span class="result-check">✓</span><span class="result-type"><span class="pill amber">metric</span></span><span class="result-query">total units sold sum quantity</span><span class="result-hit">total_units_sold</span></div>
+      <div class="result-row"><span class="result-check">✓</span><span class="result-type"><span class="pill purple">pattern</span></span><span class="result-query">ranking top products best sellers</span><span class="result-hit">top_products_by_sales</span></div>
+      <div class="callout green" style="margin-top:14px;">
+        <div class="callout-icon">🎯</div>
+        <div>SQL generator receives both tables, the join path, quantity column, SUM metric, and a ranking pattern with <code>LIMIT 5</code> template → correct <code>GROUP BY ORDER BY SUM(quantity) DESC LIMIT 5</code> on first attempt.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 9 ── -->
+<div class="slide" data-slide="9">
+  <div class="slide-header">
+    <div class="slide-label">Section 07 · Architecture</div>
+    <div class="slide-title">Full Pipeline Diagram</div>
+    <div class="slide-subtitle">KB ingestion and NL-SQL agent retrieval — end-to-end</div>
+  </div>
+  <div class="row fill" style="gap:28px;">
+    <!-- Ingestion column -->
+    <div class="col">
+      <div class="phase-tag ingestion">KB Pipeline (ingestion)</div>
+      <div class="arch fill">
+        <div class="arch-box dark" style="background:rgba(99,102,241,.1);border-color:rgba(99,102,241,.3);color:var(--accent2);">Schema DDL + SOP docs</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box dark">Agents 1–11 → structureddata</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box green">
+          🤖 Lite LLM — Embedding Text Generator<br>
+          <span style="font-size:11px;font-weight:400;opacity:.8;">Input: {type, structureddata} · Output: embeddingtext (NL prose)</span><br>
+          <span style="font-size:11px;opacity:.7;">• Business vocab only &nbsp;• No SQL/DDL &nbsp;• Synonyms for metrics/KPIs</span>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box blue">
+          voyage-large-4<br>
+          <span style="font-size:11px;font-weight:400;opacity:.8;">input_type="document" · 1024-dim</span>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box accent">Qdrant upsert · { dense[1024], sparse, payload }</div>
+      </div>
+    </div>
+    <!-- Retrieval column -->
+    <div class="col">
+      <div class="phase-tag retrieval">NL-SQL Agent (retrieval)</div>
+      <div class="arch fill">
+        <div class="arch-box dark" style="background:rgba(99,102,241,.1);border-color:rgba(99,102,241,.3);color:var(--accent2);">User NL query</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box blue">
+          🤖 Lite LLM — Query Transformer<br>
+          <span style="font-size:11px;font-weight:400;opacity:.8;">Single batched call · Input: user_query + [record_types]</span><br>
+          <span style="font-size:11px;opacity:.7;">Output: { type → retrieval_query } for all N types</span>
+        </div>
+        <div class="arch-arrow">↓ parallel for each type</div>
+        <div style="display:flex;gap:6px;width:100%;margin:2px 0;">
+          <div class="arch-box blue" style="flex:1;padding:8px 6px;font-size:11px;">voyage-large-4<br><span style="opacity:.7;">input_type="query"</span></div>
+          <div class="arch-box blue" style="flex:1;padding:8px 6px;font-size:11px;">voyage-large-4<br><span style="opacity:.7;">input_type="query"</span></div>
+          <div class="arch-box blue" style="flex:1;padding:8px 6px;font-size:11px;">voyage-large-4<br><span style="opacity:.7;">input_type="query"</span></div>
+        </div>
+        <div style="display:flex;gap:6px;width:100%;margin:2px 0;">
+          <div class="arch-box dark" style="flex:1;padding:8px 6px;font-size:11px;">Qdrant<br><span style="opacity:.7;">type=table</span></div>
+          <div class="arch-box dark" style="flex:1;padding:8px 6px;font-size:11px;">Qdrant<br><span style="opacity:.7;">type=column</span></div>
+          <div class="arch-box dark" style="flex:1;padding:8px 6px;font-size:11px;">Qdrant<br><span style="opacity:.7;">type=metric</span></div>
+        </div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box amber">Results merged into SQLAgentState</div>
+        <div class="arch-arrow">↓</div>
+        <div class="arch-box dark">Context Assembler → SQL Generator</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 10 ── -->
+<div class="slide" data-slide="10">
+  <div class="slide-header">
+    <div class="slide-label">Section 07 · Prompts</div>
+    <div class="slide-title">Lite LLM Prompt Templates</div>
+    <div class="slide-subtitle">Ingestion: embedding text generator · Retrieval: query transformer</div>
+  </div>
+  <div class="row fill" style="gap:20px;">
+    <div class="col fill scroll">
+      <div class="phase-tag ingestion">8.1 · Ingestion Prompt</div>
+      <pre style="font-size:11.5px;line-height:1.65;flex:1;"><code><span class="var">You are a knowledge base embedding specialist.</span>
+<span class="var">Your job is to convert raw database schema records</span>
+<span class="var">into rich natural language descriptions for semantic search.</span>
+
+<span class="var">A business analyst will search using natural language</span>
+<span class="var">like "show me revenue metrics" or "what tables track proposals".</span>
+<span class="var">Match their vocabulary, not a database engineer's.</span>
+
+<span class="kw">RULES (non-negotiable):</span>
+<span class="num">1.</span> Write in plain English — <span class="red" style="color:var(--red2);">no SQL, DDL, column paths, or operators.</span>
+<span class="num">2.</span> Use business names, not technical identifiers.
+<span class="num">3.</span> Anchor every record to its table in natural language.
+<span class="num">4.</span> For metrics and KPIs: include <span class="str">3–6 synonyms</span> (alternate names).
+<span class="num">5.</span> For KPIs: include 3–5 example user questions.
+<span class="num">6.</span> For query patterns: include 4–6 use-case trigger phrases.
+<span class="num">7.</span> Keep output to <span class="str">2–5 sentences.</span> No headers or bullets.
+<span class="num">8.</span> Describe what this record IS, not what it contains.
+
+<span class="cmt">Record type: {record_type}</span>
+<span class="cmt">Record data: {structureddata_as_json}</span>
+
+<span class="fn">Write the embedding text:</span></code></pre>
+    </div>
+    <div class="col fill scroll">
+      <div class="phase-tag retrieval">8.2 · Retrieval Prompt</div>
+      <pre style="font-size:11.5px;line-height:1.65;flex:1;"><code><span class="var">You are a semantic search query specialist.</span>
+<span class="var">Rewrite the user question as precise retrieval phrases —</span>
+<span class="var">one per database record type.</span>
+
+<span class="kw">Each phrase must:</span>
+<span class="cmt">- Use vocabulary that records of that type use</span>
+<span class="cmt">- Preserve relevant intent from the user's question</span>
+<span class="cmt">- Be 1–2 short sentences or phrase list</span>
+<span class="cmt">- NOT be a full question — reads like a search query</span>
+
+<span class="var">User question: "{user_query}"</span>
+
+<span class="kw">Return only valid JSON:</span>
+{
+  <span class="str">"table"</span>:         <span class="str">"retrieval phrase for tables"</span>,
+  <span class="str">"column"</span>:        <span class="str">"retrieval phrase for columns"</span>,
+  <span class="str">"metric"</span>:        <span class="str">"retrieval phrase for metrics"</span>,
+  <span class="str">"constraint"</span>:    <span class="str">"retrieval phrase for constraints"</span>,
+  <span class="str">"query_pattern"</span>: <span class="str">"retrieval phrase for SQL patterns"</span>,
+  <span class="str">"business_rule"</span>: <span class="str">"retrieval phrase for rules"</span>,
+  <span class="str">"kpi"</span>:           <span class="str">"retrieval phrase for KPIs"</span>,
+  <span class="str">"derived_logic"</span>: <span class="str">"retrieval phrase for conditional logic"</span>,
+  <span class="str">"flow"</span>:          <span class="str">"retrieval phrase for process flows"</span>
+}</code></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 11 ── -->
+<div class="slide" data-slide="11">
+  <div class="slide-header">
+    <div class="slide-label">Section 08 · Implementation</div>
+    <div class="slide-title">What Changes in the Codebase</div>
+    <div class="slide-subtitle">Ingestion side and retrieval side — concrete file-level changes</div>
+  </div>
+  <div class="row fill" style="gap:20px;">
+    <div class="col fill scroll">
+      <div class="phase-tag ingestion">Ingestion Side · knowledge_base/</div>
+      <div class="table-wrap" style="max-height:none;">
+        <table>
+          <thead><tr><th>Change</th><th>File</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Add</strong> <code>generate_embedding_text(record)</code></td>
+              <td><code>storage/qdrant_kb_store.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Remove</strong> per-agent embeddingtext construction — agents produce structureddata only</td>
+              <td><code>agents/agent*.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Add</strong> synonyms, example_questions to output</td>
+              <td><code>agents/agent10_kpis.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Add</strong> use_case_phrases to output</td>
+              <td><code>agents/agent11_query_patterns.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Remove</strong> table, column from <code>_SCROLL_ONLY_TYPES</code></td>
+              <td><code>storage/qdrant_kb_store.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Replace</strong> Gemini embed call with Voyage · size=1024</td>
+              <td><code>storage/qdrant_kb_store.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Recreate</strong> Qdrant collection with size=1024</td>
+              <td>migration script (one-time)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="col fill scroll">
+      <div class="phase-tag retrieval">Retrieval Side · nl_sql_agent/</div>
+      <div class="table-wrap" style="max-height:none; margin-bottom:14px;">
+        <table>
+          <thead><tr><th>Change</th><th>File</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Add</strong> <code>transform_query_for_retrieval(user_query, types)</code></td>
+              <td><code>kb_adapter.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Pass</strong> retrieval query (not raw query) to all <code>get_*()</code> calls</td>
+              <td><code>grounding.py</code>, <code>tool_registry.py</code></td>
+            </tr>
+            <tr>
+              <td><strong>Replace</strong> Gemini retrieval embedding with Voyage · input_type="query"</td>
+              <td><code>kb_adapter.py</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card accent">
+        <div class="card-title accent">Lite LLM Model</div>
+        <div class="card-body" style="font-size:13px;line-height:1.7;">
+          Both prompts are short and structured — handled by <code>get_llm_lite()</code>
+          (currently GPT-5.4-mini). No change to the main SQL generator model.<br><br>
+          <strong>Batching:</strong> 20–50 records per ingestion call · 1 call per retrieval query (all types at once).
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─────────────────────────────────────────────────────── SLIDE 12 ── -->
+<div class="slide" data-slide="12">
+  <div class="slide-header">
+    <div class="slide-label">Summary</div>
+    <div class="slide-title">Before vs After</div>
+    <div class="slide-subtitle">What changes at every layer of the pipeline</div>
+  </div>
+  <div class="table-wrap fill">
+    <table>
+      <thead><tr>
+        <th style="width:22%;">Layer</th>
+        <th style="color:var(--red2);">Before</th>
+        <th style="color:var(--green2);">After</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="cell-label">Embedding model</td>
+          <td class="cell-bad">Gemini gemini-embedding-001 · 768-dim · 88.3% MTEB</td>
+          <td class="cell-good">Voyage voyage-large-4 · 1024-dim · 94.2% MTEB</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Ingestion text</td>
+          <td class="cell-bad">Raw field concatenation with SQL fragments</td>
+          <td class="cell-good">LLM-generated business prose · no SQL · synonyms injected</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Table / column vectors</td>
+          <td class="cell-bad">Unit vector [1/√768]×768 — semantic search blind</td>
+          <td class="cell-good">Real dense embeddings · full semantic search enabled</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Retrieval query</td>
+          <td class="cell-bad">Raw user NL query sent to all Qdrant searches identically</td>
+          <td class="cell-good">Type-specific retrieval phrase generated by lite LLM per search</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Asymmetric retrieval</td>
+          <td class="cell-bad">Gemini task_type — limited asymmetry</td>
+          <td class="cell-good">Voyage input_type="document" / "query" — full asymmetry</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Semantic alignment</td>
+          <td class="cell-bad">Query ↔ document vocabulary gap — unresolved</td>
+          <td class="cell-good">Bridged by dual lite LLM transformation at both phases</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Schema retrieval accuracy</td>
+          <td class="cell-bad">~65–70% (correct table not in top-3)</td>
+          <td class="cell-good">~90–95% expected</td>
+        </tr>
+        <tr>
+          <td class="cell-label">End-to-end SQL success</td>
+          <td class="cell-bad">~72%</td>
+          <td class="cell-good">~82–85% expected</td>
+        </tr>
+        <tr>
+          <td class="cell-label">Expected outcome</td>
+          <td class="cell-bad">Imprecise retrieval — relies heavily on BM25 keyword fallback</td>
+          <td class="cell-good">High-precision semantic retrieval — SQL correct on first attempt</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="stat-row" style="margin-top:16px; flex-shrink:0;">
+    <div class="stat">
+      <div class="stat-value" style="color:var(--green2);">+5.9%</div>
+      <div class="stat-label">MTEB accuracy gain</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--blue2);">+256</div>
+      <div class="stat-label">extra vector dimensions</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--amber2);">+25–30%</div>
+      <div class="stat-label">schema retrieval accuracy</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--purple2);">+10%</div>
+      <div class="stat-label">end-to-end SQL success</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" style="color:var(--green2);">$12</div>
+      <div class="stat-label">additional cost / month</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- Navigation -->
+<div id="nav">
+  <button id="btn-prev" title="Previous (←)">&#8592;</button>
+  <div class="progress-dots" id="dots"></div>
+  <span id="progress">1 / 13</span>
+  <button id="btn-next" title="Next (→)">&#8594;</button>
+</div>
+<div id="keyhint">← → navigate &nbsp;·&nbsp; Space next</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+let current = 0;
+
+const dotsEl   = document.getElementById('dots');
+const progEl   = document.getElementById('progress');
+const btnPrev  = document.getElementById('btn-prev');
+const btnNext  = document.getElementById('btn-next');
+
+// Build dots
+slides.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.addEventListener('click', () => goTo(i));
+  dotsEl.appendChild(d);
+});
+const dots = Array.from(dotsEl.querySelectorAll('.dot'));
+
+function goTo(n, dir = 1) {
+  if (n < 0 || n >= total) return;
+  const prev = current;
+  current = n;
+
+  const out = slides[prev];
+  const ins = slides[current];
+
+  // Animate the outgoing slide in the direction of travel
+  out.classList.remove('active');
+  out.style.transform = dir >= 0 ? 'translateX(-40px)' : 'translateX(40px)';
+  out.style.opacity   = '0';
+
+  // Snap the incoming slide to its off-screen start position (no transition)
+  ins.style.transition = 'none';
+  ins.style.transform  = dir >= 0 ? 'translateX(40px)' : 'translateX(-40px)';
+  ins.style.opacity    = '0';
+  ins.offsetHeight;              // force reflow so the browser paints the start position
+  ins.style.transition = '';     // re-enable CSS transitions
+
+  // Activate — clearing inline styles lets .slide.active CSS values take over,
+  // which triggers the transition from the painted start position to center
+  ins.classList.add('active');
+  ins.style.transform = '';
+  ins.style.opacity   = '';
+
+  // Clean up outgoing inline styles after the transition finishes
+  setTimeout(() => {
+    out.style.transform = '';
+    out.style.opacity   = '';
+  }, 400);
+
+  dots.forEach((d, i) => {
+    d.classList.toggle('active',  i === current);
+    d.classList.toggle('visited', i < current);
+  });
+  progEl.textContent = `${current + 1} / ${total}`;
+  btnPrev.style.opacity = current === 0           ? '.3' : '1';
+  btnNext.style.opacity = current === total - 1   ? '.3' : '1';
+}
+
+btnNext.addEventListener('click', () => goTo(current + 1, 1));
+btnPrev.addEventListener('click', () => goTo(current - 1, -1));
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ')  { e.preventDefault(); goTo(current + 1, 1); }
+  if (e.key === 'ArrowLeft')                    { e.preventDefault(); goTo(current - 1, -1); }
+  if (e.key === 'Home')                         { goTo(0); }
+  if (e.key === 'End')                          { goTo(total - 1); }
+});
+
+// init
+goTo(0);
+</script>
+</body>
+</html>

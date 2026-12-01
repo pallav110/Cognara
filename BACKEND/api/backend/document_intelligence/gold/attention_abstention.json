@@ -1,0 +1,162 @@
+[
+  {
+    "id": "att_neg_galaxy",
+    "query": "Galaxy cluster dark matter halo profile",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Astrophysics \u2014 not in Attention paper.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_poe",
+    "query": "Poe's Raven poem narrative structure",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Literature \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_bread",
+    "query": "How to bake sourdough bread fermentation",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Cooking \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_worldcup",
+    "query": "Who won the 2022 FIFA World Cup?",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Sports trivia \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_mongo",
+    "query": "MongoDB aggregation pipeline lookup",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Database ops \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_crispr",
+    "query": "CRISPR gene editing off-target effects",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_unsupported",
+    "expect_abstain": true,
+    "notes": "Biology \u2014 unrelated.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_capital",
+    "query": "What is the capital of France?",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "Generic trivia; BM25 may false-match generic tokens.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_bert",
+    "query": "BERT masked language model pre-training",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "Cross-paper NLP overlap \u2014 should abstain on Attention doc.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_imagenet",
+    "query": "Convolutional neural network ImageNet top-5 error",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "Vision/CNN \u2014 not covered by this paper.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_neg_sql",
+    "query": "SQL window functions ROW_NUMBER partition",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "negative_ambiguous",
+    "expect_abstain": true,
+    "notes": "SQL \u2014 incidental token overlap possible.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_pos_low_results",
+    "query": "results section machine translation",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 8,
+    "must_find_phrase": "Model Variations",
+    "notes": "Lowest rank-1 BM25 in positive retrieval set.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_pos_low_arch",
+    "query": "Transformer encoder decoder stacks",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 3,
+    "must_find_phrase": "Encoder and Decoder Stacks",
+    "notes": "Low BM25 rank-1 among supported queries.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_pos_low_mha_heads",
+    "query": "eight parallel attention heads",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 5,
+    "must_find_phrase": "h = 8 parallel attention layers",
+    "notes": "Supported but moderate BM25 score.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_pos_low_pos",
+    "query": "positional encoding section",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 6,
+    "must_find_phrase": "3.5 Positional Encoding",
+    "notes": "Supported; tests false abstention near threshold.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  },
+  {
+    "id": "att_pos_low_intro",
+    "query": "recurrent neural networks LSTM introduction",
+    "document_id": "attention_is_all_you_need",
+    "gold_kind": "positive_low_score",
+    "expect_abstain": false,
+    "expected_page": 2,
+    "must_find_phrase": "Recurrent neural networks",
+    "notes": "Paraphrase; moderate BM25 score.",
+    "review_status": "auto_verified",
+    "review_notes": "Consistent with parsed Docling blocks (auto pre-review)."
+  }
+]
